@@ -36,10 +36,6 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	# ElevatorFall: the doors have finished closing (AnimationManager)
 	if AnimationManager.ElevatorFall:
-		if _ride_time == 0.0:
-			# the doors are shut: load the garage now, during the ride, so
-			# arriving doesn't freeze
-			GameState.preload_level(RogueRun.garage_scene("res://Levels/ParkingGarage.tscn"))
 		_ride_time += delta
 
 	if _ride_time >= RIDE_SECONDS and not _leaving:
@@ -49,7 +45,7 @@ func _process(delta: float) -> void:
 		AudioManager.cancel_loop_sfx()
 		# Arrive in the garage elevator facing the same way relative to the
 		# elevator as the player is now.
-		GameState.change_level(RogueRun.garage_scene("res://Levels/ParkingGarage.tscn"), "ElevatorSpawn",
+		GameState.change_level(RogueRun.garage_scene("res://Levels/Fitted/ParkingGarage_Fitted.tscn"), "ElevatorSpawn",
 			get_tree().current_scene.get_node_or_null("ElevatorSpawn"))
 
 

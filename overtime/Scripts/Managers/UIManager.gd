@@ -76,6 +76,27 @@ var _inventory_row: HBoxContainer
 var _inventory_held := false        # Tab is down
 var _inventory_peek := 0.0          # seconds left of a "you switched items" peek
 
+## ---------------------------------------------------------------------
+## A line of dialog from clicking something (say / say_plain /
+## say_with_hint - not a multi-line conversation, not an examined item):
+## it stays until the player clicks (that click only closes it - it doesn't
+## also click whatever's under the crosshair, so an NPC isn't clicked again
+## straight away), walks LINE_WALK_AWAY from where it came up, gets
+## LINE_SPEAKER_AWAY from whoever said it, or does something else (switches
+## item, opens the inventory, a screen opens). speaker: the NPC saying it,
+## if any (set_speaker) - a walking one stands still facing the player
+## while it's up (OfficeWorker.is_talking).
+## ---------------------------------------------------------------------
+signal line_closed
+const LINE_WALK_AWAY := 2.0
+const LINE_SPEAKER_AWAY := 5.0
+var line_open := false
+var speaker: Node3D = null
+## The next click goes through to the speaker instead of closing the line
+## (Gus's "click again to buy").
+var line_click_through := false
+var _line_at := Vector3.ZERO
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -99,6 +120,63 @@ func _process(delta: float) -> void:
 		if _inventory_peek <= 0.0 and not _inventory_held:
 			_inventory.visible = false
 	_hide_inventory_if_busy()
+	_watch_line()
+
+func _open_line() -> void:
+	line_open = true
+	speaker = null
+	line_click_through = false
+	var p = PlayerManager.player
+	_line_at = p.global_position if is_instance_valid(p) else Vector3.ZERO
+
+## Who's saying the line just shown (an NPC) - see line_open.
+func set_speaker(who: Node3D) -> void:
+	if line_open:
+		speaker = who
+
+## Should this click only close the line on screen (not click anything)?
+func click_closes_line() -> bool:
+	return line_open and not line_click_through and PlayerManager.dialoging and not PlayerManager.multiDialog and not PlayerManager.examining
+
+## Closes the line on screen now (walked off, did something else).
+func dismiss_line() -> void:
+	if not line_open:
+		return
+	var d = _dialog()
+	if d and not PlayerManager.multiDialog and not PlayerManager.examining:
+		if d.is_typing:
+			d.skip_all_typewriter_effects()
+		if d.timer:
+			d.timer.stop()
+		if d.visible:
+			d.animation_player.play("hide")
+		PlayerManager.dialoging = false
+		PlayerManager.finishedDialogAnimation = false
+		PlayerManager.startMultiDialog = true
+	_close_line()
+
+func _close_line() -> void:
+	line_open = false
+	speaker = null
+	line_closed.emit()
+
+func _watch_line() -> void:
+	if not line_open:
+		return
+	# closed some other way (clicked away, a conversation took over)
+	if not PlayerManager.dialoging or PlayerManager.multiDialog:
+		_close_line()
+		return
+	if PlayerManager.examining:
+		return
+	var p = PlayerManager.player
+	if not is_instance_valid(p):
+		_close_line()
+		return
+	var moved := Vector2(p.global_position.x - _line_at.x, p.global_position.z - _line_at.z).length()
+	var far_speaker := is_instance_valid(speaker) and Vector2(p.global_position.x - speaker.global_position.x, p.global_position.z - speaker.global_position.z).length() > LINE_SPEAKER_AWAY
+	if moved > LINE_WALK_AWAY or far_speaker or any_screen_open():
+		dismiss_line()
 
 
 ## Called by the Player in its _ready(): a fresh level, a fresh player.
@@ -129,6 +207,7 @@ func _reset_for_new_scene() -> void:
 ## Opens a full-screen UI. pauses = freeze the game; mouse = show the mouse
 ## (false hides it, e.g. while reading a note).
 func open_screen(id: String, pauses: bool = true, mouse: bool = true) -> void:
+	GameLog.event("UI", "open screen " + id)
 	# Only the first screen remembers the game's state (re-opening one that's
 	# already up must not overwrite it with the paused state).
 	if _screens.is_empty():
@@ -142,6 +221,7 @@ func open_screen(id: String, pauses: bool = true, mouse: bool = true) -> void:
 
 ## Closes a screen; when the last one closes the game goes back to how it was.
 func close_screen(id: String) -> void:
+	GameLog.event("UI", "close screen " + id)
 	if not id in _screens:
 		return
 	_screen_closed_physics_frame = Engine.get_physics_frames()
@@ -280,6 +360,8 @@ func hint(text: String, duration: float = 10.0) -> void:
 
 ## Plain line of dialog (no panel).
 func say_plain(text: String) -> void:
+	GameLog.event("SAY", text.left(140))
+	_open_line()
 	var d = _dialog()
 	if d:
 		PlayerManager.hint = false
@@ -287,6 +369,8 @@ func say_plain(text: String) -> void:
 
 ## A line of dialog in the character panel.
 func say(text: String) -> void:
+	GameLog.event("SAY", text.left(140))
+	_open_line()
 	var d = _dialog()
 	if d:
 		PlayerManager.hint = false
@@ -294,6 +378,8 @@ func say(text: String) -> void:
 
 ## A line of dialog plus a hint at the top.
 func say_with_hint(text: String, hint_text: String) -> void:
+	GameLog.event("SAY", text.left(140) + "  [hint: " + hint_text.left(80) + "]")
+	_open_line()
 	var d = _dialog()
 	if d:
 		PlayerManager.hint = true
@@ -301,6 +387,7 @@ func say_with_hint(text: String, hint_text: String) -> void:
 
 ## Several lines, clicked through one at a time.
 func say_lines(lines: Array[String]) -> void:
+	GameLog.event("SAY", "%d lines: %s" % [lines.size(), (lines[0] if lines.size() else "").left(120)])
 	var d = _dialog()
 	if d:
 		d.player_interact_multi_dialog_pic(lines)
@@ -358,6 +445,8 @@ func show_panel(id: String, visible: bool) -> void:
 ## Shows the inventory strip (Tab). Ignored while a screen is open or the
 ## game has the player (inventory_allowed).
 func show_inventory(visible: bool) -> void:
+	if visible:
+		dismiss_line()
 	if _inventory == null:
 		return
 	_inventory_held = visible
@@ -399,6 +488,7 @@ func _on_equipped_item_changed(_item_name: String) -> void:
 ## The player pressed Z/X: show the strip for a moment so the switch is
 ## visible (or just refresh it if Tab is already holding it open).
 func on_item_switched() -> void:
+	dismiss_line()
 	if _inventory == null:
 		return
 	if _inventory.visible:

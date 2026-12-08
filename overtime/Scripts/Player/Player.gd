@@ -244,6 +244,25 @@ func _process(_delta: float) -> void:
 	# battery minigame: the 3D hand in place of the mouse pointer
 	WireHand.update(self)
 
+## Turns the view like the mouse would, from the controller's right stick and
+## the on-screen look stick (see ControlsManager). `relative` is in mouse pixels.
+func apply_look(relative: Vector2) -> void:
+	if Engine.get_process_frames() < _look_ready_frame:
+		return
+	if PlayerManager.cutscene or PlayerManager.multiDialog or PlayerManager.examining or PlayerManager.MinigameMode:
+		return
+	if PlayerManager.InAnimation and not PlayerManager.multiDialog or PlayerManager.dying:
+		return
+	_turn(relative)
+
+func _turn(relative: Vector2) -> void:
+	head.rotate_y(-relative.x * SENSITIVITY)
+	# same direction on foot and in the car (it was flipped, so the car view was inverted)
+	camera.rotation.x -= relative.y * SENSITIVITY * (-1.0 if PlayerManager.InvertY else 1.0)
+	camera.rotation.x = clamp(camera.rotation.x, deg_to_rad(-60), deg_to_rad(60))
+	if Incar:
+		head.rotation.y = clamp(head.rotation.y, deg_to_rad(-90), deg_to_rad(90))
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("override"):
 		if PlayerManager.DevMode:
@@ -251,6 +270,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if PlayerManager.InAnimation and  not PlayerManager.multiDialog || PlayerManager.dying:
 		return
 	if event.is_action_pressed("Keysound"):
+		UiManager.dismiss_line()
 		if PlayerManager.has_car_fob() && PlayerManager.EquippedItem == "Car Keys":
 			PlayerManager.KeyFobSound()
 		elif PlayerManager.Office && PlayerManager.EquippedItem == "Car Keys":
@@ -274,16 +294,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if PlayerManager.minigameThree == true:
 				mouse = event.position
 			return
-		if Incar == false:
-			head.rotate_y(-event.relative.x * SENSITIVITY)
-			camera.rotation.x -= event.relative.y * SENSITIVITY * (-1.0 if PlayerManager.InvertY else 1.0)
-			camera.rotation.x = clamp(camera.rotation.x, deg_to_rad(-60), deg_to_rad(60))
-		elif Incar == true:
-			head.rotate_y(-event.relative.x * SENSITIVITY)
-			# same direction as on foot (it was flipped, so the car view was inverted)
-			camera.rotation.x -= event.relative.y * SENSITIVITY * (-1.0 if PlayerManager.InvertY else 1.0)
-			camera.rotation.x = clamp(camera.rotation.x, deg_to_rad(-60), deg_to_rad(60))
-			head.rotation.y = clamp(head.rotation.y, deg_to_rad(-90), deg_to_rad(90))
+		_turn(event.relative)
 	if event is InputEventMouseButton:
 		if PlayerManager.minigameTwo == true:
 				PlayerManager.actioning = true
@@ -572,7 +583,9 @@ func _handle_interact_ray() -> void:
 			last_collider.hide_outline()
 		if collider.show_outline():
 			last_collider = collider
-		if Input.is_action_just_pressed("Interact") and not UiManager.click_blocked():
+		# (a click while a line of dialog is up only closes it - see the release
+		# handler - so clicking an NPC again doesn't start them talking again)
+		if Input.is_action_just_pressed("Interact") and not UiManager.click_blocked() and not UiManager.click_closes_line():
 			collider.interact(owner)
 	else:
 		UiManager.set_cursor_hover(false)
@@ -591,7 +604,9 @@ func _on_area_3d_body_entered(body: Node3D) -> void:
 	if body.is_in_group("enemy"):
 		## Stop any sounds that could be playing
 		AudioManager.cancel_loop_sfx()
-		body.kill()
+		# (after the physics step: changing bodies from inside an area signal
+		# corrupts Godot's area bookkeeping - the crash logs' "Condition !E")
+		body.kill.call_deferred()
 
 
 ## The heartbeat and breathing loops play all the time (silent when calm) -

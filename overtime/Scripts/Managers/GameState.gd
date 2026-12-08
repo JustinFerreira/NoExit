@@ -17,7 +17,7 @@
 ## ---------------------------------------------------------------------
 ## A spawn marker is any Node3D (usually a Marker3D) in a level, put in
 ## the "spawn_points" group. Its node name is its id.
-##   GameState.change_level("res://Levels/Office.tscn", "ElevatorSpawn")
+##   GameState.change_level("res://Levels/Fitted/Office_Fitted.tscn", "ElevatorSpawn")
 ## puts the player on the marker named ElevatorSpawn in the Office.
 ## Its -Z (the blue arrow) is the way the player faces - unless
 ## keep_facing_from is given, see change_level().
@@ -85,9 +85,6 @@ var _notes: Dictionary = {}
 ## Filled by change_level(), used once by the next level's Player.
 var _pending_spawn: String = ""
 var _carry: Dictionary = {}
-## Levels loaded ahead by preload_level() (path -> PackedScene, or true while
-## its load is still waiting to run).
-var _preloading: Dictionary = {}
 
 
 ## ---------------------------------------------------------------------
@@ -307,26 +304,191 @@ func change_level(path: String, spawn: String = "", keep_facing_from: Node3D = n
 				if not is_nan(top):
 					_carry.floor_offset = player.global_position.y - top
 	leaving_level.emit()
-	var packed = _preloading.get(path)
-	_preloading.erase(path)
-	if packed is PackedScene:
-		get_tree().change_scene_to_packed(packed)
-		return
-	get_tree().change_scene_to_file(path)
+	_staged_change(path)
 
-## Loads a level ahead of time so the later change_level() to it is
-## near-instant (the elevators call it once their doors have shut, so the
-## short pause of loading happens inside the closed elevator during the ride).
-## Not a background (threaded) load on purpose: in Godot 4.3 those can
-## deadlock at the scene switch and freeze the game for good.
-func preload_level(path: String) -> void:
-	if path == "" or _preloading.has(path):
+## ---------------------------------------------------------------------
+## Changing level in stages
+## ---------------------------------------------------------------------
+## Never two levels in memory at once (loading the garage while the office
+## was still up - textures, meshes, the lot - is what crashed weaker PCs):
+##   1. the screen is frozen on the last frame (a cover over everything -
+##      the player's in the closed elevator anyway) and the elevator music
+##      carries on (ElevatorMusic / AudioManager.carry_elevator_music)
+##   2. the old level is taken down completely (CLEAR_FRAMES frames for its
+##      nodes, physics and navigation to go)
+##   3. the new one is loaded on a background thread (_load_in_background -
+##      the window stays responsive meanwhile) and swapped in
+##   4. once it has drawn REVEAL_FRAMES frames and they've stopped hitching
+##      (a phone's first frames take seconds while shaders compile) the cover
+##      fades away (COVER_FADE) - after REVEAL_MAX seconds at most, drawn or
+##      not, so the screen can't stay stuck on the old frame
+## A change asked for while one is under way is ignored.
+const CLEAR_FRAMES := 3
+const REVEAL_FRAMES := 4
+## A frame quicker than this (seconds) counts as no longer hitching.
+const SMOOTH_FRAME := 0.1
+const REVEAL_MAX := 6.0
+const COVER_FADE := 0.3
+const COVER_LAYER := 120
+signal level_changed
+var _changing := false
+var _cover: CanvasLayer
+var _cover_rect: TextureRect
+var _cover_tween: Tween
+
+## Is a level change under way (the old level gone, the new one coming)?
+func is_changing_level() -> bool:
+	return _changing
+
+func _staged_change(path: String) -> void:
+	if _changing:
 		return
-	_preloading[path] = load(path) as PackedScene
-	# the load paused the game: don't let the mouse moved meanwhile jerk the view
-	var p = PlayerManager.player
-	if is_instance_valid(p) and "_look_ready_frame" in p:
-		p._look_ready_frame = Engine.get_process_frames() + 3
+	_changing = true
+	var tree := get_tree()
+	var t0 := Time.get_ticks_msec()
+	GameLog.event("SCENE", "change level -> %s (spawn %s)" % [path, _pending_spawn])
+	_show_cover()
+	await tree.process_frame
+	# 2. the old level goes, all of it, before anything new is loaded
+	tree.unload_current_scene()
+	for i in CLEAR_FRAMES:
+		await tree.process_frame
+	await tree.physics_frame
+	GameLog.event("SCENE", "old level unloaded (%d ms)" % (Time.get_ticks_msec() - t0))
+	# 3. the new one
+	var packed: PackedScene = await _load_in_background(path)
+	if packed == null:
+		push_error("GameState: couldn't load level " + path)
+		_changing = false
+		_hide_cover()
+		tree.change_scene_to_file("res://Menus/MainMenu.tscn")
+		return
+	GameLog.event("SCENE", "new level loaded (%d ms)" % (Time.get_ticks_msec() - t0))
+	tree.change_scene_to_packed(packed)
+	packed = null
+	while tree.current_scene == null:
+		await tree.process_frame
+	# the loading paused the game: don't let the mouse moved meanwhile jerk the view
+	var pl = PlayerManager.player
+	if is_instance_valid(pl) and "_look_ready_frame" in pl:
+		pl._look_ready_frame = Engine.get_process_frames() + 3
+	# 4. a few frames of the new level under the cover, then show it. Counted
+	# with frames_drawn and a time limit rather than waiting on frame_post_draw:
+	# a browser that stopped drawing for a moment (seen in full screen on a
+	# phone) left that wait - and the frozen cover - hanging for good.
+	var drawn0 := Engine.get_frames_drawn()
+	var give_up := Time.get_ticks_msec() + int(REVEAL_MAX * 1000.0)
+	while Time.get_ticks_msec() < give_up:
+		await tree.process_frame
+		if Engine.get_frames_drawn() - drawn0 >= REVEAL_FRAMES and get_process_delta_time() < SMOOTH_FRAME:
+			break
+	_changing = false
+	_hide_cover()
+	GameLog.event("SCENE", "level change done (%d ms)" % (Time.get_ticks_msec() - t0))
+	level_changed.emit()
+
+## Loads a level on a background thread while the game keeps running
+## behind the cover: the window stays responsive (Windows doesn't call it
+## "not responding" and nothing waits on a frozen main thread) and the
+## elevator music carries on. Safe here: the old level is already gone and
+## nothing changes scene until it's done (the Godot 4.3 deadlock was a
+## background load still running at the scene switch). If it can't start or
+## fails, a plain load. Slow loads are logged (every SLOW_LOAD_LOG seconds).
+const SLOW_LOAD_LOG := 8.0
+func _load_in_background(path: String) -> PackedScene:
+	if ResourceLoader.load_threaded_request(path, "PackedScene", true) != OK:
+		GameLog.event("SCENE", "background load wouldn't start - loading directly")
+		return ResourceLoader.load(path, "PackedScene") as PackedScene
+	var t0 := Time.get_ticks_msec()
+	var next_log := SLOW_LOAD_LOG
+	var progress := []
+	while true:
+		var st := ResourceLoader.load_threaded_get_status(path, progress)
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			return ResourceLoader.load_threaded_get(path) as PackedScene
+		if st != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			GameLog.event("SCENE", "background load failed (status %d) - loading directly" % st)
+			return ResourceLoader.load(path, "PackedScene") as PackedScene
+		var secs := (Time.get_ticks_msec() - t0) / 1000.0
+		if secs >= next_log:
+			next_log += SLOW_LOAD_LOG
+			var share: float = progress[0] if progress.size() > 0 else 0.0
+			GameLog.event("SCENE", "still loading after %.0f s (%.0f%%)" % [secs, share * 100.0])
+		await get_tree().process_frame
+	return null
+
+## Freezes the screen on the frame showing now (over everything).
+func _show_cover() -> void:
+	if _cover == null:
+		_cover = CanvasLayer.new()
+		_cover.name = "LevelChangeCover"
+		_cover.layer = COVER_LAYER
+		_cover.process_mode = Node.PROCESS_MODE_ALWAYS
+		_cover_rect = TextureRect.new()
+		_cover_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_cover_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_cover_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_cover_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cover.add_child(_cover_rect)
+		add_child(_cover)
+	if _cover_tween:
+		_cover_tween.kill()
+	var img := get_viewport().get_texture().get_image()
+	_cover_rect.texture = ImageTexture.create_from_image(img) if img else null
+	_cover_rect.modulate = Color.WHITE if img else Color.BLACK
+	_cover_rect.self_modulate = Color.WHITE
+	_cover.visible = true
+
+func _hide_cover() -> void:
+	if _cover == null:
+		return
+	if _cover_tween:
+		_cover_tween.kill()
+	_cover_tween = create_tween()
+	_cover_tween.tween_property(_cover_rect, "modulate:a", 0.0, COVER_FADE)
+	_cover_tween.tween_callback(func():
+		_cover.visible = false
+		_cover_rect.texture = null)
+
+## ---------------------------------------------------------------------
+## Quitting
+## ---------------------------------------------------------------------
+## Quitting with a level still loaded could crash on the way out (Godot
+## tearing the whole level down at exit - seen after a level with the
+## killer in it). So the game quits in two steps: the level is unloaded
+## first, like a level change, and only then the game closes. The window's
+## close button comes here too (auto_accept_quit is off).
+var _quitting := false
+
+func _enter_tree() -> void:
+	get_tree().auto_accept_quit = false
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_game()
+
+## The game is closing (long-running routines - a grab's struggle - wrap up).
+func is_quitting() -> bool:
+	return _quitting
+
+## Use this instead of get_tree().quit().
+func quit_game(exit_code: int = 0) -> void:
+	if _quitting:
+		return
+	_quitting = true
+	# a grab under way finishes first (its coroutines left hanging at exit
+	# crashed the game on the way out)
+	for i in 3:
+		await get_tree().process_frame
+	GameLog.event("QUIT", "quitting (level %s)" % (get_tree().current_scene.name if get_tree().current_scene else "none"))
+	var tree := get_tree()
+	tree.paused = false
+	if tree.current_scene:
+		tree.unload_current_scene()
+	for i in CLEAR_FRAMES:
+		await tree.process_frame
+	await tree.physics_frame
+	tree.quit(exit_code)
 
 ## Rests a character on the floor below it exactly as its own physics would
 ## (for when its physics is paused): the same move_and_slide step, floor
@@ -367,10 +529,6 @@ func _cabin_floor_top(pos: Vector3, root: Node = null) -> float:
 		if is_nan(best) or b.end.y > best:
 			best = b.end.y
 	return best
-
-## Forget anything loaded ahead (a new run, back to the menu).
-func clear_preloads() -> void:
-	_preloading.clear()
 
 ## Called by the Player when it's ready in a new level. Places it and
 ## restores what change_level() carried over. Does nothing if the level

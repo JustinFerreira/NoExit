@@ -265,8 +265,7 @@ theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_fhfyx")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_fqduf")
 theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_ljesw")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_rhig2")
-text = "Quit
-"
+text = "Quit"
 
 [node name="MarginContainer4" type="MarginContainer" parent="PanelContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 10)
@@ -338,8 +337,7 @@ theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_fhfyx")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_fqduf")
 theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_ljesw")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_rhig2")
-text = "Dev Tools
-"
+text = "Dev Tools"
 
 [node name="PanelContainer2" type="PanelContainer" parent="."]
 visible = false

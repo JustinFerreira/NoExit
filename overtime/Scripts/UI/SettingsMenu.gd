@@ -16,6 +16,7 @@ const TAB_VBOXES := {
 	"VOLUME": "VOLUME/SoundSettingsVbox",
 	"VISUAL": "VISUAL/VisualSettingsVbox",
 	"GAME": "GAME/GameSettingsVbox",
+	"CONTROLS": "CONTROLS/GameSettingsVbox",
 }
 const MUTED_COLOR := Color.RED
 const ACCENT := Color(0.6, 0.0156863, 0.0156863)
@@ -31,9 +32,14 @@ var _font: Font
 ## setting key -> the control showing it
 var _widgets: Dictionary = {}
 var _option_labels: Dictionary = {}
+## Remap rows: [action, device, button] for each binding button.
+var _bind_buttons: Array = []
+## The binding waiting for a key/button press, or empty.
+var _listening: Dictionary = {}
 
 
 func _ready() -> void:
+	_add_controls_tab()
 	_take_templates()
 	for tab in SettingsManager.TABS:
 		_build_tab(tab)
@@ -41,6 +47,7 @@ func _ready() -> void:
 	_slider_template.free()
 	_toggle_template.free()
 	SettingsManager.setting_changed.connect(_on_setting_changed)
+	ControlsManager.bindings_changed.connect(_refresh_bindings)
 	_refresh_mute_state()
 	_center()
 	get_viewport().size_changed.connect(_center)
@@ -48,6 +55,12 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Back closes the touch layout editor first (TouchControls handles it).
+	if TouchControls.is_editing():
+		return
+	if not _listening.is_empty() and is_visible_in_tree():
+		_listen_input(event)
+		return
 	if visible and is_visible_in_tree() and event.is_action_pressed("ui_cancel"):
 		_close()
 		get_viewport().set_input_as_handled()
@@ -105,10 +118,15 @@ func _build_tab(tab: String) -> void:
 			SettingsManager.Type.OPTION:
 				box.add_child(_make_option(def))
 
+	if tab == "CONTROLS":
+		_build_bindings(box)
+
 	var reset := _make_text_button("Reset To Defaults")
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	reset.pressed.connect(func():
 		AudioManager.play_sound(AudioManager.GetKeyPress())
+		if tab == "CONTROLS":
+			ControlsManager.reset_all()
 		SettingsManager.reset_tab(tab))
 	box.add_child(reset)
 
@@ -264,6 +282,105 @@ func _wrap_in_scroll(box: VBoxContainer) -> void:
 	inner.changed.connect(sync)
 	inner.value_changed.connect(func(_v): sync.call())
 	bar.value_changed.connect(func(v): scroll.scroll_vertical = int(v))
+
+
+## ---------------------------------------------------------------------
+## CONTROLS tab: touch layout button and remapping
+## ---------------------------------------------------------------------
+
+## The scene has three tabs; the CONTROLS tab is a copy of GAME (its rows
+## are cleared and rebuilt like the others). Smaller tab titles so four fit.
+func _add_controls_tab() -> void:
+	if tabs.has_node("CONTROLS"):
+		return
+	var controls := tabs.get_node("GAME").duplicate()
+	controls.name = "CONTROLS"
+	tabs.add_child(controls)
+	tabs.add_theme_font_size_override("font_size", 30)
+
+func _build_bindings(box: VBoxContainer) -> void:
+	var edit := _make_text_button("Edit Touch Layout")
+	edit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	edit.pressed.connect(func():
+		AudioManager.play_sound(AudioManager.GetKeyPress())
+		# The folder is hidden while editing so the controls aren't drawn
+		# over it, and comes back when the editor closes.
+		var folder: Control = $CenterContainer
+		folder.visible = false
+		TouchControls.edit_finished.connect(func(): folder.visible = true, CONNECT_ONE_SHOT)
+		TouchControls.start_edit())
+	box.add_child(edit)
+
+	var hint := _make_label("Click a binding, then press the new key or button. Esc cancels.")
+	hint.add_theme_font_size_override("font_size", 14)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+	hint.custom_minimum_size.x = 400
+	box.add_child(hint)
+	box.add_child(_binding_row("", "Keyboard/Mouse", "Controller"))
+	for entry in ControlsManager.CONTROLS:
+		var action: String = entry[0]
+		var row := _binding_row(entry[1], "", "")
+		var buttons := row.get_children().filter(func(c): return c is Button)
+		for i in 2:
+			var device: String = ["kbm", "pad"][i]
+			var button: Button = buttons[i]
+			_bind_buttons.append([action, device, button])
+			button.pressed.connect(func(): _start_listen(action, device, button))
+		box.add_child(row)
+	_refresh_bindings()
+
+## "Label   [binding]   [binding]". With no label it's the header row (titles, not buttons).
+func _binding_row(label: String, kbm: String, pad: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var name_label := _make_label(label)
+	name_label.add_theme_font_size_override("font_size", 16)
+	name_label.custom_minimum_size.x = 124
+	row.add_child(name_label)
+	for i in 2:
+		var text: String = [kbm, pad][i]
+		var width: float = [118.0, 158.0][i]
+		if label == "":
+			var title := _make_label(text)
+			title.add_theme_font_size_override("font_size", 14)
+			title.custom_minimum_size.x = width
+			row.add_child(title)
+			continue
+		var button := _make_text_button("")
+		button.add_theme_font_size_override("font_size", 16)
+		button.custom_minimum_size.x = width
+		button.clip_text = true
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.add_child(button)
+	return row
+
+func _refresh_bindings() -> void:
+	for b in _bind_buttons:
+		var button: Button = b[2]
+		if is_instance_valid(button):
+			button.text = ControlsManager.describe(b[0], b[1])
+			button.tooltip_text = button.text
+
+func _start_listen(action: String, device: String, button: Button) -> void:
+	AudioManager.play_sound(AudioManager.GetKeyPress())
+	_refresh_bindings()
+	button.text = "Press a key..." if device == "kbm" else "Press a button..."
+	# Wait a frame, so the click that pressed this is not taken as the new binding.
+	await get_tree().process_frame
+	_listening = {"action": action, "device": device}
+
+func _listen_input(event: InputEvent) -> void:
+	get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
+		_listening = {}
+		_refresh_bindings()
+		return
+	if ControlsManager.accepts(event, _listening.device):
+		var action: String = _listening.action
+		var device: String = _listening.device
+		_listening = {}
+		ControlsManager.rebind(action, device, event)
+		AudioManager.play_sound(AudioManager.GetKeyPress())
 
 
 ## ---------------------------------------------------------------------

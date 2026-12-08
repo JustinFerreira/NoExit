@@ -90,8 +90,7 @@ size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_fonts/font = ExtResource("2_astw6")
 theme_override_font_sizes/font_size = 62
-text = "Game Over
-"
+text = "Game Over"
 
 [node name="MarginContainer" type="MarginContainer" parent="Control/MarginContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 100)
@@ -169,8 +168,7 @@ theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_i1b8q")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_a0nab")
 theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_hbr7j")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_h7ty4")
-text = "Quit
-"
+text = "Quit"
 
 [connection signal="pressed" from="Control/MarginContainer/VBoxContainer/RestartBtn" to="." method="_on_restart_btn_pressed"]
 [connection signal="pressed" from="Control/MarginContainer/VBoxContainer/MainMenuBtn" to="." method="_on_main_menu_btn_pressed"]

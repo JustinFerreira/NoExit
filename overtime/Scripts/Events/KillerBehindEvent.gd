@@ -1,28 +1,32 @@
 ## No Exit
 ## Overtime Studios
-## Killer Behind Event (COMMON - comes back after kind_cooldown, see GarageEvent)
+## Killer Teleport Event (COMMON but uncommon - low weight, long cooldown;
+## can still happen a few times a run - see GarageEvent)
 ## - One of the enemies in the level (picked at random - the killer, or any
-##   other) is moved, unseen, to a spot behind the player, out of sight in the
-##   fog (16-24 garage units back, on the floor), much closer than it was. One
-##   soft footstep where it now stands is
-##   the only clue. Turn round and it's there.
+##   other) is moved, unseen, to the edge of the fog around the player
+##   (FOG_EDGE - where he's only a shape) somewhere off their screen, with a
+##   clear line to them: turn round and he's out there, closer than he was.
+##   One soft footstep where he now stands is the only clue.
 ## - Only when it can happen unseen: the enemy must be off the player's screen
-##   where it is now, and the new spot behind them out of view too.
-## - Put on some of the ceiling lights at load (EventDirector).
+##   where it is now, further than FOG_EDGE, and the new spot out of view too.
+## - Put on some of the ceiling lights at load (EventDirector). The garage's
+##   placed killer teleport area uses the same spot (fog_edge_spot).
 
 extends "res://Scripts/Events/GarageEvent.gd"
 
 const EventSounds = preload("res://Scripts/Events/EventSounds.gd")
+const VanishWhenUnseen = preload("res://Scripts/Events/VanishWhenUnseen.gd")
 const STEP := preload("res://Assets/Audio/SFX/Footsteps/LeftStep2.wav")
 
-## How far behind the player it turns up (metres, random in this range).
-const BEHIND := Vector2(16.0, 24.0)   # (garage units - about 8-12 m real)
+## How far from the player it turns up (garage units, random in this range):
+## the edge of the fog (GarageEvent.FOG_HIDE_DISTANCE is where shapes fade).
+const FOG_EDGE := Vector2(22.0, 30.0)
 
 func _init() -> void:
 	tier = Tier.COMMON
 	kind = "killer_behind"
-	kind_cooldown = 180.0
-	weight = 0.6
+	kind_cooldown = 300.0
+	weight = 0.3
 
 ## Enemies that could do it: switched on, further off than they'd end up,
 ## and not on the player's screen.
@@ -34,7 +38,7 @@ func _candidates() -> Array:
 	for k in get_tree().get_nodes_in_group("enemy"):
 		if not (k is Node3D) or not k.is_inside_tree() or not k.is_visible_in_tree():
 			continue
-		if k.global_position.distance_to(p.global_position) <= BEHIND.y + 2.0:
+		if k.global_position.distance_to(p.global_position) <= FOG_EDGE.y:
 			continue
 		if k.has_method("on_player_screen") and k.on_player_screen(k.body_points()):
 			continue
@@ -42,44 +46,22 @@ func _candidates() -> Array:
 	return out
 
 func can_fire() -> bool:
-	return not _candidates().is_empty() and _spot_behind() != Vector3.INF
+	return not _candidates().is_empty() and fog_edge_spot(get_tree()) != Vector3.INF
 
-## A spot on the nav mesh behind the player that they can't see.
-func _spot_behind() -> Vector3:
-	var p = PlayerManager.player
-	if not is_instance_valid(p):
-		return Vector3.INF
-	var cam: Camera3D = p.CAMERA
-	var back: Vector3 = cam.global_basis.z
-	back.y = 0.0
-	if back.length() < 0.01:
-		return Vector3.INF
-	back = back.normalized()
-	var map_rid: RID = p.get_world_3d().navigation_map
-	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
-	for i in 12:
-		var dir := back.rotated(Vector3.UP, randf_range(-0.6, 0.6))
-		var want: Vector3 = p.global_position + dir * randf_range(BEHIND.x, BEHIND.y)
-		var at: Vector3 = NavigationServer3D.map_get_closest_point(map_rid, want)
-		if at.distance_to(want) > 3.0 or absf(at.y - p.global_position.y) > 1.5:
-			continue   # off the deck / through a wall
-		var head := at + Vector3.UP * 1.6
-		if not cam.is_position_behind(head):
-			var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, head, 0xFFFFFFFF, [p.get_rid()]))
-			if hit.is_empty():
-				continue   # they'd see it appear
-		# its feet right on the floor (the nav mesh floats above it - placed
-		# there it dropped in from a little height)
-		var floor_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.0, at + Vector3.DOWN * 2.0, 0xFFFFFFFF, [p.get_rid()]))
-		return floor_hit.position + Vector3.UP * 0.02 if floor_hit else at
-	return Vector3.INF
+## A spot at the edge of the fog round the player, off their screen (one
+## they could see by turning, if there is one).
+static func fog_edge_spot(tree: SceneTree) -> Vector3:
+	var at := VanishWhenUnseen.spot_out_of_view(tree, FOG_EDGE, 0.0, 16, true)
+	if at == Vector3.INF:
+		at = VanishWhenUnseen.spot_out_of_view(tree, FOG_EDGE, 0.0, 12, false)
+	return at
 
 func _fire() -> void:
 	var list := _candidates()
 	if list.is_empty():
 		return
 	var k: Node3D = list.pick_random()
-	var at := _spot_behind()
+	var at := fog_edge_spot(get_tree())
 	if at == Vector3.INF:
 		return
 	k.global_position = at

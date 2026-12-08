@@ -51,7 +51,7 @@ func _on_quit_btn_pressed() -> void:
 	#Button Click Noise
 	AudioManager.play_sound(AudioManager.GetKeyPress())
 
-	get_tree().quit()
+	GameState.quit_game()   # (unloads the level first - quitting straight out could crash)
 
 
 func _on_settings_btn_pressed() -> void:
@@ -69,7 +69,7 @@ func _on_loop_1_btn_pressed() -> void:
 	PlayerManager.OpeningCutscene = false
 	PlayerManager.Loop0 = false
 	PlayerManager.Loop1 = true
-	get_tree().change_scene_to_file("res://Levels/Office.tscn")
+	get_tree().change_scene_to_file("res://Levels/Fitted/Office_Fitted.tscn")
 	PlayerManager.MainMenu = false
 
 
@@ -89,7 +89,7 @@ func _on_textured_parking_garage_pressed() -> void:
 	AudioManager.cancel_music()
 	PlayerManager.InAnimation = false
 	PlayerManager.firstdialog = false
-	get_tree().change_scene_to_file("res://Levels/ParkingGarage.tscn")
+	get_tree().change_scene_to_file("res://Levels/Fitted/ParkingGarage_Fitted.tscn")
 	PlayerManager.MainMenu = false
 
 func _on_loop_0_pressed() -> void:
@@ -107,7 +107,7 @@ func _on_loop_0_pressed() -> void:
 		PlayerManager.OpeningCutscene = false
 		PlayerManager.Loop0 = true
 		PlayerManager.Loop1 = false
-		get_tree().change_scene_to_file("res://Levels/Office.tscn")
+		get_tree().change_scene_to_file("res://Levels/Fitted/Office_Fitted.tscn")
 		PlayerManager.MainMenu = false
 		AudioManager.cancel_music()
 		return
@@ -154,7 +154,7 @@ func _on_new_game_btn_pressed() -> void:
 		PlayerManager.OpeningCutscene = false
 		PlayerManager.Loop0 = true
 		PlayerManager.Loop1 = false
-		get_tree().change_scene_to_file("res://Levels/Office.tscn")
+		get_tree().change_scene_to_file("res://Levels/Fitted/Office_Fitted.tscn")
 		PlayerManager.MainMenu = false
 		AudioManager.cancel_music()
 		return

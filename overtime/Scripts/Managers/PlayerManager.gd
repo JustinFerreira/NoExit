@@ -64,7 +64,6 @@ var scaredPitch: float = 1        # heartbeat speed (1 = resting)
 var scaredVolume = -80            # heartbeat volume (dB)
 var breathTempo: float = 1.0      # breathing speed
 var breathVolume = -80            # breathing volume (dB)
-var scaredVolumeSteps = -80       # (old) killer step volume - unused now
 
 var sprint_engaged: bool = false
 ## True from the moment an enemy catches the player.
@@ -238,6 +237,7 @@ func _set_loop_flag(loop: int, value: bool) -> void:
 ## the player's hand. (weight is stored with the item but nothing uses it yet.)
 ## Picking something up also ends the killer's stalking.
 func AddToInventory(itemName: String, weight: float, equippable: bool = false):
+	GameLog.event("ITEM", "got " + itemName)
 	var item: Dictionary
 	item.name = itemName
 	item.weight = weight
@@ -269,6 +269,7 @@ const STAMINA_CHARGE := "Stamina Charge"
 ## else is (so finding one doesn't swap the keys out); the first one found
 ## says how to use it.
 func add_stamina_charge() -> void:
+	GameLog.event("ITEM", "got Stamina Charge")
 	var first := not has_item(STAMINA_CHARGE)
 	Inventory.append({"name": STAMINA_CHARGE, "weight": 0.0, "equippable": true})
 	if EquippedItem == "":
@@ -298,7 +299,8 @@ const SNACK_HEAL := 25.0
 ## rate for CAFFEINE_TIME seconds (Player._update_stamina).
 const CAFFEINE_TIME := 90.0
 const CAFFEINE_DRAIN := 0.5
-var _caffeine_until := 0
+## Seconds of coffee left (counts down in _process, so not while paused).
+var _caffeine_left := 0.0
 
 func add_snack() -> void:
 	Inventory.append({"name": SNACK, "weight": 0.0, "equippable": true})
@@ -325,14 +327,14 @@ func eat_snack() -> void:
 	UiManager.refresh_inventory()
 
 func drink_coffee() -> void:
-	_caffeine_until = Time.get_ticks_msec() + int(CAFFEINE_TIME * 1000.0)
+	_caffeine_left = CAFFEINE_TIME
 	if is_instance_valid(player):
 		player.stamina = player.max_stamina
 		player.fatigue_time_left = 0.0
 
 ## Still buzzing from a coffee?
 func caffeinated() -> bool:
-	return Time.get_ticks_msec() < _caffeine_until
+	return _caffeine_left > 0.0
 
 ## F with a stamina charge in hand: stamina full, the tiredness gone, one
 ## charge used up. Works on any level.
@@ -413,6 +415,7 @@ const REGEN_RATE := 5.0
 var regen_wait := 0.0
 
 func _process(delta: float) -> void:
+	_caffeine_left = maxf(_caffeine_left - delta, 0.0)
 	_regen(delta)
 
 func _regen(delta: float) -> void:
@@ -439,6 +442,7 @@ func _enemy_within(metres: float) -> bool:
 
 ## Takes `amount` off. True if they're still alive afterwards.
 func take_damage(amount: float) -> bool:
+	GameLog.event("HEALTH", "took %.0f (had %.0f)" % [amount, health])
 	var before := health
 	health = clampf(health - amount, 0.0, MAX_HEALTH)
 	regen_wait = 0.0
@@ -484,8 +488,7 @@ func ResetPlayer() -> void:
 	hiding = false
 	hidden_from_enemies = false
 	current_hiding_spot = null
-	if player != null:
-		player = get_tree().current_scene.get_node("Player")
+	player = null   # the level sets it again when its Player is ready
 	EquippedItem = ''
 	# Inventory is empty again, so every picked-up / stored item comes back.
 	GameState.forget_collected()

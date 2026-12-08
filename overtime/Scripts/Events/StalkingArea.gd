@@ -34,14 +34,14 @@ func _on_area_entered(area: Area3D) -> void:
 		return
 	PlayerManager.stalking_mode = true
 	if PlayerManager.Enemy and not teleports.is_empty():
-		PlayerManager.Enemy.enter_stalking_mode(stalking_distance, teleports.pick_random().name, make_killer_silent)
+		PlayerManager.Enemy.enter_stalking_mode.call_deferred(stalking_distance, teleports.pick_random().name, make_killer_silent)   # (not inside the area signal)
 
 func _on_area_3d_area_exited(area: Area3D) -> void:
 	if not is_inside_tree() or not HelperManager.is_player_area(area):
 		return
 	PlayerManager.stalking_mode = false
 	if is_instance_valid(PlayerManager.Enemy):
-		PlayerManager.Enemy.exit_stalking_mode()
+		PlayerManager.Enemy.exit_stalking_mode.call_deferred()
 	if not activated:
 		activated = true
 		cooldown_timer.start()

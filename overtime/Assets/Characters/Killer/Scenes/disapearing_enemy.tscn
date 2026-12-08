@@ -547,3 +547,4 @@ transform = Transform3D(1, -7.10543e-15, 0, 7.10543e-15, 1, 3.55271e-15, 4.23516
 material_override = SubResource("StandardMaterial3D_tmqid")
 mesh = ExtResource("6_3r66i")
 skin = ExtResource("7_op7jb")
+skeleton = NodePath("..")

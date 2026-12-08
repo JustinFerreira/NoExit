@@ -63,6 +63,13 @@ func _on_area_3d_area_entered(area: Area3D) -> void:
 	if not EventDirector.request(self):
 		return
 	fired = true
+	# (after the physics step: the event may move the killer or spawn things,
+	# which mustn't happen inside an area signal)
+	_go_off.call_deferred()
+
+func _go_off() -> void:
+	if not is_inside_tree():
+		return
 	_send_killers_away()
 	_fire()
 

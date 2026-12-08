@@ -20,7 +20,7 @@ signal setting_changed(key: String, value: Variant)
 enum Type { SLIDER, TOGGLE, OPTION }
 
 ## The settings menu tabs, in order.
-const TABS: Array[String] = ["VOLUME", "VISUAL", "GAME"]
+const TABS: Array[String] = ["VOLUME", "VISUAL", "GAME", "CONTROLS"]
 
 ## ---------------------------------------------------------------------
 ## Every setting in the game. One line each:
@@ -52,7 +52,17 @@ var DEFS: Array[Dictionary] = [
 	_toggle("game/show_stamina", "GAME", "Show Stamina Bar", true),
 	_option("game/dialog_speed", "GAME", "Text Speed", 1, ["Slow", "Normal", "Fast", "Very Fast"]),
 	_toggle("game/expanding_dialog", "GAME", "Expanding Text Box", true),
+	_toggle("game/debug_log", "GAME", "Debug Log (for bug reports)", true),
 	_dev(_toggle("game/dev_mode", "GAME", "Dev Mode", false)),
+
+	# On-screen controls for phones and tablets (TouchControls), and stick look
+	# speeds (ControlsManager). The key/button rows on this tab come from
+	# ControlsManager.CONTROLS.
+	_option("controls/touch", "CONTROLS", "Touch Controls", 0, ["Auto", "On", "Off"]),
+	_slider("controls/touch_size", "CONTROLS", "Touch Button Size", 100, 60, 160, "%"),
+	_slider("controls/touch_opacity", "CONTROLS", "Touch Button Opacity", 60, 15, 100, "%"),
+	_slider("controls/touch_look", "CONTROLS", "Touch Look Speed", 45, 1, 100, "%"),
+	_slider("controls/stick_look", "CONTROLS", "Controller Look Speed", 45, 1, 100, "%"),
 ]
 
 ## Seconds between dialog letters for each Text Speed choice.

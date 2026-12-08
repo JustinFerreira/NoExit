@@ -340,6 +340,7 @@ bones/4/scale = Vector3(1, 1, 1)
 material_override = SubResource("StandardMaterial3D_pwtol")
 mesh = SubResource("ArrayMesh_hs6xa")
 skin = SubResource("Skin_xpah6")
+skeleton = NodePath("..")
 
 [node name="ElevatorDoorButtonAnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {

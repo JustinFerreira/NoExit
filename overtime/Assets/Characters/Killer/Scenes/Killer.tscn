@@ -2273,6 +2273,7 @@ visible = false
 material_override = SubResource("StandardMaterial3D_1qr2b")
 mesh = ExtResource("11_73ldd")
 skin = ExtResource("12_2prdp")
+skeleton = NodePath("..")
 
 [node name="WalkingAnimation" type="AnimationPlayer" parent="."]
 libraries = {
@@ -2790,6 +2791,7 @@ bones/70/scale = Vector3(1, 1, 1)
 material_override = SubResource("StandardMaterial3D_akbno")
 mesh = ExtResource("16_3k0tn")
 skin = ExtResource("17_ayfs7")
+skeleton = NodePath("..")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {

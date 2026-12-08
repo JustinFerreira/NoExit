@@ -13,7 +13,7 @@ size = Vector2(2.64, 3.28)
 
 [node name="CeilingLight" type="Node3D"]
 
-[node name="LightPanel" type="CSGMesh3D" parent="."]
+[node name="LightPanel" type="MeshInstance3D" parent="."]
 transform = Transform3D(50, 0, 0, 0, -50, 7.54979e-06, 0, -7.54979e-06, -50, 8, -8, 8)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")

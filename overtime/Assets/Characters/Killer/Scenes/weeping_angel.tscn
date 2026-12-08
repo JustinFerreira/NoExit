@@ -1103,6 +1103,7 @@ transform = Transform3D(1, -7.10543e-15, 0, 7.10543e-15, 1, 7.10543e-15, 0, -7.1
 material_override = SubResource("StandardMaterial3D_5m64u")
 mesh = ExtResource("6_4x3ik")
 skin = ExtResource("7_5trfa")
+skeleton = NodePath("..")
 
 [node name="MKillerLowUv" type="MeshInstance3D" parent="."]
 visible = false

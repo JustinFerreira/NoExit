@@ -99,7 +99,7 @@ func _on_quit_btn_pressed() -> void:
 	#Button clikc sound
 	AudioManager.play_sound(AudioManager.GetKeyPress())
 
-	get_tree().quit()
+	GameState.quit_game()   # (unloads the level first - quitting straight out could crash)
 
 
 func _on_restart_btn_pressed() -> void:
@@ -117,10 +117,10 @@ func _on_restart_btn_pressed() -> void:
 	PlayerManager.ResetPlayer()
 	get_tree().paused = false
 	var current_scene_path = get_tree().current_scene.scene_file_path
-	if PlayerManager.Loop1:
-		get_tree().change_scene_to_file("res://Levels/Office.tscn")
-	else:
-		get_tree().change_scene_to_file(current_scene_path)
+	# through GameState: the old level is unloaded before the next one loads
+	# (two levels in memory at once crashed weaker PCs)
+	PlayerManager.player = null   # nothing to carry over from the dead player
+	GameState.change_level("res://Levels/Fitted/Office_Fitted.tscn" if PlayerManager.Loop1 else current_scene_path)
 
 
 func _on_main_menu_btn_pressed() -> void:

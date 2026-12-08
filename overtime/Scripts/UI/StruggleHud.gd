@@ -34,7 +34,7 @@ func _ready() -> void:
 	full.add_child(_root)
 
 	_label = Label.new()
-	_label.text = "MASH  [F]"
+	_label.text = "TAP!" if TouchControls.in_use() else "MASH  [F]"
 	_label.add_theme_font_size_override("font_size", 30)
 	_label.add_theme_color_override("font_color", Color(1, 1, 1))
 	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))

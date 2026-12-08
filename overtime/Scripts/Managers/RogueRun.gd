@@ -179,7 +179,6 @@ func _ready() -> void:
 func start_run() -> void:
 	active = true
 	_last_lineup = ""
-	GameState.clear_preloads()
 	EventDirector.new_run()   # rare garage events can happen again
 	round_number = 1
 	GameState.forget_notes()
@@ -201,7 +200,6 @@ func dev_jump_to_round(n: int, to_garage: bool = false) -> void:
 	if not active:
 		active = true
 		_last_lineup = ""
-		GameState.clear_preloads()
 		EventDirector.new_run()
 		GameState.forget_notes()
 		PlayerManager.deaths = 0
@@ -217,6 +215,7 @@ func complete_round() -> void:
 
 ## The player died: the run is over. Returns how many rounds they survived.
 func end_run() -> int:
+	GameLog.event("ROUND", "run over at round %d" % round_number)
 	var survived := maxi(round_number - 1, 0)
 	_save_best(survived)
 	active = false
@@ -229,6 +228,7 @@ func quit_run() -> void:
 		end_run()
 
 func _begin_round(level: String = OFFICE) -> void:
+	GameLog.event("ROUND", "round %d begins (%s)" % [round_number, level.get_file()])
 	problems = roll_problems(round_number)
 	tire_fixed = not problems.has(TIRE)
 	grabs_this_round = 0

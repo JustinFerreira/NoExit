@@ -33,8 +33,11 @@ var _closed_yaw := 0.0
 var _tween: Tween
 var _npc_clear := 0.0
 var _center := Vector3.INF     # the doorway's middle (the closed door's)
+var _through := Vector3.ZERO    # the way through the doorway (flat), from the closed door
 
 func _ready() -> void:
+	# (NpcAvoid lets NPCs through doorways one way at a time)
+	add_to_group("npc_doorway")
 	hide_on_unlock = false
 	super._ready()
 	# (Door drops the collision of an unlocked door - this one's solid
@@ -86,6 +89,8 @@ func set_open(open: bool) -> void:
 func _physics_process(delta: float) -> void:
 	if _center == Vector3.INF and not is_open:
 		_center = global_position
+		var z := global_transform.basis.z
+		_through = Vector3(z.x, 0.0, z.z).normalized() if Vector2(z.x, z.z).length() > 0.01 else Vector3.ZERO
 	if is_locked or hinge == null:
 		return
 	var near := _npc_near()
@@ -102,6 +107,15 @@ func _physics_process(delta: float) -> void:
 ## The middle of the doorway (the closed door's middle).
 func _doorway() -> Vector3:
 	return _center if _center != Vector3.INF else global_position
+
+## The middle of the doorway (NpcAvoid).
+func doorway() -> Vector3:
+	return _doorway()
+
+## The flat direction straight through the doorway (either way), or ZERO
+## before the door has been placed.
+func through_axis() -> Vector3:
+	return _through
 
 func _npc_near() -> bool:
 	var at := _doorway()

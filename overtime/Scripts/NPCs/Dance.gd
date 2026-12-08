@@ -26,8 +26,9 @@ static func party(tree: SceneTree, seconds: float) -> void:
 static func start(skeleton: Skeleton3D, player: AnimationPlayer) -> Dictionary:
 	var state := {
 		"player": player,
-		"anim": player.current_animation if player else "",
-		"pos": player.current_animation_position if player and player.current_animation != "" else 0.0,
+		# (assigned_animation: a paused one - Gus sitting - has no "current" one)
+		"anim": player.assigned_animation if player else "",
+		"pos": player.current_animation_position if player and player.assigned_animation != "" else 0.0,
 		"speed": player.speed_scale if player else 1.0,
 		"playing": player.is_playing() if player else false,
 	}

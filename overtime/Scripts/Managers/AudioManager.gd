@@ -189,14 +189,50 @@ func _is_elevator_sound(s: AudioStream) -> bool:
 
 ## Leaving the level: everything in it is about to go (and must stay silent
 ## until it does), so only sounds that carry on - AudioManager's own
-## players - go back on their bus.
+## players - go back on their bus. The level's own are just forgotten:
+## switching dozens of playing 3D sounds' buses at once, right as the level
+## changes, locked the game up (the audio thread holds the same lock).
 func _on_leaving_level() -> void:
-	var level := get_tree().current_scene
+	if _shut_out_keep == null:
+		return
+	var keep := {}
 	for p in _shut_out_players.keys():
-		if is_instance_valid(p) and level and level.is_ancestor_of(p):
-			_shut_out_players.erase(p)
+		if is_instance_valid(p) and is_ancestor_of(p):
+			keep[p] = _shut_out_players[p]
+	_shut_out_players = keep
 	let_world_back_in()
 
+
+## ---------------------------------------------------------------------
+## Elevator music between levels: when the player rides an elevator, its
+## music is handed over here (a plain 2D player that lives through the level
+## change) so it keeps playing while the next level loads, then handed back
+## to the next elevator's music from where it's got to (ElevatorMusic.gd).
+## ---------------------------------------------------------------------
+var _carry_music: AudioStreamPlayer
+
+func carry_elevator_music(stream: AudioStream, from: float, volume_db: float, bus: StringName) -> void:
+	if stream == null:
+		return
+	if _carry_music == null:
+		_carry_music = AudioStreamPlayer.new()
+		_carry_music.name = "CarriedElevatorMusic"
+		_carry_music.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_carry_music)
+	_carry_music.stream = stream
+	_carry_music.bus = bus
+	_carry_music.volume_db = volume_db
+	_carry_music.play(from)
+
+## The next elevator takes the music back: where it's got to (-1 = nothing
+## carried). The carried one stops a moment later (no gap between them).
+func take_carried_elevator_music() -> float:
+	if _carry_music == null or not _carry_music.playing:
+		return -1.0
+	var at := _carry_music.get_playback_position() + AudioServer.get_time_since_last_mix()
+	var cm := _carry_music
+	get_tree().create_timer(0.05).timeout.connect(func(): if is_instance_valid(cm): cm.stop())
+	return at
 
 ## play_sound
 ## plays a singluar instance of a sound

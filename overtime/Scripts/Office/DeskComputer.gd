@@ -37,6 +37,7 @@ var _home := Transform3D()
 var _ui: CanvasLayer
 var _desktop: Control
 var _app: Control
+var _email_icon: Label
 
 ## ---------------------------------------------------------------------
 ## In and out
@@ -44,6 +45,13 @@ var _app: Control
 
 func _on_interacted(_body: Variant) -> void:
 	if _busy or UiManager.any_screen_open() or not is_instance_valid(PlayerManager.player):
+		return
+	# only from in front of the screen (not through the cubicle behind it)
+	var screen := _view().origin - SCREEN_FACING * VIEW_DISTANCE
+	var to_player: Vector3 = PlayerManager.player.global_position - screen
+	to_player.y = 0.0
+	if to_player.dot(SCREEN_FACING) < 0.2:
+		UiManager.say("I'd have to sit at my desk to use that.")
 		return
 	_busy = true
 	PlayerManager.InAnimation = true
@@ -133,11 +141,8 @@ func _open_ui() -> void:
 	clock.position = Vector2(-120, 6)
 	bar.add_child(clock)
 	# icons
-	var unread := 0
-	for i in EMAILS.size():
-		if not i in _read():
-			unread += 1
-	_icon(screen, Vector2(40, 70), "Email" + (" (%d)" % unread if unread > 0 else ""), Color(0.95, 0.85, 0.35), _open_email)
+	_email_icon = _icon(screen, Vector2(40, 70), "", Color(0.95, 0.85, 0.35), _open_email)
+	_update_unread()
 	_icon(screen, Vector2(40, 190), "My Documents", Color(0.85, 0.75, 0.45), func(): _popup("Access denied.\nContact your administrator."))
 	_icon(screen, Vector2(40, 310), "Recycle Bin", Color(0.7, 0.75, 0.8), func(): _popup("The Recycle Bin is empty.\nIt was emptied by someone else."))
 	# log off
@@ -180,7 +185,16 @@ func _button(text: String, size: int) -> Button:
 	b.add_theme_color_override("font_pressed_color", Color(1, 1, 1))
 	return b
 
-func _icon(parent: Control, at: Vector2, text: String, col: Color, action: Callable) -> void:
+## "Email (n)" - the unread count.
+func _update_unread() -> void:
+	var unread := 0
+	for i in EMAILS.size():
+		if not i in _read():
+			unread += 1
+	if is_instance_valid(_email_icon):
+		_email_icon.text = "Email" + (" (%d)" % unread if unread > 0 else "")
+
+func _icon(parent: Control, at: Vector2, text: String, col: Color, action: Callable) -> Label:
 	var box := Button.new()
 	box.flat = true
 	box.focus_mode = Control.FOCUS_NONE
@@ -200,6 +214,11 @@ func _icon(parent: Control, at: Vector2, text: String, col: Color, action: Calla
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(l)
 	box.pressed.connect(action)
+	return l
+
+## An app window's size: most of the screen, whatever the resolution.
+func _app_size() -> Vector2:
+	return Vector2(minf(_desktop.size.x - 40, 900), minf(_desktop.size.y - 60, 560))
 
 ## A window on the desktop (title bar with an X).
 func _window(title_text: String, size: Vector2) -> Control:
@@ -208,7 +227,7 @@ func _window(title_text: String, size: Vector2) -> Control:
 	var win := ColorRect.new()
 	win.color = Color(0.82, 0.82, 0.8)
 	win.size = size
-	win.position = (_desktop.size - size) * 0.5 + Vector2(40, 10)
+	win.position = (_desktop.size - size) * 0.5 + Vector2(0, 10)
 	_desktop.add_child(win)
 	var bar := ColorRect.new()
 	bar.color = Color(0.1, 0.15, 0.45)
@@ -232,7 +251,7 @@ func _popup(text: String) -> void:
 	win.add_child(l)
 
 func _open_email() -> void:
-	var win := _window("Email - Inbox", Vector2(minf(_desktop.size.x - 200, 900), minf(_desktop.size.y - 120, 560)))
+	var win := _window("Email - Inbox", _app_size())
 	var list := VBoxContainer.new()
 	list.position = Vector2(12, 42)
 	list.size = Vector2(win.size.x - 24, win.size.y - 54)
@@ -248,8 +267,9 @@ func _open_email() -> void:
 func _open_message(i: int) -> void:
 	if not i in _read():
 		_read().append(i)
+	_update_unread()
 	var e: Dictionary = EMAILS[i]
-	var win := _window("Email - " + e.subject, Vector2(minf(_desktop.size.x - 200, 900), minf(_desktop.size.y - 120, 560)))
+	var win := _window("Email - " + e.subject, _app_size())
 	var back := _button("< Inbox", 16)
 	back.position = Vector2(12, 40)
 	back.pressed.connect(_open_email)
@@ -257,11 +277,16 @@ func _open_message(i: int) -> void:
 	var head := _label("From: %s\nSubject: %s" % [e.from, e.subject], 16, Color(0.1, 0.1, 0.1))
 	head.position = Vector2(14, 82)
 	win.add_child(head)
+	# the message itself scrolls if it's longer than the window
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(14, 128)
+	scroll.size = Vector2(win.size.x - 24, win.size.y - 138)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	win.add_child(scroll)
 	var body := _label(e.body, 16, Color(0.1, 0.1, 0.1))
-	body.position = Vector2(14, 136)
-	body.size = Vector2(win.size.x - 28, win.size.y - 150)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	win.add_child(body)
+	body.custom_minimum_size = Vector2(scroll.size.x - 18, 0)
+	scroll.add_child(body)
 
 ## Esc / right click: log off.
 class _KeyCatcher extends Node:

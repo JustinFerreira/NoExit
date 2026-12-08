@@ -16,6 +16,7 @@ var _jaws_open: Array[Transform3D] = []
 const JAW_CLOSE_ANGLE := PI * 0.5
 
 func _ready() -> void:
+	add_to_group("bear_trap")   # (a grab springs it off the player - Enemy.kill)
 	if PlayerManager.Loop0:
 		visible = false
 		$Area3D/CollisionShape3D.disabled = true
@@ -56,6 +57,6 @@ func set_jaws_open(amount: float) -> void:
 func release() -> void:
 	PlayerManager.player.trapped = false
 	visible = false
-	$Area3D/CollisionShape3D.disabled = true
-	$StaticBody3D/CollisionShape3D.disabled = true
+	$Area3D/CollisionShape3D.set_deferred("disabled", true)   # (safe from inside a physics callback too)
+	$StaticBody3D/CollisionShape3D.set_deferred("disabled", true)
 	$StaticBody3D.is_interactable = false

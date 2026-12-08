@@ -1376,6 +1376,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.85453e-07, 0)
 material_override = SubResource("ShaderMaterial_gdgu4")
 mesh = ExtResource("6_wtm35")
 skin = ExtResource("7_ebsfs")
+skeleton = NodePath("..")
 
 [node name="Old Man Walk" type="AnimationPlayer" parent="."]
 libraries = {

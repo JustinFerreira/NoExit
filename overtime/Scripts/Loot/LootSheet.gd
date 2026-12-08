@@ -80,8 +80,8 @@ const SEARCHABLES := {
 }
 
 ## Seconds a search takes, by table (anything not listed: DEFAULT_SEARCH_TIME).
-const SEARCH_TIME := {"body": 1.2}
-const DEFAULT_SEARCH_TIME := 0.6
+const SEARCH_TIME := {"body": 0.5}
+const DEFAULT_SEARCH_TIME := 0.15   # (playtest: 0.6 felt like the game hanging)
 
 ## ---------------------------------------------------------------------
 ## 4. BODIES

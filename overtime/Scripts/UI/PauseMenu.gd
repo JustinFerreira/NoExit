@@ -112,7 +112,7 @@ func _on_restart_btn_pressed() -> void:
 
 
 func _on_quit_btn_pressed() -> void:
-	get_tree().quit()
+	GameState.quit_game()   # (unloads the level first - quitting straight out could crash)
 
 
 func _on_settings_btn_pressed() -> void:

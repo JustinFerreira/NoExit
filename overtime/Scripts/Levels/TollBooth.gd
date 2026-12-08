@@ -2,7 +2,7 @@
 ## Overtime Studios
 ## Toll Booth
 ## - The toll booth model (toll_booth.tscn). Gives the model collision built
-##   from its own mesh, and a clickable door (BoothDoor) that steps the
+##   from its own mesh (and the boom arms and ticket dispensers beside it), and a clickable door (BoothDoor) that steps the
 ##   player in or out - the door is part of the model, so it doesn't open.
 ## - hub_points(): spots on the booth's floor where things can be placed
 ##   (rogue mode spawns items here).
@@ -80,7 +80,15 @@ func clearance(world_pos: Vector3, limit: float = 3.0) -> float:
 	return best
 
 func _build_collision() -> void:
-	for mesh_instance in find_children("*", "MeshInstance3D", true, false):
+	# the booth, and the boom arms / ticket dispensers placed next to it (its
+	# siblings - they had no collision, so the player walked through the arms)
+	var meshes: Array = find_children("*", "MeshInstance3D", true, false)
+	var parent := get_parent()
+	if parent and parent != get_tree().current_scene:
+		for sib in parent.get_children():
+			if sib != self and sib is Node3D and (String(sib.name).begins_with("BoomArm") or String(sib.name).begins_with("TicketDispenser")):
+				meshes.append_array(sib.find_children("*", "MeshInstance3D", true, false))
+	for mesh_instance in meshes:
 		if mesh_instance.mesh == null or mesh_instance.has_node("BoothCollision"):
 			continue
 		var body := StaticBody3D.new()

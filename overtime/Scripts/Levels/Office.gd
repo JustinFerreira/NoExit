@@ -48,7 +48,9 @@ func _ready() -> void:
 		if PlayerManager.cutscene:
 			ElevatorRide.arrive_as_doors_open(AnimationManager.ElevatorDoorButtonAnimationPlayer, "Take 001")
 	else:
-		$Player.position = Vector3(-1.151, 0, 16.523)
+		# the Player starts where the level put it (its own wake-up spot - the
+		# story's Office.tscn and Office_Fitted are different sizes, so a
+		# hard-coded spot dropped the story player outside the building)
 		$Player.get_node("Head").get_node("Camera3D").rotation.x = deg_to_rad(-20.0)
 		PlayerManager.ResetPlayer()
 
@@ -70,6 +72,11 @@ func _ready() -> void:
 		#Animation and Camera Manager!!!
 		animation_player.connect("animation_finished", _on_animation_finished)
 		cutscene_camera.current = true
+		# Arriving by a level change (Restart after dying), the office is still
+		# under GameState's cover, drawing its first frames - seconds each on a
+		# phone - so the wake-up played out unseen. Start it once it shows.
+		if GameState.is_changing_level():
+			await GameState.level_changed
 		animation_player.play("WakingUp")
 
 ## Rogue mode: the new rooms (OfficeWing.gd), the office going about its

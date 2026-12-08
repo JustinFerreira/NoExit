@@ -231,8 +231,7 @@ theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_gows7")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_4x3q7")
 theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_s6llc")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_rd34l")
-text = "Main Menu
-"
+text = "Main Menu"
 
 [node name="SettingsMenu" parent="." instance=ExtResource("3_o4yck")]
 visible = false

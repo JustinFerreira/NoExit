@@ -6562,6 +6562,7 @@ lights = [NodePath("Lights/CeilingLight"), NodePath("Lights/CeilingLight2"), Nod
 transform = Transform3D(0.16, 0, 0, 0, 0.16, 0, 0, 0, 0.16, 2.49966, 10.6798, 5.51222)
 mesh = ExtResource("3_v5f0c")
 skin = SubResource("Skin_6o5nl")
+skeleton = NodePath("..")
 surface_material_override/0 = ExtResource("4_w5c1u")
 surface_material_override/1 = ExtResource("5_m7as2")
 surface_material_override/2 = ExtResource("6_6rypo")
@@ -6587,7 +6588,7 @@ spot_angle = 50.31
 [node name="CeilingLight" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.1, 16.5086, -21.2728)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6608,7 +6609,7 @@ target_volume_db = -30.0
 [node name="CeilingLight2" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.9552, 16.5446, -21.2728)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight2"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight2"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6629,7 +6630,7 @@ target_volume_db = -30.0
 [node name="CeilingLight27" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.1032, 16.5774, -21.2728)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight27"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight27"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6650,7 +6651,7 @@ target_volume_db = -30.0
 [node name="CeilingLight30" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9456, 16.6246, -21.2728)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight30"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight30"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6671,7 +6672,7 @@ target_volume_db = -30.0
 [node name="CeilingLight28" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1896, 16.6646, -21.2728)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight28"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight28"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6692,7 +6693,7 @@ target_volume_db = -30.0
 [node name="CeilingLight29" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.3344, 16.695, -21.2728)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight29"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight29"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6713,7 +6714,7 @@ target_volume_db = -30.0
 [node name="CeilingLight3" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.1, 16.6136, -7.7)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight3"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight3"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6734,7 +6735,7 @@ target_volume_db = -30.0
 [node name="CeilingLight5" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.1, 16.7, 5.856)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight5"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight5"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6755,7 +6756,7 @@ target_volume_db = -30.0
 [node name="CeilingLight7" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.1, 16.7, 19.44)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight7"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight7"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6776,7 +6777,7 @@ target_volume_db = -30.0
 [node name="CeilingLight9" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.1, 16.7, 33)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight9"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight9"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6797,7 +6798,7 @@ target_volume_db = -30.0
 [node name="CeilingLight4" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.9504, 16.6536, -7.7)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight4"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight4"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6818,7 +6819,7 @@ target_volume_db = -30.0
 [node name="CeilingLight6" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.9464, 16.7256, 5.856)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight6"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight6"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6839,7 +6840,7 @@ target_volume_db = -30.0
 [node name="CeilingLight8" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.9608, 16.7328, 19.44)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight8"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight8"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6860,7 +6861,7 @@ target_volume_db = -30.0
 [node name="CeilingLight10" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.9464, 16.7, 33)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight10"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight10"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6881,7 +6882,7 @@ target_volume_db = -30.0
 [node name="CeilingLight11" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.1, 16.6936, -7.7)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight11"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight11"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6902,7 +6903,7 @@ target_volume_db = -30.0
 [node name="CeilingLight12" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.1, 16.756, 5.856)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight12"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight12"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6923,7 +6924,7 @@ target_volume_db = -30.0
 [node name="CeilingLight13" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.1, 16.7616, 19.44)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight13"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight13"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6944,7 +6945,7 @@ target_volume_db = -30.0
 [node name="CeilingLight14" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.1, 16.7, 33)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight14"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight14"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6965,7 +6966,7 @@ target_volume_db = -30.0
 [node name="CeilingLight15" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.948, 16.724, -7.7)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight15"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight15"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -6986,7 +6987,7 @@ target_volume_db = -30.0
 [node name="CeilingLight16" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9504, 16.784, 5.856)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight16"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight16"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -7007,7 +7008,7 @@ target_volume_db = -30.0
 [node name="CeilingLight17" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9456, 16.788, 19.44)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight17"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight17"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -7028,7 +7029,7 @@ target_volume_db = -30.0
 [node name="CeilingLight18" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9544, 16.7, 33)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight18"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight18"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -7049,7 +7050,7 @@ target_volume_db = -30.0
 [node name="CeilingLight19" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.176, 16.756, -7.7)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight19"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight19"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -7070,7 +7071,7 @@ target_volume_db = -30.0
 [node name="CeilingLight20" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1904, 16.8184, 5.856)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight20"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight20"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -7091,7 +7092,7 @@ target_volume_db = -30.0
 [node name="CeilingLight21" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1904, 16.784, 19.44)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight21"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight21"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -7112,7 +7113,7 @@ target_volume_db = -30.0
 [node name="CeilingLight22" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.188, 16.7096, 33)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight22"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight22"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -7133,7 +7134,7 @@ target_volume_db = -30.0
 [node name="CeilingLight23" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.3368, 16.7768, -7.7)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight23"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight23"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -7154,7 +7155,7 @@ target_volume_db = -30.0
 [node name="CeilingLight24" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.32, 16.8368, 5.856)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight24"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight24"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -7175,7 +7176,7 @@ target_volume_db = -30.0
 [node name="CeilingLight25" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.3312, 16.7816, 19.44)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight25"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight25"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -7196,7 +7197,7 @@ target_volume_db = -30.0
 [node name="CeilingLight26" type="Node3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.3296, 16.7112, 33)
 
-[node name="LightPanel" type="CSGMesh3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight26"]
+[node name="LightPanel" type="MeshInstance3D" parent="NavigationRegion3D/EmptyOfficeGreybox/Lights/CeilingLight26"]
 transform = Transform3D(1, 0, 0, 0, -1, 1.50996e-07, 0, -1.50996e-07, -1, 0.16, -0.16, 0.16)
 material_override = SubResource("StandardMaterial3D_kt51y")
 mesh = SubResource("PlaneMesh_vgw2m")
@@ -35514,6 +35515,7 @@ bones/4/scale = Vector3(1, 1, 1)
 material_override = SubResource("StandardMaterial3D_pwtol")
 mesh = SubResource("ArrayMesh_hs6xa")
 skin = SubResource("Skin_xpah6")
+skeleton = NodePath("..")
 
 [node name="ElevatorDoorButtonAnimationPlayer" type="AnimationPlayer" parent="Elevator"]
 libraries = {
@@ -36108,6 +36110,7 @@ bones/64/scale = Vector3(1, 1, 1)
 [node name="body WHOLE" type="MeshInstance3D" parent="Npc/Skeleton3D"]
 mesh = ExtResource("180_r3dbp")
 skin = ExtResource("181_06efe")
+skeleton = NodePath("..")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Npc"]
 libraries = {
@@ -36646,6 +36649,7 @@ bones/64/scale = Vector3(1, 1, 1)
 [node name="body WHOLE" type="MeshInstance3D" parent="Npc2/Skeleton3D"]
 mesh = ExtResource("180_r3dbp")
 skin = ExtResource("181_06efe")
+skeleton = NodePath("..")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Npc2"]
 libraries = {
@@ -37184,6 +37188,7 @@ bones/64/scale = Vector3(1, 1, 1)
 [node name="body WHOLE" type="MeshInstance3D" parent="Npc3/Skeleton3D"]
 mesh = ExtResource("180_r3dbp")
 skin = ExtResource("181_06efe")
+skeleton = NodePath("..")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Npc3"]
 libraries = {
@@ -37722,6 +37727,7 @@ bones/64/scale = Vector3(1, 1, 1)
 [node name="body WHOLE" type="MeshInstance3D" parent="Npc6/Skeleton3D"]
 mesh = ExtResource("180_r3dbp")
 skin = ExtResource("181_06efe")
+skeleton = NodePath("..")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Npc6"]
 libraries = {
@@ -38260,6 +38266,7 @@ bones/64/scale = Vector3(1, 1, 1)
 [node name="body WHOLE" type="MeshInstance3D" parent="Npc7/Skeleton3D"]
 mesh = ExtResource("180_r3dbp")
 skin = ExtResource("181_06efe")
+skeleton = NodePath("..")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Npc7"]
 libraries = {
@@ -38798,6 +38805,7 @@ bones/64/scale = Vector3(1, 1, 1)
 [node name="body WHOLE" type="MeshInstance3D" parent="Npc8/Skeleton3D"]
 mesh = ExtResource("180_r3dbp")
 skin = ExtResource("181_06efe")
+skeleton = NodePath("..")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Npc8"]
 libraries = {
@@ -39336,6 +39344,7 @@ bones/64/scale = Vector3(1, 1, 1)
 [node name="body WHOLE" type="MeshInstance3D" parent="Npc9/Skeleton3D"]
 mesh = ExtResource("180_r3dbp")
 skin = ExtResource("181_06efe")
+skeleton = NodePath("..")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Npc9"]
 libraries = {
@@ -39865,6 +39874,7 @@ bones/64/scale = Vector3(1, 1, 1)
 material_override = SubResource("ShaderMaterial_gdgu4")
 mesh = ExtResource("180_r3dbp")
 skin = ExtResource("181_06efe")
+skeleton = NodePath("..")
 
 [node name="Old Man Walk" type="AnimationPlayer" parent="DialogNpc"]
 libraries = {

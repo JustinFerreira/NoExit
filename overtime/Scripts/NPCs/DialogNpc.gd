@@ -269,17 +269,25 @@ func walk_to_player(delta: float) -> void:
 		nav_agent.target_position = target_position
 		_repath_timer = REPATH_INTERVAL
 
-	# Check if navigation agent has reached its target or is stuck
+	# Not getting closer (stuck on something, or no path): walk straight at
+	# the player instead of standing there - he must reach them
+	if distance_to_player < _approach_best - 0.1:
+		_approach_best = distance_to_player
+		_approach_stuck = 0.0
+	else:
+		_approach_stuck += delta
+	if _approach_stuck > APPROACH_STUCK_TIME:
+		_approach_direct = true
+	# the path ran out short of them: the rest straight
 	if nav_agent.is_navigation_finished():
-		is_walking_to_player = false
-		rotate_to_player()
-		start_multi_dialog_with_camera()
-		return
+		_approach_direct = true
 
 	# Move toward the calculated position
-	if not nav_agent.is_navigation_finished():
-		var next_location = nav_agent.get_next_path_position()
-		var direction = (next_location - npc_position).normalized()
+	if true:
+		var next_location = nav_agent.get_next_path_position() if not _approach_direct else target_position
+		var direction = (next_location - npc_position)
+		direction.y = 0.0
+		direction = direction.normalized()
 
 		# Calculate how far we want to move this frame
 		var move_distance = walk_speed * delta
@@ -298,7 +306,8 @@ func walk_to_player(delta: float) -> void:
 			start_multi_dialog_with_camera()
 		else:
 			# Move the NPC (round other NPCs and his bucket)
-			direction = _avoid_dir(direction)
+			if not _approach_direct:
+				direction = _avoid_dir(direction)
 			root.global_transform.origin = NpcAvoid.separate(root, npc_position + direction * move_distance)
 
 			# Make the NPC face the direction it's moving
@@ -342,7 +351,7 @@ func wander(delta: float) -> void:
 
 		# Move the NPC (round other NPCs and his bucket)
 		direction = _avoid_dir(direction)
-		root.global_transform.origin = NpcAvoid.separate(root, root.global_transform.origin + direction * wander_speed * delta)
+		root.global_transform.origin = NpcAvoid.on_floor(root, NpcAvoid.separate(root, root.global_transform.origin + direction * wander_speed * delta))
 
 		# Make the NPC face the direction it's moving
 		if direction.length() > 0:
@@ -379,6 +388,36 @@ func dance(seconds: float) -> void:
 		return
 	Dance.stop(_dance)
 	_dance = {}
+
+## Walking up to the player at the elevator: he gives up on his path after
+## APPROACH_STUCK_TIME seconds without getting closer and walks straight at
+## them; further off than APPROACH_FAR he first turns up APPROACH_APPEAR
+## away from them somewhere they aren't looking (so it never takes ages).
+const APPROACH_STUCK_TIME := 1.5
+const APPROACH_FAR := 30.0
+const APPROACH_APPEAR := 12.0
+var _approach_best := INF
+var _approach_stuck := 0.0
+var _approach_direct := false
+
+func _come_closer_if_far() -> void:
+	var p = PlayerManager.player
+	if not is_instance_valid(p) or root.global_position.distance_to(p.global_position) <= APPROACH_FAR:
+		return
+	var map := root.get_world_3d().navigation_map
+	var cam: Camera3D = p.CAMERA
+	var look: Vector3 = -cam.global_transform.basis.z
+	look.y = 0.0
+	look = look.normalized()
+	# behind them first, then to the sides
+	for ang in [PI, PI * 0.75, -PI * 0.75, PI * 0.5, -PI * 0.5]:
+		var dir := look.rotated(Vector3.UP, ang)
+		var spot := NavigationServer3D.map_get_closest_point(map, p.global_position + dir * APPROACH_APPEAR)
+		if spot.distance_to(p.global_position) > 4.0 and spot.distance_to(p.global_position) < APPROACH_FAR:
+			root.global_position = Vector3(spot.x, root.global_position.y, spot.z)
+			nav_agent.target_position = p.global_position
+			GameLog.event("NPC", "janitor was far off - now %.0f m away" % spot.distance_to(p.global_position))
+			return
 
 ## Free to go and clean something? (Just wandering - not talking, not
 ## walking up to the player, not cleaning already.)
@@ -430,8 +469,19 @@ func _clean_step(delta: float) -> void:
 			var dir := next - here
 			dir.y = 0.0
 			if dir.length() > 0.001:
-				dir = _avoid_dir(dir.normalized())
-				root.global_position = NpcAvoid.separate(root, here + dir * clean_speed * delta)
+				# a doorway someone's coming through the other way: wait beside it
+				var door := NpcAvoid.door_check(root, here, next)
+				if door.wait:
+					var to_spot: Vector3 = door.spot - here
+					to_spot.y = 0.0
+					if to_spot.length() > 0.15:
+						dir = to_spot.normalized()
+						root.global_position = NpcAvoid.on_floor(root, NpcAvoid.separate(root, here + dir * minf(clean_speed * delta, to_spot.length())))
+						face_direction(dir)
+					return
+				dir = dir.normalized() if door.inside else _avoid_dir(dir.normalized())
+				var moved := NpcAvoid.separate(root, here + dir * clean_speed * delta)
+				root.global_position = NpcAvoid.in_doorway(door.door, moved) if door.inside else NpcAvoid.on_floor(root, moved)
 				face_direction(dir)
 		"approach":
 			var to := Vector3(_stand_at.x - here.x, 0.0, _stand_at.z - here.z)
@@ -584,10 +634,20 @@ func angle_difference(from: float, to: float) -> float:
 
 ## Walks up to the player, turns them to face it and runs its dialog.
 func talkToPlayer():
+	GameLog.event("NPC", "janitor comes to the player (dancing %s, cleaning %s, talking %s, wandering %s)" % [not _dance.is_empty(), _clean_target != null, is_interacting, is_wandering])
 	# Start walking to player
 	set_outline_blocked(true)   # no outline on him during the scene
 	mark_used()                 # nor the close-by one after it (hover still flashes)
 	AudioManager.cancel_loop_sfx()
+	# whatever he was up to stops: dancing, talking
+	if not _dance.is_empty():
+		Dance.stop(_dance)
+		_dance = {}
+	is_interacting = false
+	_approach_best = INF
+	_approach_stuck = 0.0
+	_approach_direct = false
+	_come_closer_if_far()
 	# drop any cleaning - the mess waits for someone else (or later)
 	if is_instance_valid(_clean_target) and "claimed" in _clean_target:
 		_clean_target.claimed = false

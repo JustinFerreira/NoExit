@@ -226,6 +226,11 @@ _data = {
 
 [sub_resource type="Environment" id="Environment_bhgba"]
 background_mode = 3
+glow_levels/2 = 0.0
+glow_levels/3 = 1.0
+glow_levels/4 = 0.0
+glow_levels/5 = 1.0
+glow_intensity = 0.8
 glow_enabled = true
 glow_blend_mode = 1
 

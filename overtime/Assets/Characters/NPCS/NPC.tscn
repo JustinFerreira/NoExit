@@ -981,6 +981,7 @@ bones/64/scale = Vector3(1, 1, 1)
 [node name="body WHOLE" type="MeshInstance3D" parent="Skeleton3D"]
 mesh = ExtResource("10_dynvd")
 skin = ExtResource("11_bm7rc")
+skeleton = NodePath("..")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {

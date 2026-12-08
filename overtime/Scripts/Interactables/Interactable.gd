@@ -231,6 +231,7 @@ func interact(body):
 	if is_interactable == false:
 		pass
 	else:
+		GameLog.event("CLICK", "%s (%s)" % [get_path(), get_script().resource_path.get_file() if get_script() else "?"])
 		mark_used()
 		interacted.emit(body)
 

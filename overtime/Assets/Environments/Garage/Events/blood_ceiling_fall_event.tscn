@@ -902,6 +902,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.33514e-05, 0)
 material_override = SubResource("ShaderMaterial_33c42")
 mesh = ExtResource("6_ux7mb")
 skin = ExtResource("7_trg7w")
+skeleton = NodePath("..")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="DyingDude"]
 libraries = {

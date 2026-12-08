@@ -34,10 +34,6 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if rising:
-		if huh == 0.0:
-			# the doors are shut: load the office now, during the ride, so
-			# arriving doesn't freeze
-			GameState.preload_level(RogueRun.office_scene("res://Levels/Office.tscn"))
 		huh += delta
 
 
@@ -48,7 +44,7 @@ func _process(delta: float) -> void:
 		AudioManager.cancel_loop_sfx()
 		# Arrive in the office elevator facing the same way relative to the
 		# elevator as the player is now.
-		GameState.change_level(RogueRun.office_scene("res://Levels/Office.tscn"), "ElevatorSpawn",
+		GameState.change_level(RogueRun.office_scene("res://Levels/Fitted/Office_Fitted.tscn"), "ElevatorSpawn",
 			$"../..".ride_marker_node())
 
 func _on_interacted(_body: Variant) -> void:

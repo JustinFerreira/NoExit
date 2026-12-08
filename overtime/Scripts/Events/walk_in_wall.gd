@@ -55,7 +55,10 @@ func _on_area_3d_area_entered(area: Area3D) -> void:
 		source_ref = get_node("TeleportMesh")
 		dest_ref = destination_wall_buddy.get_node("TeleportMesh")
 
-	_apply_teleport(player, source_ref, dest_ref)
+	# (after the physics step - moving the player inside an area signal can
+	# corrupt Godot's area bookkeeping)
+	_cooldown = true
+	_apply_teleport.call_deferred(player, source_ref, dest_ref)
 
 func _apply_teleport(player: CharacterBody3D, source_mesh: Node3D, dest_mesh: Node3D) -> void:
 	var head: Node3D = player.get_node("Head")

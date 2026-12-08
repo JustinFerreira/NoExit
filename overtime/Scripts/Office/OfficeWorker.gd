@@ -78,6 +78,8 @@ var _offer_until := 0.0        # vendor: the offer is open until (ms)
 var _sitting := false
 var _walk_id := 0              # a newer walk_to cancels an older one
 var _dance := {}               # dancing (the fire alarm - Dance.gd)
+var _wait_for := Vector3.INF    # waiting beside a doorway: the spot
+var _wait_path := PackedVector3Array()   # and the way there
 
 static var _libs := {}         # anim name -> AnimationLibrary (shared)
 
@@ -221,8 +223,10 @@ func _update_marker() -> void:
 ## Doing things (await these)
 ## ---------------------------------------------------------------------
 
+## Talking to the player: while their line is on screen (UiManager.speaker)
+## and a moment after - they stand still, facing the player.
 func is_talking() -> bool:
-	return Time.get_ticks_msec() < _talk_until
+	return (UiManager.line_open and UiManager.speaker == root) or Time.get_ticks_msec() < _talk_until
 
 func is_dancing() -> bool:
 	return not _dance.is_empty()
@@ -246,6 +250,10 @@ func walk_to(s: Dictionary) -> bool:
 	var me := _walk_id
 	var target: Vector3 = s.pos
 	_sitting = false
+	root.set_meta("sitting", false)
+	# (the office going away - a level change: nothing to walk on)
+	if not is_inside_tree() or not root.is_inside_tree() or GameState.is_changing_level():
+		return false
 	var map := root.get_world_3d().navigation_map
 	var path := NavigationServer3D.map_get_path(map, root.global_position, target, true)
 	if path.is_empty():
@@ -272,6 +280,8 @@ func walk_to(s: Dictionary) -> bool:
 			while is_talking() or is_dancing():
 				if not is_dancing():
 					play_idle()
+					if is_talking() and is_instance_valid(PlayerManager.player):
+						face_point(PlayerManager.player.global_position)
 				await get_tree().process_frame
 				if not is_inside_tree():
 					return false
@@ -290,11 +300,41 @@ func walk_to(s: Dictionary) -> bool:
 			# out of everyone's way - except the last step onto their own
 			# spot (a seat between two people)
 			var final_step := last and dist < AVOID_FINAL
-			if not final_step:
+			# someone's on the spot (stood there, or not up yet): wait a bit
+			if final_step and NpcAvoid.spot_taken(root, goal) and stuck < STUCK_TIME:
+				play_idle()
+				stuck += dt
+				await get_tree().process_frame
+				continue
+			# a doorway someone's coming through the other way: wait beside it
+			var door := NpcAvoid.door_check(root, root.global_position, goal)
+			if door.wait:
+				_wait_beside(door.spot, dir, step, dt)
+				stuck = 0.0
+				best = INF
+				await get_tree().process_frame
+				continue
+			var want := dir
+			if not final_step and not door.inside:
 				dir = NpcAvoid.steer(root, root.global_position, dir)
 			var next := root.global_position + dir * step
-			if not final_step:
-				next = NpcAvoid.separate(root, next)
+			# out of anyone standing in the way - on the last step onto a seat
+			# not out of the people sat either side of it
+			next = NpcAvoid.separate(root, next, final_step)
+			# and never off the walkable floor into a wall (except the last
+			# step onto a chair or couch, which is just off it)
+			if door.inside:
+				next = NpcAvoid.in_doorway(door.door, next)
+			elif not final_step:
+				next = NpcAvoid.on_floor(root, next)
+				# steering round someone pushed them into a wall or furniture
+				# (the floor's edge took the step back): head straight on instead
+				var here := root.global_position
+				if (next - here).dot(want) < step * 0.25 and dir != want:
+					var straight := NpcAvoid.on_floor(root, NpcAvoid.separate(root, here + want * step))
+					if (straight - here).dot(want) > (next - here).dot(want):
+						next = straight
+						dir = want
 			root.global_position = Vector3(next.x, _floor_y(next), next.z)
 			_turn_toward(dir, dt)
 			# not getting any closer (boxed in): move on after a while
@@ -330,6 +370,7 @@ func wait(seconds: float, anim := "") -> void:
 ## Sits (the end of "Type To Sit", held).
 func sit() -> void:
 	_sitting = true
+	root.set_meta("sitting", true)
 	_play("sit")
 	var a := _anim.get_animation("sit/mixamo_com")
 	_anim.seek(a.length, true)
@@ -348,6 +389,28 @@ func _play(k: String) -> void:
 		_anim.speed_scale = 1.0
 		_anim.play(k + "/mixamo_com")
 		_current_anim_player = _anim
+
+## One step toward `spot` (beside a doorway, NpcAvoid.door_check), then
+## stands there facing the doorway (`dir`).
+func _wait_beside(spot: Vector3, dir: Vector3, step: float, dt: float) -> void:
+	var here := root.global_position
+	# the way there round any furniture (worked out again if the spot moves)
+	if _wait_for.distance_to(spot) > 0.3:
+		_wait_for = spot
+		_wait_path = NavigationServer3D.map_get_path(root.get_world_3d().navigation_map, here, spot, true)
+	while not _wait_path.is_empty() and Vector2(_wait_path[0].x - here.x, _wait_path[0].z - here.z).length() < 0.3:
+		_wait_path.remove_at(0)
+	var aim := spot if _wait_path.is_empty() else _wait_path[0]
+	var to := Vector3(aim.x - here.x, 0.0, aim.z - here.z)
+	if Vector2(spot.x - here.x, spot.z - here.z).length() > 0.15 and to.length() > 0.01:
+		var d := to.normalized()
+		var next := NpcAvoid.on_floor(root, NpcAvoid.separate(root, root.global_position + d * minf(step, to.length())))
+		root.global_position = Vector3(next.x, _floor_y(next), next.z)
+		play_walk()
+		_turn_toward(d, dt)
+	else:
+		play_idle()
+		_turn_toward(dir, dt)
 
 func _turn_toward(dir: Vector3, dt: float) -> void:
 	var want := atan2(dir.x, dir.z) if model_faces_plus_z else atan2(-dir.x, -dir.z)
@@ -404,8 +467,14 @@ func hold(kind: String) -> void:
 ## Talking to the player
 ## ---------------------------------------------------------------------
 
-func _on_interacted(_body: Variant) -> void:
-	_talk_until = Time.get_ticks_msec() + 3500
+func _on_interacted(body: Variant) -> void:
+	_talk(body)
+	# their line is up: they hold still facing the player until it closes
+	UiManager.set_speaker(root)
+	_talk_until = Time.get_ticks_msec() + 400
+
+func _talk(_body: Variant) -> void:
+	_talk_until = Time.get_ticks_msec() + 400
 	if not _sitting:
 		play_idle()
 		if PlayerManager.player:
@@ -443,3 +512,4 @@ func _vendor_click() -> void:
 		return
 	_offer_until = now + OFFER_TIME * 1000.0
 	say("%s: Stamina charge? %d coins. Click me again to buy. (You have %d.)" % [worker_name, VENDOR_PRICE, PlayerManager.coins])
+	UiManager.line_click_through = true   # (the next click is the purchase, not closing this)

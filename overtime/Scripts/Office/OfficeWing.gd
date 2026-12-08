@@ -93,6 +93,7 @@ const REVOLVER_MESH := preload("res://Assets/Environments/Garage/Revolver/M_Revo
 const REVOLVER_TEX := "res://Assets/Environments/Garage/Revolver/Textures/M_Revolver_Unwrapped_DefaultMaterial_BaseMap.png"
 const MOP := preload("res://Assets/Environments/Office/Mop/M_Mop.obj")
 const MOP_BUCKET := preload("res://Assets/Environments/Office/Mop/M_MopBucket_Unwrapped.obj")
+const MIRROR := preload("res://Scripts/Office/Mirror.gd")
 
 ## kind -> [{pos: Vector3, face: Vector3 (direction to look), room, sit: bool}]
 var spots := {}
@@ -106,6 +107,8 @@ var copier_lights: Array[MeshInstance3D] = []
 var doors := {}
 ## Table tops the copy job's documents can be left on (world positions).
 var doc_spots: Array[Vector3] = []
+## The working mirrors (Mirror.gd) - the bathroom's, over the sinks.
+var mirrors: Array[Node3D] = []
 ## The revolver lying in the fridge (OfficeJobs takes it out).
 var fridge_gun: Node3D
 
@@ -659,7 +662,14 @@ func _furnish_bathroom() -> void:
 		_spot("stall", Vector3(cx, 0, 0.95), Vector3(0, 0, 1))
 	# sinks along the left wall under a mirror
 	_block(Vector3(0.55, 0.85, 3.0), Vector3(0.28, 0, 4.6), tile, true, "SinkCounter")
-	_box(Vector3(0.02, 0.9, 2.8), Vector3(0.01, 1.55, 4.6), _mat(Color(0.7, 0.8, 0.85), 0.25), false, "Mirror")
+	_box(Vector3(0.02, 0.96, 2.86), Vector3(0.01, 1.55, 4.6), _mat(Color(0.25, 0.26, 0.27)), false, "MirrorFrame")
+	var mirror := MIRROR.new()
+	mirror.name = "Mirror"
+	mirror.size = Vector2(2.8, 0.9)
+	_fur.add_child(mirror)
+	mirror.position = Vector3(0.021, 1.55, 4.6)
+	mirror.rotation_degrees.y = 90.0   # (facing into the room, +x)
+	mirrors.append(mirror)
 	for i in 3:
 		var z := 3.6 + i * 1.0
 		_box(Vector3(0.36, 0.06, 0.42), Vector3(0.3, 0.88, z), white, false, "Sink")

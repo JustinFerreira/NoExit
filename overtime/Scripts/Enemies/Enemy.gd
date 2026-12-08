@@ -760,6 +760,7 @@ func body_height() -> float:
 ## closes any minigame, turns their view to this enemy's face, then runs
 ## _play_kill().
 func kill() -> void:
+	GameLog.event("ENEMY", "%s catches the player (grabbed %s, dying %s, shield %s)" % [name, PlayerManager.grabbed, PlayerManager.dying, PlayerManager.shields])
 	if not can_kill_player or killing or PlayerManager.cutscene:
 		return
 	# rogue mode's early rounds: only a trapped or long-still player (or one
@@ -769,6 +770,13 @@ func kill() -> void:
 	# a shield: the player lives, this enemy is stunned and knocked back
 	if is_stunned() or PlayerManager.shield_protected() or PlayerManager.dying or PlayerManager.grabbed:
 		return
+	# caught in a bear trap: the grab springs it off them (or they could never
+	# get away - the trap was holding them for it)
+	if is_instance_valid(player) and "trapped" in player and player.trapped:
+		for t in get_tree().get_nodes_in_group("bear_trap"):
+			if t.activated and t.visible and t.has_method("release"):
+				t.release()
+		GameLog.event("ENEMY", "bear trap sprung off the player by the grab")
 	if PlayerManager.use_shield():
 		_dragging_out = false
 		holding = false
@@ -822,6 +830,8 @@ func kill() -> void:
 			if await _struggle(presses, time):
 				_break_free()
 				return
+			if GameState.is_quitting():
+				return
 	PlayerManager.grabbed = false
 	PlayerManager.deaths += 1
 	# the screen goes red (DamageOverlay) - not for the story's scripted deaths
@@ -842,6 +852,7 @@ func _struggle(presses: int, time: float) -> bool:
 	var cam: Camera3D = p.CAMERA
 	var hud := STRUGGLE_HUD.new()
 	get_tree().root.add_child(hud)
+	TouchControls.clear_mash()
 	var roll := cam.rotation.z
 	var fov := cam.fov
 	var got := 0
@@ -850,6 +861,8 @@ func _struggle(presses: int, time: float) -> bool:
 	var t := 0.0
 	while left > 0.0 and got < presses:
 		await get_tree().process_frame
+		if GameState.is_quitting():
+			break   # (the game's closing - finish up, see GameState.quit_game)
 		if not is_instance_valid(self) or not is_instance_valid(p) or not is_instance_valid(cam):
 			if is_instance_valid(hud):
 				hud.queue_free()
@@ -859,7 +872,7 @@ func _struggle(presses: int, time: float) -> bool:
 		var dt := get_process_delta_time()
 		left -= dt
 		t += dt
-		if Input.is_action_just_pressed("Keysound"):   # F
+		if Input.is_action_just_pressed("Keysound") or TouchControls.take_mash():   # F, or a tap on a phone
 			got += 1
 			shake = 1.0
 			hud.kick()
@@ -871,6 +884,7 @@ func _struggle(presses: int, time: float) -> bool:
 	cam.rotation.z = roll
 	cam.fov = fov
 	var free := got >= presses
+	GameLog.event("ENEMY", "struggle: %d/%d presses -> %s" % [got, presses, "free" if free else "not free"])
 	hud.finish(free)
 	return free
 

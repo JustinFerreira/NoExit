@@ -111,13 +111,17 @@ func _setup_desk() -> void:
 		body.set_script(load("res://Scripts/Office/DeskComputer.gd"))
 		body.has_outline = true
 		body.mesh = pc
+		# just the monitor: the upper part of the computer model, the middle
+		# of its width (the whole thing covered the mug and the papers beside
+		# it, and took their clicks)
+		var ab := pc.get_aabb()   # (model units, the mesh is scaled down)
 		var cs := CollisionShape3D.new()
 		var sh := BoxShape3D.new()
-		sh.size = pc.get_aabb().size
+		sh.size = Vector3(ab.size.x, ab.size.y * 0.55, ab.size.z * 0.55)
 		cs.shape = sh
 		body.add_child(cs)
 		pc.add_child(body)
-		body.position = pc.get_aabb().get_center()
+		body.position = Vector3(ab.get_center().x, ab.position.y + ab.size.y * 0.7, ab.get_center().z)
 
 ## ---------------------------------------------------------------------
 ## Clicks

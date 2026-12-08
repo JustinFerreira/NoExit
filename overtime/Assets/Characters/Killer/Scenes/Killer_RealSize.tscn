@@ -1700,6 +1700,7 @@ visible = false
 material_override = SubResource("StandardMaterial3D_1qr2b")
 mesh = ExtResource("11_4m7t4")
 skin = ExtResource("12_fudcy")
+skeleton = NodePath("..")
 
 [node name="WalkingAnimation" type="AnimationPlayer" parent="."]
 libraries = {
@@ -2216,6 +2217,7 @@ bones/70/scale = Vector3(1, 0.999998, 1)
 [node name="M_Killer_LowUV" type="MeshInstance3D" parent="Armature/Skeleton3D"]
 mesh = ExtResource("13_d5jx6")
 skin = ExtResource("14_33knd")
+skeleton = NodePath("..")
 surface_material_override/0 = ExtResource("15_t1psh")
 
 [node name="VisibilityTimer" type="Timer" parent="."]

@@ -52,6 +52,7 @@ lights = [NodePath("Lights/CeilingLight"), NodePath("Lights/CeilingLight2"), Nod
 transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 8, 124.983, 533.99, 275.611)
 mesh = ExtResource("1_xh4d2")
 skin = SubResource("Skin_6o5nl")
+skeleton = NodePath("..")
 surface_material_override/0 = ExtResource("2_gy5af")
 surface_material_override/1 = ExtResource("3_eolav")
 surface_material_override/2 = ExtResource("4_4lik3")

@@ -86,6 +86,10 @@ func _enemy_physics(delta: float) -> void:
 	if not PlayerManager.dying && not stalking_mode:
 		_animate_walk()
 
+	# someone else it saw (the running stranger) - after them first
+	if _chase_prey_step():
+		return
+
 	# Handle stalking mode behavior
 	if stalking_mode and PlayerManager.player:
 		handle_stalking_behavior(delta)
@@ -121,6 +125,47 @@ func _enemy_physics(delta: float) -> void:
 
 ## True while it stands follow_distance back from the player (see _enemy_physics).
 var _hanging_back := false
+
+## ---------------------------------------------------------------------
+## Prey: someone other than the player it has seen (the running stranger -
+## RunnerFigure calls chase_prey). It rushes them at LUNGE_SPEED and, in
+## reach, kills them (prey.caught_by), stands over them PREY_PAUSE seconds,
+## then goes back to the player as before.
+## ---------------------------------------------------------------------
+var prey: Node3D = null
+const PREY_REACH := 1.8
+const PREY_PAUSE := 1.8
+var _prey_pause_until := 0
+
+## Goes after them if it's free to (not killing, holding or hunting a hidden
+## player). True if it's after them now.
+func chase_prey(n: Node3D) -> bool:
+	if is_instance_valid(prey):
+		return prey == n
+	if killing or holding or PlayerManager.dying or PlayerManager.cutscene or stalking_mode or is_hunting_hidden_player() or _lunging:
+		return false
+	prey = n
+	GameLog.event("ENEMY", "%s goes after %s" % [name, n.name])
+	return true
+
+func _chase_prey_step() -> bool:
+	if Time.get_ticks_msec() < _prey_pause_until:
+		move_along_nav(0.0)
+		return true
+	if prey == null:
+		return false
+	if not is_instance_valid(prey) or not prey.is_inside_tree() or killing or holding or PlayerManager.dying:
+		prey = null
+		return false
+	set_nav_target(prey.global_position)
+	move_along_nav(LUNGE_SPEED * RogueRun.killer_speed_scale())
+	if global_position.distance_to(prey.global_position) < PREY_REACH:
+		face_point(prey.global_position)
+		if prey.has_method("caught_by"):
+			prey.caught_by(self)
+		prey = null
+		_prey_pause_until = Time.get_ticks_msec() + int(PREY_PAUSE * 1000.0)
+	return true
 
 ## ---------------------------------------------------------------------
 ## How it hunts (rogue mode sets these each round - RogueRun._setup_enemies)
@@ -248,6 +293,8 @@ func _animate_walk() -> void:
 ## Called by the level every frame with the player's position. The path
 ## itself is only rebuilt a few times a second (see Enemy.set_nav_target).
 func target_position(target: Vector3) -> void:
+	if is_instance_valid(prey):
+		return   # after someone else (_chase_prey_step)
 	if stalking_mode:
 		face_point(target)
 		return
@@ -334,17 +381,23 @@ func _on_animation_finished(anim_name: String):
 			_crush_overlay.queue_free()
 		if PlayerManager.OpeningCutscene:
 			PlayerManager.OpeningCutscene = false
-			get_tree().change_scene_to_file("res://Levels/Office.tscn")
 			PlayerManager.Loop0 = true
+			_to_office()
 			return
 		elif PlayerManager.Loop0:
 			PlayerManager.Loop0 = false
 			SettingsManager.Loop0Pass = true   # remembered so Loop 0 isn't replayed
 			SettingsManager.save_settings()
-
-			get_tree().change_scene_to_file("res://Levels/Office.tscn")
+			_to_office()
 			return
 		UiManager.show_game_over()
+
+## After a scripted death: on to the office, through GameState so the old level
+## is unloaded before the office loads (two levels in memory at once crashed
+## weaker PCs). Nothing carries over from the dead player.
+func _to_office() -> void:
+	PlayerManager.player = null
+	GameState.change_level("res://Levels/Fitted/Office_Fitted.tscn")
 
 
 ## ---------------------------------------------------------------------
