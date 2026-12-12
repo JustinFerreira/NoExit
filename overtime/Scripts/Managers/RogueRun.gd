@@ -210,8 +210,13 @@ func dev_jump_to_round(n: int, to_garage: bool = false) -> void:
 func complete_round() -> void:
 	round_won.emit(round_number)
 	_save_best(round_number)
+	var unlocked := round_number >= FLASHLIGHT_ROUND and not has_flashlight
+	if unlocked:
+		_unlock_flashlight()
 	round_number += 1
 	_begin_round()
+	if unlocked:
+		PlayerManager.Hint("Unlocked: the flashlight. You'll start every run with it - hold it (Z / X) to light the way.", 8.0)
 
 ## The player died: the run is over. Returns how many rounds they survived.
 func end_run() -> int:
@@ -240,6 +245,10 @@ func _begin_round(level: String = OFFICE) -> void:
 	PlayerManager.ResetPlayer()       # fresh inventory, nothing fixed
 	PlayerManager.add_coins(coins)    # ...but the coins found so far stay
 	PlayerManager.RemoveItemByName("Box")   # story item - just the keys in rogue mode
+	if has_flashlight:
+		PlayerManager.Inventory.append({"name": FLASHLIGHT, "weight": 0.0, "equippable": true})   # (in the bag, not in hand)
+		UiManager.refresh_inventory()
+	blackout = _roll_blackout()
 	PlayerManager.talkToJanitor = true   # (the janitor decides when he loads - see janitor_talks_this_round)
 	PlayerManager.player = null       # nothing to carry over between rounds
 	AudioManager.cancel_music()
@@ -392,7 +401,7 @@ func setup_garage(garage: Node) -> void:
 		if item and i < spots.size():
 			var spot: Vector3 = spots[i]
 			# in the toll booth, keep a big part (the tire) clear of its walls
-			var booth = garage.get_tree().get_first_node_in_group("toll_booth")
+			var booth := garage.get_tree().get_first_node_in_group("toll_booth")
 			if booth and p == TIRE and booth.is_inside(spot):
 				spot = _fit_tire_in_booth(booth, spot, _spare_tire_radius(item) + 0.08)
 			item.global_position = spot
@@ -411,10 +420,19 @@ func setup_garage(garage: Node) -> void:
 		var part: Node3D = garage.find_child("SpareTire", true, false) if prob == TIRE else _part_node(garage, prob)
 		if part:
 			points_of_interest.append(part.global_position)
-	var the_booth = garage.get_tree().get_first_node_in_group("toll_booth")
+	var the_booth := garage.get_tree().get_first_node_in_group("toll_booth")
 	if the_booth:
 		points_of_interest.append(the_booth.global_position)
+	if blackout:
+		load("res://Scripts/Environment/GarageBlackout.gd").start(garage)
+		if PlayerManager.has_item(FLASHLIGHT):
+			PlayerManager.EquippedItem = FLASHLIGHT   # (in hand - it's dark)
+			PlayerManager.equipped_item_changed.emit(FLASHLIGHT)
+			UiManager.refresh_inventory()
 	_setup_enemies(garage)
+	if blackout:
+		PlayerManager.Hint("The power's out. The car has %s. Keep your flashlight on whatever moves in the dark - the red lamps are power boxes." % describe(problems), 10.0)
+		return
 	PlayerManager.Hint("The car has %s. Find what you need - start with the toll booth on the bottom floor." % describe(problems), 10.0)
 
 ## The node to move for each part (made here for the spare tire).
@@ -429,7 +447,7 @@ func _part_node(garage: Node, problem: String) -> Node3D:
 ## the garage's navigation mesh, away from the car, never the same spot twice.
 func _spawn_spots(garage: Node, n: int) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	var booth = garage.get_tree().get_first_node_in_group("toll_booth")
+	var booth := garage.get_tree().get_first_node_in_group("toll_booth")
 	var hub: Array[Vector3] = booth.hub_points() if booth else []
 	hub.shuffle()
 	var car := _car(garage)
@@ -515,7 +533,7 @@ func _fit_tire_in_booth(booth: Node, spot: Vector3, radius: float) -> Vector3:
 		return fitted
 	var best := fitted
 	var best_room: float = booth.clearance(fitted)
-	for h in booth.hub_points():
+	for h: Variant in booth.hub_points():
 		var f: Vector3 = booth.fit_inside(h, radius)
 		var room: float = booth.clearance(f)
 		if room > best_room:
@@ -547,21 +565,58 @@ func _make_flat_tire(garage: Node) -> void:
 	car.add_child(flat)
 
 ## ---------------------------------------------------------------------
-## Best run (saved between sessions)
+## Profile (saved between sessions): best run, unlocks
 ## ---------------------------------------------------------------------
 
 func _load_best() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
 		best_rounds = int(cfg.get_value("rogue", "best_rounds", 0))
+		has_flashlight = bool(cfg.get_value("unlocks", "flashlight", false))
 
 func _save_best(rounds_survived: int) -> void:
 	if rounds_survived <= best_rounds:
 		return
 	best_rounds = rounds_survived
+	_save_profile()
+
+func _save_profile() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("rogue", "best_rounds", best_rounds)
+	cfg.set_value("unlocks", "flashlight", has_flashlight)
 	cfg.save(SAVE_PATH)
+
+## ---------------------------------------------------------------------
+## Flashlight and blackouts
+## ---------------------------------------------------------------------
+## Winning round FLASHLIGHT_ROUND unlocks the flashlight for good (saved):
+## every round of every run after that starts with it in the inventory.
+const FLASHLIGHT := "Flash Light"
+const FLASHLIGHT_ROUND := 5
+var has_flashlight := false
+## With the flashlight unlocked, a garage from BLACKOUT_ROUND on starts with
+## the power out (BLACKOUT_CHANCE): every light off, power boxes to find
+## (GarageBlackout.gd), and a shade (weeping_angel.gd dark_only) about.
+const BLACKOUT_ROUND := 2
+const BLACKOUT_CHANCE := 0.3
+## This round's garage starts dark.
+var blackout := false
+## Dev: the next round start is a blackout (true), never one (false), or
+## rolled (null). Kept for every round with dev_plan_every_round.
+var dev_blackout: Variant = null
+
+func _roll_blackout() -> bool:
+	if dev_blackout != null:
+		var b: bool = dev_blackout
+		if not dev_plan_every_round:
+			dev_blackout = null
+		return b
+	return has_flashlight and round_number >= BLACKOUT_ROUND and randf() < BLACKOUT_CHANCE
+
+func _unlock_flashlight() -> void:
+	has_flashlight = true
+	_save_profile()
+	GameLog.event("ITEM", "flashlight unlocked")
 
 ## ---------------------------------------------------------------------
 ## Enemies: who hunts the player this round, and when they can kill
@@ -612,7 +667,7 @@ func plan_round(r: int) -> Array:
 ## What kind of round a plan makes, e.g. "angel*+hunter +illusions".
 func lineup_of(plan: Array) -> String:
 	var kinds := []
-	for e in plan:
+	for e: Variant in plan:
 		kinds.append(str(e.kind) + ("*" if e.get("starer", false) else ""))
 	kinds.sort()
 	return "+".join(kinds) + (" +illusions" if illusions else "")
@@ -644,7 +699,21 @@ func plan_enemies(r: int) -> Array:
 			out.append(_angel_entry(fast, randf() < 0.4) if randf() < 0.5 else _killer_entry(fast))
 	if r >= TRIO_ROUND and out.size() < 3 and randf() < 0.35:
 		out.append(_killer_entry(fast) if randf() < 0.6 else _angel_entry(fast, randf() < 0.5))
+	# the power's out: a shade comes too (it only moves in the dark), and
+	# sometimes a breaker (cuts the power again)
+	if blackout:
+		out.append({"kind": "shade", "speed": randf_range(1.0, 1.3) if fast else randf_range(0.9, 1.1)})
+		if randf() < BREAKER_CHANCE:
+			out.append({"kind": "breaker", "speed": 1.0})
+	# after the flashlight, a thief now and then (takes the car parts)
+	if has_flashlight and r >= BLACKOUT_ROUND and randf() < THIEF_CHANCE:
+		out.append({"kind": "thief", "speed": 1.0})
 	return out
+
+## Chance of a breaker in a blackout round, and of a thief in any round
+## once the flashlight's unlocked (Scripts/Enemies/Breaker.gd, Thief.gd).
+const BREAKER_CHANCE := 0.5
+const THIEF_CHANCE := 0.3
 
 func _killer_entry(fast: bool) -> Dictionary:
 	return {"kind": "hunter" if randf() < 0.5 else "stalker",
@@ -662,7 +731,7 @@ var _last_player_pos := Vector3.INF
 func _physics_process(delta: float) -> void:
 	if not active:
 		return
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or not p.is_inside_tree() or PlayerManager.cutscene:
 		still_time = 0.0
 		_last_player_pos = Vector3.INF
@@ -692,7 +761,7 @@ func player_still_long() -> bool:
 	return still_time >= still_limit()
 
 func player_trapped() -> bool:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	return is_instance_valid(p) and "trapped" in p and p.trapped
 
 ## Can an enemy kill the player right now? (Always, outside rogue mode.)
@@ -738,14 +807,23 @@ func _setup_enemies(garage: Node) -> void:
 	var used: Array[Node3D] = []
 	var killers_used := 0
 	var angels_used := 0
-	for entry in plan:
+	var creatures: Array[Node3D] = []
+	for entry: Variant in plan:
 		var e: Node3D = null
-		if entry.kind == "angel":
+		if entry.kind == "breaker" or entry.kind == "thief":
+			var c := Node3D.new()
+			c.name = "Breaker" if entry.kind == "breaker" else "Thief"
+			c.set_script(load("res://Scripts/Enemies/%s.gd" % c.name))
+			creatures.append(c)
+			continue
+		if entry.kind == "angel" or entry.kind == "shade":
 			if angel:
 				e = angel if angels_used == 0 else _another_angel(angel)
 				angels_used += 1
 				e.walk_speed = e.WALK_SPEED * entry.speed
 				e.stare_sprint = entry.get("starer", false)
+				if entry.kind == "shade":
+					e.make_shade()
 		elif killer:
 			if killers_used == 0:
 				e = killer
@@ -764,7 +842,7 @@ func _setup_enemies(garage: Node) -> void:
 		if e:
 			used.append(e)
 	# everyone else sits this round out
-	for e in [killer, angel] + others:
+	for e: Variant in [killer, angel] + others:
 		if is_instance_valid(e) and not used.has(e):
 			_bench(e)
 	# illusions this round: a waving decoy at the edge of the view mid-chase
@@ -775,7 +853,7 @@ func _setup_enemies(garage: Node) -> void:
 		garage.add_child(ill)
 	# start far from the player, and from each other
 	var map: RID = garage.get_viewport().get_world_3d().navigation_map
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var from: Vector3 = p.global_position if is_instance_valid(p) else Vector3.ZERO
 	var taken: Array[Vector3] = []
 	for e in used:
@@ -783,7 +861,7 @@ func _setup_enemies(garage: Node) -> void:
 		var best_d := -1.0
 		for i in 60:
 			var q := NavigationServer3D.map_get_random_point(map, 1, true)
-			if q == Vector3.ZERO or taken.any(func(t): return t.distance_to(q) < 25.0):
+			if q == Vector3.ZERO or taken.any(func(t: Variant) -> bool: return t.distance_to(q) < 25.0):
 				continue
 			var d := q.distance_to(from)
 			if d >= enemy_spawn_distance and randf() < 0.5:
@@ -796,6 +874,15 @@ func _setup_enemies(garage: Node) -> void:
 			e.global_position = HelperManager.floor_at(e.get_world_3d(), best, [e.get_rid()])
 			e.velocity = Vector3.ZERO
 			taken.append(best)
+	# the breaker / thief: anywhere away from the player
+	for c in creatures:
+		var at := Vector3.ZERO
+		for i in 40:
+			at = NavigationServer3D.map_get_random_point(map, 1, true)
+			if at.distance_to(from) >= enemy_spawn_distance * 0.6:
+				break
+		garage.add_child(c)
+		c.global_position = at
 
 ## A second (third) killer: a fresh one from the killer's own scene (copying
 ## a live one trips over the nodes it adds to itself), with the level's
@@ -836,7 +923,7 @@ func _bench(e: Node3D) -> void:
 ## interest (the car, a part, the toll booth), otherwise anywhere nearby.
 func next_wander_point(e: Node3D) -> Vector3:
 	var map: RID = e.get_world_3d().navigation_map
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if is_instance_valid(p) and not PlayerManager.hiding and randf() < hunch_chance():
 		var guess: Vector3 = p.global_position + Vector3(randf_range(0.0, hunch_radius), 0.0, 0.0).rotated(Vector3.UP, randf() * TAU)
 		return NavigationServer3D.map_get_closest_point(map, guess)

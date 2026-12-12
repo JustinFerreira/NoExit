@@ -48,7 +48,7 @@ var teleportEnemy: bool = false
 ## True when the level has no killer (the scary sounds stay silent).
 var no_enemy: bool = true
 ## The player node (set by the player / level).
-var player
+var player: Variant
 
 ## How far (walking distance) the nearest enemy that can kill is - worked out
 ## by ProcessScared() every frame, from every enemy (killer, weeping angel...).
@@ -61,9 +61,9 @@ const FEAR_FAR := 45.0
 const FEAR_NEAR := 6.0
 ## Heartbeat / breathing from fear: they get FASTER much more than louder.
 var scaredPitch: float = 1        # heartbeat speed (1 = resting)
-var scaredVolume = -80            # heartbeat volume (dB)
+var scaredVolume: float = -80.0           # heartbeat volume (dB)
 var breathTempo: float = 1.0      # breathing speed
-var breathVolume = -80            # breathing volume (dB)
+var breathVolume: float = -80.0           # breathing volume (dB)
 
 var sprint_engaged: bool = false
 ## True from the moment an enemy catches the player.
@@ -126,7 +126,7 @@ func set_cutscene(on: bool, max_seconds: float = 30.0) -> void:
 	_cutscene_id += 1
 	if on:
 		var id := _cutscene_id
-		get_tree().create_timer(max_seconds, true).timeout.connect(func():
+		get_tree().create_timer(max_seconds, true).timeout.connect(func() -> void:
 			if cutscene and _cutscene_id == id:
 				push_warning("cutscene never ended - giving control back")
 				set_cutscene(false))
@@ -236,7 +236,7 @@ func _set_loop_flag(loop: int, value: bool) -> void:
 ## Adds an item to the inventory. equippable = it also goes straight into
 ## the player's hand. (weight is stored with the item but nothing uses it yet.)
 ## Picking something up also ends the killer's stalking.
-func AddToInventory(itemName: String, weight: float, equippable: bool = false):
+func AddToInventory(itemName: String, weight: float, equippable: bool = false) -> void:
 	GameLog.event("ITEM", "got " + itemName)
 	var item: Dictionary
 	item.name = itemName
@@ -283,7 +283,7 @@ var _told_stamina_charge := false
 
 func stamina_charge_count() -> int:
 	var n := 0
-	for item in Inventory:
+	for item: Variant in Inventory:
 		if item.name == STAMINA_CHARGE:
 			n += 1
 	return n
@@ -466,7 +466,7 @@ func grant_grace(seconds: float) -> void:
 ## takes a name and tries to find it in the inventory
 ## if found it will remove otherwise it will just return false
 func RemoveItemByName(itemName: String) -> bool:
-	for item in Inventory:
+	for item: Variant in Inventory:
 		if item.name == itemName:
 			Inventory.erase(item)
 			return true
@@ -553,57 +553,57 @@ func ResetPlayer() -> void:
 
 ## This function is for a type of red Dialog
 ## that appears at the top of the screen
-func Hint(text: String, duration: float = 10.0):
+func Hint(text: String, duration: float = 10.0) -> void:
 	UiManager.hint(text, duration)
 
 ## this is for basic dialog
 ## without a panel background
-func Dialog(text: String):
+func Dialog(text: String) -> void:
 	UiManager.say_plain(text)
 
 ## this function hides all dialog
-func HideDialog():
+func HideDialog() -> void:
 	UiManager.hide_dialog()
 
 ## this function shows dialog if it was suppose to
 ## show up
-func RevealDialog():
+func RevealDialog() -> void:
 	UiManager.reveal_dialog()
 
 ## basic dialog with a panel behind it
-func CharacterDialog(text: String):
+func CharacterDialog(text: String) -> void:
 	UiManager.say(text)
 
 ## this shows both Hint Dialog at the top of the screen
 ## and character dialog with a panel at the bottom
-func CharacterHintDialog(characterText: String, hintText: String):
+func CharacterHintDialog(characterText: String, hintText: String) -> void:
 	UiManager.say_with_hint(characterText, hintText)
 
 ## used for MultiDialog to show the next dialog in the squence
 ## or just end the dialog if finished
-func NextDialog():
+func NextDialog() -> void:
 	UiManager.next_line()
 
 ## This take an array of strings so that it can display
 ## on piece of dialog one after another
-func MultiDialog(text_array: Array[String]):
+func MultiDialog(text_array: Array[String]) -> void:
 	UiManager.say_lines(text_array)
 
 ## turns on MinigameMode and sets up for minigame
-func MiniGameModeOn():
+func MiniGameModeOn() -> void:
 	MinigameMode = true
 	UiManager.set_cursor_visible(false)
 	AudioManager.stop_loop("step")
 
 ## turns MinigameMode off and sets player back up for game
-func MiniGameModeOff():
+func MiniGameModeOff() -> void:
 	MinigameMode = false
 	UiManager.set_cursor_visible(true)
 
 ## This is for the Battery Mini Game
 ## this is to see if the player has won also
 ## sets up net steps of minigame
-func TestConnection():
+func TestConnection() -> void:
 	AnimationManager.HideResetZones()
 	if PositiveConnected:
 		AnimationManager.PositiveConnection.visible = true
@@ -671,7 +671,7 @@ func _nearest_enemy_distance() -> float:
 ## Checks player Inventory to see if they
 ## have an item
 func has_item(item_name: String) -> bool:
-	for item in Inventory:
+	for item: Variant in Inventory:
 		if item.name == item_name:
 			return true
 	return false
@@ -683,7 +683,7 @@ func has_item(item_name: String) -> bool:
 func has_car_fob() -> bool:
 	return is_instance_valid(car_audio_player) and car_audio_player.is_inside_tree()
 
-func KeyFobSound():
+func KeyFobSound() -> void:
 	if not has_car_fob():
 		return
 	if has_item("Car Keys"):
@@ -693,7 +693,7 @@ func KeyFobSound():
 
 
 ## stops the focus on an examine item
-func EndFocus():
+func EndFocus() -> void:
 	# Every ExaminableItem registers itself as ExamingItem when examined,
 	# so new items don't need to be listed here.
 	if ExamingItem and ExamingItem.should_stay_in_focus:
@@ -701,7 +701,7 @@ func EndFocus():
 
 ## Equips the next (direction = true) or previous equippable item in the
 ## inventory, wrapping round. Nothing equippable = nothing equipped.
-func SwitchEquippedItem(direction: bool):
+func SwitchEquippedItem(direction: bool) -> void:
 	_switch_equipped(1 if direction else -1)
 	UiManager.on_item_switched()
 

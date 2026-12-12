@@ -10,11 +10,11 @@ extends Label
 ## Shown after the number, e.g. "%" for 75%. Empty for plain numbers.
 @export var suffix: String = "%"
 
-func _ready():
+func _ready() -> void:
 	slider.value_changed.connect(update_text)
 	update_text(slider.value)
 
 ## Shows the slider's value as text.
-func update_text(value: float):
+func update_text(value: float) -> void:
 	var clamped_value := clampf(value, slider.min_value, slider.max_value)
 	text = "%d%s" % [int(round(clamped_value)), suffix]

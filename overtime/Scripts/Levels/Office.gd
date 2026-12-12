@@ -94,7 +94,7 @@ func _add_office_life() -> void:
 	jobs.set_script(load("res://Scripts/Office/OfficeJobs.gd"))
 	add_child(jobs)
 
-func _on_animation_finished(anim_name: String):
+func _on_animation_finished(anim_name: String) -> void:
 
 	if anim_name == "WakingUp":
 		PlayerManager.InAnimation = false
@@ -118,7 +118,7 @@ func _setup_rogue_round() -> void:
 	PlayerManager.player = $Player
 	$Player.position = Vector3(-1.151, 0, 16.523)
 	$Player.get_node("Head").get_node("Camera3D").rotation.x = deg_to_rad(-20.0)
-	for item in ["Box", "CarKeys"]:
+	for item: Variant in ["Box", "CarKeys"]:
 		var node := player_cubicle.get_node_or_null(item)
 		if node:
 			node.queue_free()

@@ -22,7 +22,7 @@ const BIN_PAD := 0.06
 static func _bin_kind(n: Node) -> String:
 	if n == null:
 		return ""
-	for prefix in LOOT_SHEET.SEARCHABLES:
+	for prefix: Variant in LOOT_SHEET.SEARCHABLES:
 		if str(n.name).begins_with(prefix):
 			return LOOT_SHEET.SEARCHABLES[prefix]
 	return ""
@@ -83,9 +83,9 @@ static func spawn_bodies(level: Node3D) -> void:
 		return
 	var space := level.get_world_3d().direct_space_state
 	var start: Vector3 = PlayerManager.player.global_position if is_instance_valid(PlayerManager.player) else Vector3.INF
-	var car = level.get("player_car")
+	var car: Variant = level.get("player_car")
 	var car_at: Vector3 = level._car_box(car).get_center() if is_instance_valid(car) and level.has_method("_car_box") else Vector3.INF
-	var booth = level.get_tree().get_first_node_in_group("toll_booth")
+	var booth := level.get_tree().get_first_node_in_group("toll_booth")
 	# (sizes go by the player: the story garage is built at a much bigger scale)
 	var unit := 1.0
 	if is_instance_valid(PlayerManager.player) and is_instance_valid(PlayerManager.player.CAMERA):
@@ -105,7 +105,7 @@ static func spawn_bodies(level: Node3D) -> void:
 				continue
 			if booth and booth.has_method("is_inside") and booth.is_inside(p):
 				continue
-			if placed.any(func(q): return q.distance_to(p) < BODY_SPACING * unit):
+			if placed.any(func(q: Variant) -> bool: return q.distance_to(p) < BODY_SPACING * unit):
 				continue
 			# flat floor right there (not a ramp, the stairs or a car roof)
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * unit, p + Vector3.DOWN * 1.5 * unit))

@@ -142,7 +142,7 @@ func _place(fwd: Vector3, at: Vector3, grip: Vector3) -> void:
 	global_position = at - global_basis * grip
 
 func _wires_height() -> float:
-	for w in [PlayerManager.PositiveWire, PlayerManager.NegativeWire]:
+	for w: Variant in [PlayerManager.PositiveWire, PlayerManager.NegativeWire]:
 		if is_instance_valid(w) and w.visible:
 			return w.global_position.y
 	return global_position.y
@@ -186,7 +186,7 @@ static func wire_shape(wire: Node3D) -> Array:
 static func wire_touched(cam: Camera3D, mouse: Vector2) -> Node3D:
 	var best: Node3D = null
 	var best_d := INF
-	for w in [PlayerManager.PositiveWire, PlayerManager.NegativeWire]:
+	for w: Variant in [PlayerManager.PositiveWire, PlayerManager.NegativeWire]:
 		if not is_instance_valid(w) or not w.is_visible_in_tree() or not w.is_in_group("grabbable"):
 			continue
 		var s := wire_shape(w)
@@ -353,7 +353,7 @@ func _build_model() -> void:
 	for mi in _arm.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# the imported material glows (emission on) - lit like everything else
-		for s in mi.mesh.get_surface_count():
+		for s: Variant in mi.mesh.get_surface_count():
 			var m: Material = mi.mesh.surface_get_material(s)
 			if m is StandardMaterial3D:
 				var lit: StandardMaterial3D = m.duplicate()
@@ -499,7 +499,7 @@ func _fit_thumb(wire_r: float, half_len: float) -> void:
 		var t := -1.0 + i / 20.0
 		_pose_thumb(t)
 		var clear := true
-		for p in _thumb_points():
+		for p: Variant in _thumb_points():
 			var d: Vector3 = p - _hold_grip
 			if absf(d.x) > reach:
 				continue

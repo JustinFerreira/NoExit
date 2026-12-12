@@ -23,6 +23,19 @@
 ##
 ## LOOK - every Control in the game uses res://Assets/UI/NoExitTheme.tres
 ## (set in Project Settings > GUI > Theme). Colours live below.
+##
+## SAFE AREA - on a phone the notch / home bar covers the screen's edges.
+## The 3D picture still fills the screen, but every piece of UI is kept
+## inside safe_rect: each UI root is re-anchored to it (see _apply_safe_area;
+## backdrops - ColorRect, TextureRect, full-screen panels - stay full screen,
+## and anything in the "full_bleed" group is left alone). TouchControls
+## lays its buttons out inside safe_rect itself. On the web the insets come
+## from the page (Safari's env(safe-area-inset-*), read from the site page
+## around the game's iframe); in the native apps from the OS.
+##
+## MOUSE - _keep_mouse() owns the pointer: it's always shown on a screen
+## (pause, journal, game over...) and on menus with no player, whatever a
+## minigame or level left it as.
 
 extends Node
 
@@ -98,8 +111,39 @@ var line_click_through := false
 var _line_at := Vector3.ZERO
 
 
+## ---------------------------------------------------------------------
+## Safe area
+## ---------------------------------------------------------------------
+## The part of the screen no notch or home bar covers, in viewport pixels.
+var safe_rect := Rect2()
+## Tests / debugging: insets as fractions of the screen (left, top, right,
+## bottom) to use instead of the device's. Vector4.ZERO = the device's.
+var test_insets := Vector4.ZERO
+var _insets := Vector4.ZERO        # px: left, top, right, bottom
+var _safe_dirty := true            # new UI appeared: re-anchor it
+var _safe_used := false            # insets were applied at some point
+var _safe_poll := 0.0
+
+## Safari only gives env(safe-area-inset-*) to the top page, so it's read
+## there (the site page is the same origin) and cut down to the part that
+## overlaps the game's iframe. Fractions of the game's size, "l,t,r,b".
+const SAFE_AREA_JS := """(function(){try{
+var top=window,frame=null;
+try{if(window.parent!==window&&window.frameElement){top=window.parent;frame=window.frameElement;}}catch(e){}
+var d=top.document,p=d.createElement('div');
+p.style.cssText='position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+d.body.appendChild(p);var cs=top.getComputedStyle(p);
+var L=parseFloat(cs.paddingLeft)||0,T=parseFloat(cs.paddingTop)||0,R=parseFloat(cs.paddingRight)||0,B=parseFloat(cs.paddingBottom)||0;
+p.remove();var W=top.innerWidth,H=top.innerHeight;
+var r=frame?frame.getBoundingClientRect():{left:0,top:0,right:W,bottom:H};
+var fw=Math.max(r.right-r.left,1),fh=Math.max(r.bottom-r.top,1);
+L=Math.max(0,L-r.left);T=Math.max(0,T-r.top);R=Math.max(0,R-(W-r.right));B=Math.max(0,B-(H-r.bottom));
+return [L/fw,T/fh,R/fw,B/fh].join(',');}catch(e){return '';}})()"""
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().node_added.connect(_on_node_added)
 	_build_hud()
 	# Z/X switching: update the strip right away (and flash it up if closed).
 	PlayerManager.equipped_item_changed.connect(_on_equipped_item_changed)
@@ -121,12 +165,116 @@ func _process(delta: float) -> void:
 			_inventory.visible = false
 	_hide_inventory_if_busy()
 	_watch_line()
+	_update_safe_area(delta)
+	_keep_mouse()
+
+## ---------------------------------------------------------------------
+## Safe area (see the top of this file)
+## ---------------------------------------------------------------------
+
+## The insets as fractions of the screen (left, top, right, bottom).
+func _read_insets() -> Vector4:
+	if test_insets != Vector4.ZERO:
+		return test_insets
+	if OS.has_feature("web"):
+		var s := str(JavaScriptBridge.eval(SAFE_AREA_JS, true))
+		var p := s.split(",")
+		if p.size() == 4:
+			return Vector4(p[0].to_float(), p[1].to_float(), p[2].to_float(), p[3].to_float())
+		return Vector4.ZERO
+	if OS.has_feature("mobile"):
+		var safe := Rect2(DisplayServer.get_display_safe_area())
+		var win := Rect2(DisplayServer.window_get_position(), DisplayServer.window_get_size())
+		if win.size.x <= 0 or win.size.y <= 0:
+			return Vector4.ZERO
+		return Vector4(maxf(safe.position.x - win.position.x, 0.0) / win.size.x,
+			maxf(safe.position.y - win.position.y, 0.0) / win.size.y,
+			maxf(win.end.x - safe.end.x, 0.0) / win.size.x,
+			maxf(win.end.y - safe.end.y, 0.0) / win.size.y)
+	return Vector4.ZERO
+
+func _update_safe_area(delta: float) -> void:
+	var view := get_viewport().get_visible_rect().size
+	_safe_poll -= delta
+	# A phone turning round changes the insets; checked twice a second.
+	if _safe_poll <= 0.0 or safe_rect.size == Vector2.ZERO:
+		_safe_poll = 0.5
+		var f := _read_insets().clamp(Vector4.ZERO, Vector4.ONE * 0.3)
+		var px := Vector4(f.x * view.x, f.y * view.y, f.z * view.x, f.w * view.y)
+		if not px.is_equal_approx(_insets):
+			_insets = px
+			_safe_dirty = true
+	var rect := Rect2(_insets.x, _insets.y, view.x - _insets.x - _insets.z, view.y - _insets.y - _insets.w)
+	if rect != safe_rect:
+		safe_rect = rect
+	if _safe_dirty:
+		_safe_dirty = false
+		# (a desktop never has insets: no need to walk the tree)
+		if _insets != Vector4.ZERO or _safe_used:
+			_safe_used = true
+			_apply_safe_area()
+
+func _on_node_added(node: Node) -> void:
+	if node is Control and not node.get_parent() is Control:
+		_safe_dirty = true
+
+## Re-anchors every UI root to the safe rect (nothing to do with no insets
+## unless some were applied before).
+func _apply_safe_area() -> void:
+	for c in get_tree().root.find_children("*", "Control", true, false):
+		if c.get_parent() is Control or c.get_viewport() != get_viewport():
+			continue
+		if TouchControls.is_ancestor_of(c):
+			continue   # it lays itself out inside safe_rect
+		_inset(c)
+
+func _inset(c: Control) -> void:
+	var full: bool = c.anchor_left == 0.0 and c.anchor_top == 0.0 and c.anchor_right == 1.0 and c.anchor_bottom == 1.0
+	# Backdrops (dims, fades, the 3D view, centred menus) stay full screen.
+	if c is ColorRect or c is TextureRect or c is SubViewportContainer or c.is_in_group("full_bleed") \
+			or (full and (c is PanelContainer or c is CenterContainer)):
+		return
+	# Bigger than the screen already (the settings menu): it places itself.
+	var view := get_viewport().get_visible_rect().size
+	if not full and (c.size.x > view.x + 1.0 or c.size.y > view.y + 1.0):
+		return
+	# A plain full-screen holder: what's in it gets the margins instead (so a
+	# dim inside it still covers the whole screen).
+	if full and c.get_class() == "Control":
+		for k in c.get_children():
+			if k is Control:
+				_inset(k)
+		return
+	var old: Vector4 = c.get_meta("safe_inset", Vector4.ZERO)
+	if old == _insets:
+		return
+	c.set_meta("safe_inset", _insets)
+	# Moves each anchor from the screen's frame into the safe rect's.
+	c.offset_left += _shift(c.anchor_left, _insets.x, _insets.z) - _shift(c.anchor_left, old.x, old.z)
+	c.offset_right += _shift(c.anchor_right, _insets.x, _insets.z) - _shift(c.anchor_right, old.x, old.z)
+	c.offset_top += _shift(c.anchor_top, _insets.y, _insets.w) - _shift(c.anchor_top, old.y, old.w)
+	c.offset_bottom += _shift(c.anchor_bottom, _insets.y, _insets.w) - _shift(c.anchor_bottom, old.y, old.w)
+
+func _shift(anchor: float, near: float, far: float) -> float:
+	return lerpf(near, -far, anchor)
+
+## The mouse pointer: shown on every screen (hidden only for one that asks,
+## a note being read) and on menus with no player, whatever a minigame or
+## the last level left it as - it used to stay hidden/captured there.
+func _keep_mouse() -> void:
+	var want := -1
+	if any_screen_open():
+		want = Input.MOUSE_MODE_VISIBLE if _screen_opts[top_screen()].mouse else Input.MOUSE_MODE_HIDDEN
+	elif not is_instance_valid(PlayerManager.player) and not GameState.is_changing_level():
+		want = Input.MOUSE_MODE_VISIBLE
+	if want != -1 and Input.mouse_mode != want:
+		Input.mouse_mode = want
 
 func _open_line() -> void:
 	line_open = true
 	speaker = null
 	line_click_through = false
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	_line_at = p.global_position if is_instance_valid(p) else Vector3.ZERO
 
 ## Who's saying the line just shown (an NPC) - see line_open.
@@ -142,7 +290,7 @@ func click_closes_line() -> bool:
 func dismiss_line() -> void:
 	if not line_open:
 		return
-	var d = _dialog()
+	var d: Variant = _dialog()
 	if d and not PlayerManager.multiDialog and not PlayerManager.examining:
 		if d.is_typing:
 			d.skip_all_typewriter_effects()
@@ -169,7 +317,7 @@ func _watch_line() -> void:
 		return
 	if PlayerManager.examining:
 		return
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		_close_line()
 		return
@@ -191,7 +339,7 @@ func _reset_for_new_scene() -> void:
 	_screens.clear()
 	_screen_opts.clear()
 	_saved.clear()
-	for k in _panels.keys():
+	for k: Variant in _panels.keys():
 		if not is_instance_valid(_panels[k]):
 			_panels.erase(k)
 	show_inventory(false)
@@ -243,9 +391,11 @@ func any_screen_open() -> bool:
 
 ## True while a click should not reach the world: a screen is open, or one
 ## closed a moment ago (the click that closed a note must not also click
-## whatever the player is looking at).
+## whatever the player is looking at), or the "click" is just a finger on
+## the touch controls (TouchControls.eats_click).
 func click_blocked() -> bool:
-	return any_screen_open() or Engine.get_physics_frames() - _screen_closed_physics_frame <= 2
+	return any_screen_open() or Engine.get_physics_frames() - _screen_closed_physics_frame <= 2 \
+		or TouchControls.eats_click()
 
 ## The screen on top (the one getting input), or "".
 func top_screen() -> String:
@@ -259,10 +409,10 @@ func can_open_gameplay_ui() -> bool:
 
 ## The game over screen: closes every other screen and freezes the game.
 func show_game_over() -> void:
-	for s in _screens.duplicate():
+	for s: Variant in _screens.duplicate():
 		if s != "game_over":
 			close_screen(s)
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	if player:
 		player.GAMEOVER.layer = LAYER_GAME_OVER
 		player.GAMEOVER.visible = true
@@ -273,10 +423,10 @@ func show_game_over() -> void:
 ## journal entry opens, so the line doesn't come back after closing it.
 ## A multi-line conversation is left alone (it only hides, as for any screen).
 func dismiss_dialog() -> void:
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	if not is_instance_valid(player) or PlayerManager.multiDialog:
 		return
-	var d = player.DIALOG
+	var d: Variant = player.DIALOG
 	if d.timer:
 		d.timer.stop()
 	d.skip_all_typewriter_effects()
@@ -285,7 +435,7 @@ func dismiss_dialog() -> void:
 	PlayerManager.finishedDialogAnimation = false
 
 func _save_game_state() -> void:
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	_saved = {
 		"paused": get_tree().paused,
 		"mouse": Input.get_mouse_mode(),
@@ -332,14 +482,14 @@ func refresh_cursor() -> void:
 
 ## true = the hand (aiming at something usable), false = the crosshair.
 func set_cursor_hover(hand: bool) -> void:
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	if not is_instance_valid(player):
 		return
 	player._crosshair.visible = not hand
 	player._hand.visible = hand
 
 func _apply_cursor() -> void:
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	if not is_instance_valid(player) or player.CURSOR == null:
 		return
 	player.CURSOR.visible = _cursor_wanted and not PlayerManager.CursorInvisible and not any_screen_open()
@@ -348,13 +498,13 @@ func _apply_cursor() -> void:
 ## Dialog
 ## ---------------------------------------------------------------------
 
-func _dialog():
-	var player = PlayerManager.player
+func _dialog() -> Variant:
+	var player: Variant = PlayerManager.player
 	return player.DIALOG if is_instance_valid(player) else null
 
 ## Red hint text at the top of the screen.
 func hint(text: String, duration: float = 10.0) -> void:
-	var d = _dialog()
+	var d: Variant = _dialog()
 	if d:
 		d.show_temporary_dialog("Hint: " + text, duration, "red")
 
@@ -362,7 +512,7 @@ func hint(text: String, duration: float = 10.0) -> void:
 func say_plain(text: String) -> void:
 	GameLog.event("SAY", text.left(140))
 	_open_line()
-	var d = _dialog()
+	var d: Variant = _dialog()
 	if d:
 		PlayerManager.hint = false
 		d.player_interact_dialog(text)
@@ -371,7 +521,7 @@ func say_plain(text: String) -> void:
 func say(text: String) -> void:
 	GameLog.event("SAY", text.left(140))
 	_open_line()
-	var d = _dialog()
+	var d: Variant = _dialog()
 	if d:
 		PlayerManager.hint = false
 		d.player_interact_dialog_pic(text)
@@ -380,7 +530,7 @@ func say(text: String) -> void:
 func say_with_hint(text: String, hint_text: String) -> void:
 	GameLog.event("SAY", text.left(140) + "  [hint: " + hint_text.left(80) + "]")
 	_open_line()
-	var d = _dialog()
+	var d: Variant = _dialog()
 	if d:
 		PlayerManager.hint = true
 		d.player_interact_dialog_pic_and_hint(text, hint_text)
@@ -388,19 +538,19 @@ func say_with_hint(text: String, hint_text: String) -> void:
 ## Several lines, clicked through one at a time.
 func say_lines(lines: Array[String]) -> void:
 	GameLog.event("SAY", "%d lines: %s" % [lines.size(), (lines[0] if lines.size() else "").left(120)])
-	var d = _dialog()
+	var d: Variant = _dialog()
 	if d:
 		d.player_interact_multi_dialog_pic(lines)
 
 ## Shows the next line of multi-line dialog (or ends it).
 func next_line() -> void:
-	var d = _dialog()
+	var d: Variant = _dialog()
 	if d:
 		d.show_next_dialog()
 
 ## Hides the dialog box (plays its hide animation; reveal_dialog shows it again).
 func hide_dialog() -> void:
-	var d = _dialog()
+	var d: Variant = _dialog()
 	if d == null:
 		return
 	if d.timer:
@@ -411,7 +561,7 @@ func hide_dialog() -> void:
 
 ## Shows the dialog box again if there's dialog to show.
 func reveal_dialog() -> void:
-	var d = _dialog()
+	var d: Variant = _dialog()
 	if d == null:
 		return
 	d.visible = true
@@ -429,7 +579,7 @@ func register_panel(id: String, panel: Control) -> void:
 
 ## The overlay registered under this name, or null.
 func get_panel(id: String) -> Control:
-	var p = _panels.get(id)
+	var p: Variant = _panels.get(id)
 	return p if is_instance_valid(p) else null
 
 ## Shows or hides a registered minigame overlay.
@@ -520,7 +670,7 @@ func _fill_inventory() -> void:
 	# several of the same thing (stamina charges) show once, with a count
 	var counts := {}
 	var order: Array[String] = []
-	for item in PlayerManager.Inventory:
+	for item: Variant in PlayerManager.Inventory:
 		if not counts.has(item.name):
 			order.append(item.name)
 		counts[item.name] = counts.get(item.name, 0) + 1

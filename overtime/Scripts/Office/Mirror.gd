@@ -178,14 +178,14 @@ func _set_on(on: bool) -> void:
 	_show_body(_drawing > 0)
 
 ## The player's body model (hidden in first person) on the reflection layer.
-static func _show_body(show: bool) -> void:
-	var p = PlayerManager.player
+static func _show_body(shown: bool) -> void:
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
 	var body := p.get_node_or_null("body") as GeometryInstance3D
 	if body == null:
 		return
-	if show:
+	if shown:
 		body.layers = REFLECT_BIT
 		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.visible = show
+	body.visible = shown

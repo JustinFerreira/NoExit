@@ -59,7 +59,7 @@ var paused_animation_time: float = 1.3
 ## true while FadeAnimation is fading it out (false while fading back in)
 var fadingout: bool = true
 
-func _enemy_ready():
+func _enemy_ready() -> void:
 	$FadeAnimation.animation_finished.connect(_on_Fade_animation_finished)
 	PlayerManager.Enemy = self
 	PlayerManager.no_enemy = false
@@ -312,7 +312,7 @@ func target_position(target: Vector3) -> void:
 
 ## Jumps to the teleport target with this name (group "teleport_target").
 func find_teleport_target(targetname: String) -> void:
-	for target in teleports:
+	for target: Variant in teleports:
 		if target.name == targetname:
 			global_position = target.global_position
 
@@ -374,7 +374,7 @@ func _play_kill() -> void:
 
 ## When a kill animation ends: the opening cutscene and Loop 0 move on to the
 ## office; otherwise it's game over.
-func _on_animation_finished(anim_name: String):
+func _on_animation_finished(anim_name: String) -> void:
 	if anim_name == "Stabbing" or anim_name == "LiftCrush":
 		AudioManager.stop_loop("Kill")
 		if is_instance_valid(_crush_overlay):
@@ -414,7 +414,7 @@ const CRUSH_CRUNCH := 1.8     # the crunch: black
 func _play_crush() -> void:
 	StabbingAnimator.play("LiftCrush", 0.2)
 	AudioManager.KillerShutUp = true
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var cam: Camera3D = p.CAMERA
 	var head: Node3D = p.HEAD
 	if "COLLISIONSHAPE3D" in p and p.COLLISIONSHAPE3D:
@@ -424,7 +424,7 @@ func _play_crush() -> void:
 	_crush_overlay.layer = 50
 	var red := ColorRect.new(); red.color = Color(0.45, 0.0, 0.0, 0.0)
 	var black := ColorRect.new(); black.color = Color(0, 0, 0, 0)
-	for r in [red, black]:
+	for r: Variant in [red, black]:
 		r.set_anchors_preset(Control.PRESET_FULL_RECT)
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_crush_overlay.add_child(r)
@@ -440,7 +440,7 @@ func _play_crush() -> void:
 	tw.tween_method(_crush_step.bind(s, red, black), 0.0, length, length)
 
 func _crush_step(t: float, s: Dictionary, red: ColorRect, black: ColorRect) -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
 	var cam: Camera3D = p.CAMERA
@@ -484,9 +484,9 @@ func handle_stalking_behavior(delta: float) -> void:
 	if not PlayerManager.player:
 		return
 
-	var player_pos = PlayerManager.player.global_transform.origin
-	var current_pos = global_transform.origin
-	var distance_to_player = current_pos.distance_to(player_pos)
+	var player_pos: Variant = PlayerManager.player.global_transform.origin
+	var current_pos := global_transform.origin
+	var distance_to_player := current_pos.distance_to(player_pos)
 
 	# Update stalking direction periodically
 	stalk_direction_change_timer -= delta
@@ -496,16 +496,16 @@ func handle_stalking_behavior(delta: float) -> void:
 		current_stalk_angle += randf_range(-PI/4, PI/4)
 
 	# Calculate desired position at stalking distance from player
-	var direction_to_player = (player_pos - current_pos).normalized()
+	var direction_to_player: Variant = (player_pos - current_pos).normalized()
 
 	# If too close, move away
 	if distance_to_player < stalking_distance * 0.8:
 		# Move away from player
-		var away_direction = -direction_to_player
-		var target_pos = current_pos + away_direction * (stalking_distance - distance_to_player) * 2
+		var away_direction: Variant = -direction_to_player
+		var target_pos: Variant = current_pos + away_direction * (stalking_distance - distance_to_player) * 2
 
 		# Add some circling movement
-		var perpendicular = Vector3(-direction_to_player.z, 0, direction_to_player.x).normalized()
+		var perpendicular := Vector3(-direction_to_player.z, 0, direction_to_player.x).normalized()
 		target_pos += perpendicular * sin(current_stalk_angle) * 3
 
 		set_nav_target(target_pos)
@@ -513,11 +513,11 @@ func handle_stalking_behavior(delta: float) -> void:
 	# If too far, move closer
 	elif distance_to_player > stalking_distance * 1.2:
 		# Move toward player, but maintain some distance
-		var approach_direction = direction_to_player
-		var target_pos = player_pos - approach_direction * (stalking_distance * 0.9)
+		var approach_direction: Variant = direction_to_player
+		var target_pos: Variant = player_pos - approach_direction * (stalking_distance * 0.9)
 
 		# Add some circling movement
-		var perpendicular = Vector3(-direction_to_player.z, 0, direction_to_player.x).normalized()
+		var perpendicular := Vector3(-direction_to_player.z, 0, direction_to_player.x).normalized()
 		target_pos += perpendicular * cos(current_stalk_angle) * 3
 
 		set_nav_target(target_pos)
@@ -525,13 +525,13 @@ func handle_stalking_behavior(delta: float) -> void:
 	# If at good distance, circle
 	else:
 		# Circle around player
-		var circle_radius = stalking_distance
-		var circle_center = player_pos
+		var circle_radius := stalking_distance
+		var circle_center: Variant = player_pos
 
 		# Calculate position on circle
-		var circle_x = cos(current_stalk_angle) * circle_radius
-		var circle_z = sin(current_stalk_angle) * circle_radius
-		var target_pos = circle_center + Vector3(circle_x, 0, circle_z)
+		var circle_x := cos(current_stalk_angle) * circle_radius
+		var circle_z := sin(current_stalk_angle) * circle_radius
+		var target_pos: Variant = circle_center + Vector3(circle_x, 0, circle_z)
 
 		set_nav_target(target_pos)
 

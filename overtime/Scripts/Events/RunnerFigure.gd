@@ -71,13 +71,13 @@ func _ready() -> void:
 	var tint := Color.from_hsv(randf(), randf_range(0.1, 0.3), randf_range(0.6, 0.9))
 	for m in _skel.get_children():
 		if m is MeshInstance3D:
-			var mat = m.get_active_material(0)
+			var mat: Variant = m.get_active_material(0)
 			if mat is StandardMaterial3D:
 				var mine: StandardMaterial3D = mat.duplicate()
 				mine.albedo_color = tint
 				m.material_override = mine
 	# sized against the player
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if is_instance_valid(p) and is_instance_valid(p.CAMERA):
 		var player_h: float = (p.CAMERA.global_position.y - p.global_position.y) * 1.08
 		var lo := INF

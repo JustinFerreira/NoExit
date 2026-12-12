@@ -35,7 +35,7 @@ func _on_area_entered(area: Area3D) -> void:
 		return
 	if not HelperManager.is_player_area(area) or not PlayerManager.Enemy:
 		return
-	var k = PlayerManager.Enemy
+	var k: Variant = PlayerManager.Enemy
 	if k.has_method("on_player_screen") and k.on_player_screen(k.body_points()):
 		return   # he'd vanish in plain view
 	activated = true
@@ -43,7 +43,7 @@ func _on_area_entered(area: Area3D) -> void:
 	_jump.call_deferred()   # (not inside the area signal)
 
 func _jump() -> void:
-	var k = PlayerManager.Enemy
+	var k: Variant = PlayerManager.Enemy
 	if not is_instance_valid(k) or not is_inside_tree():
 		return
 	var at := KillerBehindEvent.fog_edge_spot(get_tree())

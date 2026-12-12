@@ -47,13 +47,13 @@ func can_fire() -> bool:
 ## A car whose side window the player has a clear line to - on screen if
 ## one can be found, else just off it.
 func _find() -> Dictionary:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return {}
 	var cars := EventDecals.parked_cars(get_tree(), p.global_position, CAR_RANGE)
 	cars.shuffle()
 	var fallback := {}
-	for car in cars.slice(0, 14):
+	for car: Variant in cars.slice(0, 14):
 		var win := EventDecals.side_window(car, p.global_position, 0.0)
 		if win.is_empty():
 			continue
@@ -87,7 +87,7 @@ func _fire() -> void:
 	# the lit window (its front - the shape's face - towards the car's front)
 	var mat := EventDecals.mark_material(EventDecals.lit_window(), Color(1, 1, 1, 0), true)
 	var size := Vector2(float(win.length) * 0.26, float(win.height) * 0.32)
-	var panel := EventDecals.flat_mark(EventDecals.lit_window(), mat, Vector3.ZERO, n, up, size)
+	var panel := EventDecals.flat_mark(mat, Vector3.ZERO, n, up, size)
 	holder.add_child(panel)
 	panel.global_position = (win.pos as Vector3) + n * 0.015
 	if panel.global_basis.x.dot(front) < 0.0:
@@ -109,7 +109,7 @@ func _fire() -> void:
 	# until they've stared long enough, or come too close
 	var looked := 0.0
 	while is_instance_valid(holder):
-		var p = PlayerManager.player
+		var p: Variant = PlayerManager.player
 		if not is_instance_valid(p) or p.global_position.distance_to(win.pos) < TOO_CLOSE or looked >= STARE:
 			break
 		if VanishWhenUnseen.can_see(get_tree(), (win.pos as Vector3) + n * 0.35, 50.0):
@@ -126,7 +126,7 @@ func _fire() -> void:
 ## The light catching (on) or dying (off) with a few flickers.
 func _flicker(holder: Node3D, mat: StandardMaterial3D, light: OmniLight3D, on: bool) -> void:
 	var steps := [0.0, 1.0, 0.0, 0.6, 0.1, 1.0] if on else [0.4, 1.0, 0.2, 0.7, 0.0]
-	for v in steps:
+	for v: Variant in steps:
 		if not is_instance_valid(holder):
 			return
 		mat.albedo_color.a = v

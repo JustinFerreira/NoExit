@@ -115,7 +115,7 @@ func _hold_player(hold: bool) -> void:
 	if PlayerManager.dying:
 		return
 	PlayerManager.InAnimation = hold
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if hold and is_instance_valid(p):
 		p.velocity = Vector3.ZERO
 
@@ -171,7 +171,7 @@ static func _without_handset(src: Mesh) -> ArrayMesh:
 			at[k] = i
 	for t in range(0, idx.size(), 3):
 		var r0: int = root.call(idx[t])
-		for j in [1, 2]:
+		for j: Variant in [1, 2]:
 			var r: int = root.call(idx[t + j])
 			if r != r0:
 				parent[r] = r0
@@ -182,7 +182,7 @@ static func _without_handset(src: Mesh) -> ArrayMesh:
 	if count.size() < 2:
 		return null
 	var handset: int = count.keys()[0]
-	for r in count:
+	for r: Variant in count:
 		if count[r] > count[handset]:
 			handset = r
 	var keep := PackedInt32Array()

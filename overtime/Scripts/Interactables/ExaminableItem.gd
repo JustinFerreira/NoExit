@@ -215,7 +215,7 @@ func _ready() -> void:
 	if player_manager_reference != "":
 		PlayerManager.set(player_manager_reference, self)
 	if dialog_from_event_manager != "":
-		var text = EventManager.get(dialog_from_event_manager)
+		var text: Variant = EventManager.get(dialog_from_event_manager)
 		if text is String:
 			examine_dialog = text
 		else:
@@ -387,7 +387,7 @@ func _start_fly_in(camera: Camera3D) -> void:
 			* Basis(Vector3.UP, deg_to_rad(-20.0))
 
 	_state = State.FLYING_IN
-	_run_tween(_home, func(): _state = State.FOCUSED)
+	_run_tween(_home, func() -> void: _state = State.FOCUSED)
 
 
 func _start_return() -> void:
@@ -478,8 +478,8 @@ func _handle_rotation_input(delta: float) -> void:
 	var pitch := Input.get_axis("forward", "backward") * speed if allow_tilt else 0.0
 	if yaw == 0.0 and pitch == 0.0:
 		return
-	var basis := cam.global_transform.basis.orthonormalized()
-	_user_q = Quaternion(basis.y, yaw) * Quaternion(basis.x, pitch) * _user_q
+	var held_basis := cam.global_transform.basis.orthonormalized()
+	_user_q = Quaternion(held_basis.y, yaw) * Quaternion(held_basis.x, pitch) * _user_q
 	_apply_pivot()
 
 
@@ -588,9 +588,9 @@ func _build_exam_copy() -> void:
 ## The optional "ExamineCenter" Marker3D: on the item, its mesh, or the
 ## mesh's parent (wherever it was dropped in the scene).
 func _find_examine_center() -> Node3D:
-	for holder in [self, _source_mesh, _source_mesh.get_parent() if _source_mesh else null]:
+	for holder: Variant in [self, _source_mesh, _source_mesh.get_parent() if _source_mesh else null]:
 		if holder:
-			var m = holder.get_node_or_null("ExamineCenter")
+			var m: Variant = holder.get_node_or_null("ExamineCenter")
 			if m is Node3D:
 				return m
 	return null
@@ -624,7 +624,7 @@ func _hide_source_meshes() -> void:
 
 
 func _show_source_meshes() -> void:
-	for m in _hidden_meshes:
+	for m: Variant in _hidden_meshes:
 		if is_instance_valid(m):
 			m.transparency = _hidden_meshes[m][0]
 			m.cast_shadow = _hidden_meshes[m][1]
@@ -647,7 +647,7 @@ func _darken_background() -> void:
 	# material (same textures, same lighting), so the first frame looks just
 	# like the normal scene - only the colour fades.
 	_dark_tween = create_tween().set_parallel(true)
-	for mat in _dark_originals:
+	for mat: Variant in _dark_originals:
 		var o: Array = _dark_originals[mat]
 		if mat is ShaderMaterial:
 			_dark_tween.tween_method(_set_brightness.bind(mat), o[0], o[0] * DARKEN_AMOUNT, transition_time) \
@@ -667,7 +667,7 @@ func _undarken_background() -> void:
 	if _dark_tween and _dark_tween.is_valid():
 		_dark_tween.kill()
 	_dark_tween = create_tween().set_parallel(true)
-	for mat in _dark_originals:
+	for mat: Variant in _dark_originals:
 		var o: Array = _dark_originals[mat]
 		if mat is ShaderMaterial:
 			_dark_tween.tween_method(_set_brightness.bind(mat), float(mat.get_shader_parameter("brightness")), o[0], transition_time) \
@@ -706,7 +706,7 @@ func _darken_node(node: GeometryInstance3D) -> void:
 	if node is MeshInstance3D:
 		if node.mesh == null:
 			return
-		for i in node.mesh.get_surface_count():
+		for i: Variant in node.mesh.get_surface_count():
 			var current: Material = node.get_surface_override_material(i)
 			var source: Material = current if current else node.mesh.surface_get_material(i)
 			var copy := _dark_copy(source)
@@ -724,7 +724,7 @@ func _darken_node(node: GeometryInstance3D) -> void:
 ## null = Godot's default material. Custom shaders are darkened only if they
 ## have a "brightness" uniform (like ps1_model.gdshader); others are left alone.
 func _dark_copy(source: Material) -> Material:
-	var key = source if source else "default"
+	var key: Variant = source if source else "default"
 	if _dark_copies.has(key):
 		return _dark_copies[key]
 	var copy: Material = null
@@ -736,7 +736,7 @@ func _dark_copy(source: Material) -> Material:
 		copy = source.duplicate()
 	if copy is ShaderMaterial:
 		# an unset uniform reads as null, so give the copy its real value to fade from
-		var b = copy.get_shader_parameter("brightness")
+		var b: Variant = copy.get_shader_parameter("brightness")
 		b = 1.0 if b == null else float(b)
 		copy.set_shader_parameter("brightness", b)
 		_dark_originals[copy] = [b]
@@ -754,7 +754,7 @@ func _set_brightness(value: float, mat: ShaderMaterial) -> void:
 func _has_brightness(mat: ShaderMaterial) -> bool:
 	if mat.shader == null:
 		return false
-	for u in mat.shader.get_shader_uniform_list():
+	for u: Variant in mat.shader.get_shader_uniform_list():
 		if u.name == "brightness":
 			return true
 	return false
@@ -765,8 +765,8 @@ func _restore_background() -> void:
 	if _dark_tween and _dark_tween.is_valid():
 		_dark_tween.kill()
 	_dark_tween = null
-	for slot in _dark_slots:
-		var node = slot[0]
+	for slot: Variant in _dark_slots:
+		var node: Variant = slot[0]
 		if not is_instance_valid(node):
 			continue
 		match slot[1]:

@@ -34,7 +34,7 @@ const MAX_SECONDS := 45.0
 ## door's collision (to find the doorway); `doors_anim` is opening the doors
 ## (walked in once it's OPEN_ENOUGH); `button` is looked at while `press` is called.
 static func ride_in(by: Node, marker: Transform3D, door: Node3D, doors_anim: AnimationPlayer, button: Node3D, press: Callable) -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
 	PlayerManager.set_cutscene(true, MAX_SECONDS)
@@ -88,7 +88,7 @@ static func ride_in(by: Node, marker: Transform3D, door: Node3D, doors_anim: Ani
 
 ## Walks the player to a point, turning to face where they're going - or to
 ## keep looking at `look_at` if given.
-static func walk_to(by: Node, p: Node3D, point: Vector3, look_at = null) -> void:
+static func walk_to(by: Node, p: Node3D, point: Vector3, look_at: Variant = null) -> void:
 	point.y = p.global_position.y
 	var dist := p.global_position.distance_to(point)
 	if dist < 0.05:

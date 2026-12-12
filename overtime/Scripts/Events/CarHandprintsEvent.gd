@@ -40,12 +40,12 @@ func can_fire() -> bool:
 	return not _pick.is_empty()
 
 func _find() -> Dictionary:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return {}
 	var cars := EventDecals.parked_cars(get_tree(), p.global_position, CAR_RANGE)
 	cars.shuffle()
-	for car in cars.slice(0, 12):
+	for car: Variant in cars.slice(0, 12):
 		var win := EventDecals.side_window(car, p.global_position, randf_range(-0.08, 0.06))
 		if win.is_empty():
 			continue
@@ -92,7 +92,7 @@ func _fire() -> void:
 		if hit.is_empty():
 			continue
 		var tilt := randf_range(-0.35, 0.35)
-		var mark := EventDecals.flat_mark(EventDecals.hand_print(), mat, Vector3.ZERO, hit.normal, up.rotated(hit.normal, tilt), HAND * randf_range(0.9, 1.1))
+		var mark := EventDecals.flat_mark(mat, Vector3.ZERO, hit.normal, up.rotated(hit.normal, tilt), HAND * randf_range(0.9, 1.1))
 		holder.add_child(mark)
 		mark.global_position = hit.pos + (hit.normal as Vector3) * 0.012
 		if randf() < 0.5:

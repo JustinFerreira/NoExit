@@ -217,7 +217,7 @@ func _find_nozzle() -> void:
 			at[k] = i
 	for t in range(0, idx.size(), 3):
 		var r0: int = root.call(idx[t])
-		for j in [1, 2]:
+		for j: Variant in [1, 2]:
 			var r: int = root.call(idx[t + j])
 			if r != r0:
 				parent[r] = r0
@@ -283,12 +283,12 @@ const SOLID_MASK := 0xFFFFFFFF & ~(1 << 6)
 ## right where the minigame camera is - never blocks the pour or the view.
 func _player_rids() -> Array[RID]:
 	var out: Array[RID] = []
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return out
 	if p is CollisionObject3D:
 		out.append(p.get_rid())
-	for b in p.find_children("*", "CollisionObject3D", true, false):
+	for b: Node in p.find_children("*", "CollisionObject3D", true, false):
 		out.append(b.get_rid())
 	return out
 
@@ -520,7 +520,7 @@ func _place_can() -> void:
 	var best := Vector3.INF
 	var best_clear := -1
 	for step in 9:
-		for sd in [side, -side]:
+		for sd: Variant in [side, -side]:
 			var want: Vector3 = t_pos + right * sd * POUR_REACH + toward * step * 0.05
 			var s := _spout()
 			global_position += Vector3(want.x - s.x, 0.0, want.z - s.z)
@@ -553,7 +553,7 @@ func _clear_pours(cam: Camera3D) -> int:
 		# the whole range that pours in: held lowest, just right, highest
 		var ok := true
 		var slow := REACH_TIME.y - 0.004
-		for drop in [-LOW_REACH + 0.005, 0.5 * POUR_GRAVITY * POUR_TIME * POUR_TIME - POUR_UP * POUR_TIME, 0.5 * POUR_GRAVITY * slow * slow - POUR_UP * slow]:
+		for drop: Variant in [-LOW_REACH + 0.005, 0.5 * POUR_GRAVITY * POUR_TIME * POUR_TIME - POUR_UP * POUR_TIME, 0.5 * POUR_GRAVITY * slow * slow - POUR_UP * slow]:
 			var want_y: float = spot.global_position.y + drop
 			if absf(per_unit) > 0.00001:
 				position.y += (want_y - _spout().y) / per_unit

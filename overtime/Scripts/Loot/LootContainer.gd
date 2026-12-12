@@ -43,7 +43,7 @@ func _on_interacted(_body: Variant) -> void:
 	var found: Array[String] = []
 	var found_note: NoteData = null
 	var shield_left := false   # a shield they had no room for
-	for got in LOOT_SHEET.roll(table):
+	for got: Variant in LOOT_SHEET.roll(table):
 		var item: Dictionary = LOOT_SHEET.ITEMS[got.item]
 		var n: int = got.count
 		match item.type:

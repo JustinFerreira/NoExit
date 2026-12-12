@@ -62,12 +62,12 @@ func fire_level(level: int) -> void:
 	var joining := others.slice(0, count)
 	if level >= 4:
 		# the whole garage: waves - cars at about the same distance go together
-		for car in joining:
+		for car: Variant in joining:
 			var d: float = car.global_position.distance_to(global_position)
 			var at := d / 60.0 * randf_range(1.0, 1.3) + randf_range(l[2].x, l[2].y)
 			get_tree().create_timer(at).timeout.connect(car.sound_alarm)
 		return
-	for car in joining:
+	for car: Variant in joining:
 		await get_tree().create_timer(randf_range(l[2].x, l[2].y)).timeout
 		if is_instance_valid(car):
 			car.sound_alarm()
@@ -115,7 +115,7 @@ func _on_sound_done() -> void:
 	_set_lights(0.0)
 
 func _set_lights(energy: float) -> void:
-	for n in ["OmniLight3D", "OmniLight3D2"]:
+	for n: Variant in ["OmniLight3D", "OmniLight3D2"]:
 		var l := get_node_or_null(n) as Light3D
 		if l:
 			l.light_energy = energy
@@ -130,5 +130,5 @@ func _other_alarm_cars() -> Array:
 	for n in scene.find_children("*", "Node3D", true, false):
 		if n != self and n.has_method("sound_alarm") and n.has_method("fire_level"):
 			out.append(n)
-	out.sort_custom(func(a, b): return a.global_position.distance_squared_to(global_position) < b.global_position.distance_squared_to(global_position))
+	out.sort_custom(func(a: Variant, b: Variant) -> bool: return a.global_position.distance_squared_to(global_position) < b.global_position.distance_squared_to(global_position))
 	return out

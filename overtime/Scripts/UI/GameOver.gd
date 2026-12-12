@@ -26,6 +26,9 @@ var _bg_alpha := 1.0
 func _ready() -> void:
 	if PlayerManager.DevMode:
 		$Control/MarginContainer/VBoxContainer/MainMenuBtn.visible = true
+	if OS.has_feature("web"):   # quitting a web build leaves a dead page - go to the menu instead
+		$Control/MarginContainer/VBoxContainer/MainMenuBtn.visible = true
+		$Control/MarginContainer/VBoxContainer/QuitBtn.visible = false
 	visibility_changed.connect(_on_shown)
 	visibility_changed.connect(_start_fade)
 
@@ -43,7 +46,7 @@ func _process(delta: float) -> void:
 	if not visible or _stage == 2:
 		return
 	if _stage == 0:
-		var overlay = UiManager.get_node_or_null("DamageOverlay")
+		var overlay: Variant = UiManager.get_node_or_null("DamageOverlay")
 		if is_instance_valid(overlay) and overlay.dying_red():
 			# the death red is still coming in under us: wait for all of it,
 			# then the background takes over (same colour, no seam)
@@ -116,7 +119,7 @@ func _on_restart_btn_pressed() -> void:
 
 	PlayerManager.ResetPlayer()
 	get_tree().paused = false
-	var current_scene_path = get_tree().current_scene.scene_file_path
+	var current_scene_path := get_tree().current_scene.scene_file_path
 	# through GameState: the old level is unloaded before the next one loads
 	# (two levels in memory at once crashed weaker PCs)
 	PlayerManager.player = null   # nothing to carry over from the dead player

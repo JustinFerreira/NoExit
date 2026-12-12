@@ -60,7 +60,7 @@ func _car_box(car: Node3D) -> AABB:
 
 ## Its headlights (at its real front) and tail lights, on for a few seconds.
 func _headlights(car: Node3D) -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
 	# lights at the car's real front (from its model - see _front)
@@ -70,7 +70,7 @@ func _headlights(car: Node3D) -> void:
 	var half_len: float = (absf(along.x) * box.size.x + absf(along.z) * box.size.z) * 0.5
 	var side := along.cross(Vector3.UP).normalized()
 	var lamps: Array[SpotLight3D] = []
-	for s in [-1.0, 1.0]:
+	for s: Variant in [-1.0, 1.0]:
 		var l := SpotLight3D.new()
 		l.light_color = Color(1.0, 0.95, 0.8)
 		l.light_energy = 0.0
@@ -90,7 +90,7 @@ func _headlights(car: Node3D) -> void:
 		glow.position = Vector3(0, 0, 0.3)
 	# and red tail lights at the back
 	var tails: Array[OmniLight3D] = []
-	for s in [-1.0, 1.0]:
+	for s: Variant in [-1.0, 1.0]:
 		var t := OmniLight3D.new()
 		t.light_color = Color(1.0, 0.08, 0.05)
 		t.omni_range = 2.4

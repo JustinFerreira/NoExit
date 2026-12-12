@@ -78,9 +78,9 @@ func _pick_new_wander_target() -> void:
 		return
 
 	# Avoid picking the same target twice in a row
-	var candidates := wander_targets.filter(func(t): return t != current_wander_target and is_instance_valid(t))
+	var candidates := wander_targets.filter(func(t: Variant) -> bool: return t != current_wander_target and is_instance_valid(t))
 	if candidates.is_empty():
-		candidates = wander_targets.filter(func(t): return is_instance_valid(t))
+		candidates = wander_targets.filter(func(t: Variant) -> bool: return is_instance_valid(t))
 	if candidates.is_empty():
 		return
 

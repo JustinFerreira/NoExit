@@ -50,7 +50,7 @@ static func start(skeleton: Skeleton3D, player: AnimationPlayer) -> Dictionary:
 static func stop(state: Dictionary) -> void:
 	if state.is_empty():
 		return
-	var mod = state.get("mod")
+	var mod: Variant = state.get("mod")
 	if is_instance_valid(mod):
 		mod.queue_free()
 	var player: AnimationPlayer = state.get("player")

@@ -20,6 +20,6 @@ func _ready() -> void:
 		play()
 
 ## Called when the sound finishes playing
-func _on_finished():
+func _on_finished() -> void:
 	if is_inside_tree():
 		play()

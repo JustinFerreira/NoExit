@@ -51,8 +51,8 @@ func can_fire() -> bool:
 	return not _plan.is_empty()
 
 func _find() -> Dictionary:
-	var trail = PlayerTrail.current
-	var p = PlayerManager.player
+	var trail := PlayerTrail.current
+	var p: Variant = PlayerManager.player
 	if trail == null or not is_instance_valid(p):
 		return {}
 	var pts: PackedVector3Array = trail.points
@@ -117,7 +117,7 @@ func _fire() -> void:
 	_plan = {}
 	if plan.is_empty() or get_tree().current_scene == null:
 		return
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
 	var holder := Node3D.new()
 	holder.name = "ExtraFootprints"
@@ -128,7 +128,7 @@ func _fire() -> void:
 	var tex := EventDecals.shoe_print()
 	# wetter nearer the player; theirs dry out as they walk off
 	var mats := []
-	for a in [0.45, 0.65, 0.82, 0.95]:
+	for a: Variant in [0.45, 0.65, 0.82, 0.95]:
 		var m := EventDecals.mark_material(tex, Color(WET, a), true)
 		mats.append(m)
 	var seen_points := []
@@ -180,7 +180,7 @@ func _lay(holder: Node3D, space: PhysicsDirectSpaceState3D, path: PackedVector3A
 		if not hit.is_empty() and (hit.normal as Vector3).y > 0.8:
 			var wet := lerpf(wet_from, wet_to, walked / total)
 			var mat: Material = mats[clampi(int(wet * mats.size()), 0, mats.size() - 1)]
-			var mark := EventDecals.flat_mark(EventDecals.shoe_print(), mat, Vector3.ZERO, Vector3.UP, dir.rotated(Vector3.UP, randf_range(-0.12, 0.12)), PRINT)
+			var mark := EventDecals.flat_mark(mat, Vector3.ZERO, Vector3.UP, dir.rotated(Vector3.UP, randf_range(-0.12, 0.12)), PRINT)
 			holder.add_child(mark)
 			mark.global_position = (hit.position as Vector3) + Vector3.UP * 0.012
 			if foot % 2 == 1:

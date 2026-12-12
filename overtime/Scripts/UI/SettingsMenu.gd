@@ -16,7 +16,6 @@ const TAB_VBOXES := {
 	"VOLUME": "VOLUME/SoundSettingsVbox",
 	"VISUAL": "VISUAL/VisualSettingsVbox",
 	"GAME": "GAME/GameSettingsVbox",
-	"CONTROLS": "CONTROLS/GameSettingsVbox",
 }
 const MUTED_COLOR := Color.RED
 const ACCENT := Color(0.6, 0.0156863, 0.0156863)
@@ -39,7 +38,6 @@ var _listening: Dictionary = {}
 
 
 func _ready() -> void:
-	_add_controls_tab()
 	_take_templates()
 	for tab in SettingsManager.TABS:
 		_build_tab(tab)
@@ -61,9 +59,108 @@ func _input(event: InputEvent) -> void:
 	if not _listening.is_empty() and is_visible_in_tree():
 		_listen_input(event)
 		return
+	if is_visible_in_tree() and _touch_scroll(event):
+		get_viewport().set_input_as_handled()
+		return
 	if visible and is_visible_in_tree() and event.is_action_pressed("ui_cancel"):
 		_close()
 		get_viewport().set_input_as_handled()
+
+
+## ---------------------------------------------------------------------
+## Touch scrolling
+## ---------------------------------------------------------------------
+## A finger on the list comes in as a mouse click (DEVICE_ID_EMULATION). On
+## its own that grabs whatever slider or button is under the finger, so
+## dragging the list didn't scroll and touching a slider jumped its value.
+## Here the press is held back until the finger shows what it's doing: up or
+## down scrolls (and flings on release), sideways hands the press to the
+## slider, and a tap without moving clicks as normal.
+
+## Pixels the finger moves before it counts as a drag.
+const DRAG_START := 8.0
+## How fast a fling slows (fraction of speed kept per second).
+const FLING_KEEP := 0.03
+
+var _press: InputEventMouseButton
+var _drag_mode := ""   # "" undecided, "scroll", or "pass" (to the control)
+var _scroll: ScrollContainer
+var _scroll_pos := 0.0
+var _fling := 0.0
+var _last_y := 0.0
+var _replaying := false
+
+## True if the event was used for scrolling (and shouldn't reach the controls).
+func _touch_scroll(event: InputEvent) -> bool:
+	if _replaying or not (event is InputEventMouse) or event.device != InputEvent.DEVICE_ID_EMULATION:
+		return false
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_scroll = _current_scroll()
+			if not _scroll or not _scroll.get_global_rect().has_point(event.position):
+				_press = null
+				return false
+			_press = event.duplicate()
+			_drag_mode = ""
+			_fling = 0.0
+			_scroll_pos = _scroll.scroll_vertical
+			_last_y = event.position.y
+			return true
+		if not _press:
+			return false
+		var mode := _drag_mode
+		var press := _press
+		_press = null
+		if mode == "scroll":
+			return true
+		if mode == "":
+			_replay(press)   # a tap: click it now, then let the release through
+		return false
+	if event is InputEventMouseMotion and _press:
+		if _drag_mode == "":
+			var moved: Vector2 = event.position - _press.position
+			if absf(moved.y) > DRAG_START and absf(moved.y) >= absf(moved.x):
+				_drag_mode = "scroll"
+			elif absf(moved.x) > DRAG_START:
+				_drag_mode = "pass"
+				_replay(_press)
+				return false
+			else:
+				return true
+		if _drag_mode == "scroll":
+			var dy: float = event.position.y - _last_y
+			_last_y = event.position.y
+			_set_scroll(_scroll_pos - dy)
+			var dt := maxf(get_process_delta_time(), 0.001)
+			_fling = lerpf(_fling, -dy / dt, 0.5)
+			return true
+	return false
+
+func _process(delta: float) -> void:
+	if _press or absf(_fling) < 5.0 or not is_instance_valid(_scroll):
+		return
+	_set_scroll(_scroll_pos + _fling * delta)
+	_fling *= pow(FLING_KEEP, delta)
+
+func _set_scroll(y: float) -> void:
+	var bar := _scroll.get_v_scroll_bar()
+	_scroll_pos = clampf(y, 0.0, maxf(bar.max_value - bar.page, 0.0))
+	_scroll.scroll_vertical = int(_scroll_pos)
+
+## Sends the held-back press to the control under it.
+func _replay(press: InputEventMouseButton) -> void:
+	_replaying = true
+	get_viewport().push_input(press, true)
+	_replaying = false
+
+func _current_scroll() -> ScrollContainer:
+	var tab := tabs.get_current_tab_control()
+	if not tab or not $CenterContainer.visible:
+		return null
+	for child in tab.get_children():
+		if child is ScrollContainer:
+			return child
+	return null
 
 
 ## Close (X) button - connected in the scene.
@@ -95,7 +192,7 @@ func _take_templates() -> void:
 	_toggle_template = volume_box.get_node("MuteCheckBox").duplicate(flags)
 	_font = _toggle_template.get_theme_font("font")
 	# Clear the hand-made rows; they're rebuilt from SettingsManager.DEFS.
-	for tab in TAB_VBOXES.values():
+	for tab: Variant in TAB_VBOXES.values():
 		for child in tabs.get_node(tab).get_children():
 			child.get_parent().remove_child(child)
 			child.queue_free()
@@ -118,14 +215,14 @@ func _build_tab(tab: String) -> void:
 			SettingsManager.Type.OPTION:
 				box.add_child(_make_option(def))
 
-	if tab == "CONTROLS":
+	if tab == "GAME":
 		_build_bindings(box)
 
 	var reset := _make_text_button("Reset To Defaults")
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	reset.pressed.connect(func():
+	reset.pressed.connect(func() -> void:
 		AudioManager.play_sound(AudioManager.GetKeyPress())
-		if tab == "CONTROLS":
+		if tab == "GAME":
 			ControlsManager.reset_all()
 		SettingsManager.reset_tab(tab))
 	box.add_child(reset)
@@ -155,7 +252,7 @@ func _make_slider(def: Dictionary) -> Control:
 			slider.max_value = def.max
 			slider.step = 1
 			slider.set_value_no_signal(SettingsManager.get_value(def.key))
-			slider.value_changed.connect(func(v):
+			slider.value_changed.connect(func(v: Variant) -> void:
 				SettingsManager.set_value(def.key, v)
 				AudioManager.play_sound(AudioManager.GetKeyPress()))
 			_widgets[def.key] = slider
@@ -169,7 +266,7 @@ func _make_toggle(def: Dictionary) -> CheckBox:
 	box.text = def.label
 	box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	box.set_pressed_no_signal(SettingsManager.get_value(def.key))
-	box.toggled.connect(func(on):
+	box.toggled.connect(func(on: Variant) -> void:
 		AudioManager.play_sound(AudioManager.GetKeyPress())
 		SettingsManager.set_value(def.key, on))
 	_widgets[def.key] = box
@@ -193,10 +290,10 @@ func _make_option(def: Dictionary) -> Control:
 	_option_labels[def.key] = value_label
 	_show_option(def.key)
 	var count: int = def.choices.size()
-	left.pressed.connect(func():
+	left.pressed.connect(func() -> void:
 		AudioManager.play_sound(AudioManager.GetKeyPress())
 		SettingsManager.set_value(def.key, posmod(SettingsManager.get_value(def.key) - 1, count)))
-	right.pressed.connect(func():
+	right.pressed.connect(func() -> void:
 		AudioManager.play_sound(AudioManager.GetKeyPress())
 		SettingsManager.set_value(def.key, posmod(SettingsManager.get_value(def.key) + 1, count)))
 	return row
@@ -270,7 +367,7 @@ func _wrap_in_scroll(box: VBoxContainer) -> void:
 	tab.add_child(bar)
 
 	var inner := scroll.get_v_scroll_bar()
-	var sync := func():
+	var sync := func() -> void:
 		# Range = how far the list can actually scroll, and no "page", so
 		# the top of the bar is the top of the list and the bottom of the
 		# bar is the bottom of the list.
@@ -280,34 +377,24 @@ func _wrap_in_scroll(box: VBoxContainer) -> void:
 		# Only show it when there's something to scroll.
 		bar.visible = inner.max_value - inner.page > 8.0
 	inner.changed.connect(sync)
-	inner.value_changed.connect(func(_v): sync.call())
-	bar.value_changed.connect(func(v): scroll.scroll_vertical = int(v))
+	inner.value_changed.connect(func(_v: Variant) -> void: sync.call())
+	bar.value_changed.connect(func(v: Variant) -> void: scroll.scroll_vertical = int(v))
 
 
 ## ---------------------------------------------------------------------
-## CONTROLS tab: touch layout button and remapping
+## GAME tab (for now): touch layout button and remapping
 ## ---------------------------------------------------------------------
-
-## The scene has three tabs; the CONTROLS tab is a copy of GAME (its rows
-## are cleared and rebuilt like the others). Smaller tab titles so four fit.
-func _add_controls_tab() -> void:
-	if tabs.has_node("CONTROLS"):
-		return
-	var controls := tabs.get_node("GAME").duplicate()
-	controls.name = "CONTROLS"
-	tabs.add_child(controls)
-	tabs.add_theme_font_size_override("font_size", 30)
 
 func _build_bindings(box: VBoxContainer) -> void:
 	var edit := _make_text_button("Edit Touch Layout")
 	edit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	edit.pressed.connect(func():
+	edit.pressed.connect(func() -> void:
 		AudioManager.play_sound(AudioManager.GetKeyPress())
 		# The folder is hidden while editing so the controls aren't drawn
 		# over it, and comes back when the editor closes.
 		var folder: Control = $CenterContainer
 		folder.visible = false
-		TouchControls.edit_finished.connect(func(): folder.visible = true, CONNECT_ONE_SHOT)
+		TouchControls.edit_finished.connect(func() -> void: folder.visible = true, CONNECT_ONE_SHOT)
 		TouchControls.start_edit())
 	box.add_child(edit)
 
@@ -317,15 +404,15 @@ func _build_bindings(box: VBoxContainer) -> void:
 	hint.custom_minimum_size.x = 400
 	box.add_child(hint)
 	box.add_child(_binding_row("", "Keyboard/Mouse", "Controller"))
-	for entry in ControlsManager.CONTROLS:
+	for entry: Variant in ControlsManager.CONTROLS:
 		var action: String = entry[0]
 		var row := _binding_row(entry[1], "", "")
-		var buttons := row.get_children().filter(func(c): return c is Button)
+		var buttons := row.get_children().filter(func(c: Variant) -> bool: return c is Button)
 		for i in 2:
 			var device: String = ["kbm", "pad"][i]
 			var button: Button = buttons[i]
 			_bind_buttons.append([action, device, button])
-			button.pressed.connect(func(): _start_listen(action, device, button))
+			button.pressed.connect(func() -> void: _start_listen(action, device, button))
 		box.add_child(row)
 	_refresh_bindings()
 
@@ -355,7 +442,7 @@ func _binding_row(label: String, kbm: String, pad: String) -> HBoxContainer:
 	return row
 
 func _refresh_bindings() -> void:
-	for b in _bind_buttons:
+	for b: Variant in _bind_buttons:
 		var button: Button = b[2]
 		if is_instance_valid(button):
 			button.text = ControlsManager.describe(b[0], b[1])
@@ -390,7 +477,7 @@ func _listen_input(event: InputEvent) -> void:
 ## A setting changed (from this menu, Reset, or code) - update its row
 ## without firing its signal again.
 func _on_setting_changed(key: String, value: Variant) -> void:
-	var widget = _widgets.get(key)
+	var widget: Variant = _widgets.get(key)
 	if widget is HSlider and widget.value != value:
 		widget.set_value_no_signal(value)
 		_refresh_slider_visuals(widget)
@@ -417,10 +504,10 @@ func _show_option(key: String) -> void:
 ## Muted: volume sliders locked and the Mute box red (also right on open).
 func _refresh_mute_state() -> void:
 	var muted: bool = SettingsManager.get_value("audio/muted")
-	for key in ["audio/master_volume", "audio/music_volume", "audio/sfx_volume"]:
+	for key: Variant in ["audio/master_volume", "audio/music_volume", "audio/sfx_volume"]:
 		if _widgets.has(key):
 			_widgets[key].editable = not muted
-	var mute_box = _widgets.get("audio/muted")
+	var mute_box: Variant = _widgets.get("audio/muted")
 	if mute_box:
 		if muted:
 			mute_box.add_theme_color_override("font_color", MUTED_COLOR)

@@ -65,7 +65,7 @@ func _fire() -> void:
 	pipe.set_meta("fallen", true)
 	# the end further from the player stays up, the near end comes down -
 	# so it falls toward them, in view
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var near: Vector3 = ends[0]
 	var hinge: Vector3 = ends[1]
 	if is_instance_valid(p) and ends[1].distance_to(p.global_position) < ends[0].distance_to(p.global_position):

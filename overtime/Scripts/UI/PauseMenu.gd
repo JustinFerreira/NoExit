@@ -28,10 +28,13 @@ func _fade_dim(to: float, time: float) -> void:
 	_dim_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_dim_tween.tween_property(_dim, "modulate:a", to, time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if to <= 0.0:
-		_dim_tween.tween_callback(func(): _dim.visible = false)
+		_dim_tween.tween_callback(func() -> void: _dim.visible = false)
 
 func _ready() -> void:
 	$AnimationPlayer.play("RESET")
+	var quit := find_child("QuitBtn")
+	if quit and OS.has_feature("web"):   # quitting a web build leaves a dead page (Main Menu is right there)
+		quit.visible = false
 	_dim = ColorRect.new()
 	_dim.name = name + "Dim"   # sits beside this menu (one per pause menu)
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -64,7 +67,7 @@ func _attach_dim() -> void:
 ## resume
 ## Closes the pause menu. UiManager puts the game back exactly how it was
 ## when it paused (mouse, crosshair, dialog, minigame state).
-func resume():
+func resume() -> void:
 	$AnimationPlayer.play("Unpause")
 	# A slow, soft fade back to the game.
 	_fade_dim(0.0, 0.7)
@@ -84,7 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## pause
 ## Freezes the game and shows this menu (UiManager hides the HUD/dialog).
-func pause():
+func pause() -> void:
 	if UiManager.is_open("pause"):
 		return
 	#Button clikc sound
@@ -201,8 +204,8 @@ func _build_lighting_tools() -> void:
 	var check_template: CheckBox = box.get_node("FreeRoamBtn")
 
 	var row1 := _make_stepper_row(btn_template,
-		func(): _change_brightness(-BRIGHTNESS_STEP),
-		func(): _change_brightness(BRIGHTNESS_STEP))
+		func() -> void: _change_brightness(-BRIGHTNESS_STEP),
+		func() -> void: _change_brightness(BRIGHTNESS_STEP))
 	_brightness_label = row1.get_child(1)
 
 	# Duplicate without signals (flags: groups | scripts | instancing).
@@ -213,11 +216,11 @@ func _build_lighting_tools() -> void:
 	_ambient_check.toggled.connect(_on_ambient_toggled)
 
 	var row2 := _make_stepper_row(btn_template,
-		func(): _change_ambient(-AMBIENT_STEP),
-		func(): _change_ambient(AMBIENT_STEP))
+		func() -> void: _change_ambient(-AMBIENT_STEP),
+		func() -> void: _change_ambient(AMBIENT_STEP))
 	_ambient_label = row2.get_child(1)
 
-	for c in [_spacer(), row1, _spacer(), _ambient_check, row2]:
+	for c: Variant in [_spacer(), row1, _spacer(), _ambient_check, row2]:
 		box.add_child(c)
 		_lighting_rows.append(c)
 	_refresh_lighting_tools()
@@ -236,7 +239,7 @@ func _make_stepper_row(template: Button, on_minus: Callable, on_plus: Callable) 
 	row.add_theme_constant_override("separation", 24)
 	var minus: Button = template.duplicate(2 | 4 | 8)
 	minus.text = "-"
-	minus.pressed.connect(func():
+	minus.pressed.connect(func() -> void:
 		AudioManager.play_sound(AudioManager.GetKeyPress())
 		on_minus.call())
 	var label := Label.new()
@@ -246,7 +249,7 @@ func _make_stepper_row(template: Button, on_minus: Callable, on_plus: Callable) 
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var plus: Button = template.duplicate(2 | 4 | 8)
 	plus.text = "+"
-	plus.pressed.connect(func():
+	plus.pressed.connect(func() -> void:
 		AudioManager.play_sound(AudioManager.GetKeyPress())
 		on_plus.call())
 	row.add_child(minus)
@@ -258,7 +261,7 @@ func _make_stepper_row(template: Button, on_minus: Callable, on_plus: Callable) 
 func _refresh_lighting_tools() -> void:
 	if _lighting_rows.is_empty():
 		return
-	var ls = _level_shadows()
+	var ls := _level_shadows()
 	for c in _lighting_rows:
 		c.visible = ls != null
 	if ls == null:
@@ -269,7 +272,7 @@ func _refresh_lighting_tools() -> void:
 
 
 func _change_brightness(step: float) -> void:
-	var ls = _level_shadows()
+	var ls := _level_shadows()
 	if ls:
 		ls.set_brightness(maxf(0.0, ls.brightness + step))
 	_refresh_lighting_tools()
@@ -277,7 +280,7 @@ func _change_brightness(step: float) -> void:
 
 func _on_ambient_toggled(toggled_on: bool) -> void:
 	AudioManager.play_sound(AudioManager.GetKeyPress())
-	var ls = _level_shadows()
+	var ls := _level_shadows()
 	if ls:
 		ls.set_ambient(toggled_on)
 	_refresh_lighting_tools()
@@ -285,7 +288,7 @@ func _on_ambient_toggled(toggled_on: bool) -> void:
 
 ## Adjusting the amount also switches ambient on.
 func _change_ambient(step: float) -> void:
-	var ls = _level_shadows()
+	var ls := _level_shadows()
 	if ls:
 		ls.set_ambient(true, maxf(0.0, ls.ambient_energy + step))
 	_refresh_lighting_tools()

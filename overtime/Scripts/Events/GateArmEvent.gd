@@ -26,10 +26,10 @@ func _fire() -> void:
 	if far.rotated(axis_world, angle).y < far.y:
 		angle = -angle
 	# (the arm model is scaled: turn its rotation only, keep its scale)
-	var scale := down.get_scale()
+	var arm_scale := down.get_scale()
 	var q_down := down.get_rotation_quaternion()
 	var q_up := (Basis(q_down) * Basis(pivot_axis, angle)).get_rotation_quaternion()
-	var at := func(q: Quaternion) -> Basis: return Basis(q) * Basis.from_scale(scale)
+	var at := func(q: Quaternion) -> Basis: return Basis(q) * Basis.from_scale(arm_scale)
 	EventSounds.play_at(get_tree(), AudioManager.HoodOpen, arm.global_position, -4.0, 35.0, 0.8)
 	var tw := create_tween()
 	tw.tween_method(func(t: float) -> void: arm.transform.basis = at.call(q_down.slerp(q_up, t)), 0.0, 1.0, 1.6) \

@@ -122,13 +122,13 @@ func _npc_near() -> bool:
 	for n in get_tree().get_nodes_in_group("office_npc"):
 		if n is Node3D and _flat_dist(n.global_position, at) < npc_range:
 			return true
-	var j = PlayerManager.janitor
+	var j: Variant = PlayerManager.janitor
 	if is_instance_valid(j) and j.root and _flat_dist(j.root.global_position, at) < npc_range:
 		return true
 	return false
 
 func _player_in_doorway() -> bool:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	return is_instance_valid(p) and _flat_dist(p.global_position, _doorway()) < 2.0
 
 static func _flat_dist(a: Vector3, b: Vector3) -> float:

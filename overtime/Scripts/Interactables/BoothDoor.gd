@@ -12,7 +12,7 @@ var booth: Node3D
 var _busy := false
 
 func _on_interacted(_body: Variant) -> void:
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	if _busy or booth == null or not is_instance_valid(player):
 		return
 	_busy = true

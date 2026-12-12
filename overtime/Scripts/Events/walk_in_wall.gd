@@ -36,7 +36,7 @@ func _on_area_3d_area_entered(area: Area3D) -> void:
 		return
 	if exit_only:
 		return  # this wall is an exit only — walking into it doesn't teleport
-	var player = area.get_parent()
+	var player := area.get_parent()
 	if not player.is_in_group("player"):
 		return
 	if destination_wall_buddy == null:
@@ -70,7 +70,7 @@ func _apply_teleport(player: CharacterBody3D, source_mesh: Node3D, dest_mesh: No
 		# Exit-only walls are elevator-style: same XZ, different Y.
 		# Just displace the player by the offset between the two wall roots —
 		# no portal math, no rotation change, player continues in the same direction.
-		var displacement = dest_mesh.global_position - source_mesh.global_position
+		var displacement := dest_mesh.global_position - source_mesh.global_position
 		player.global_position = player.global_position + displacement + destination_wall_buddy.exit_offset
 		_start_cooldown()
 		return
@@ -86,33 +86,33 @@ func _apply_teleport(player: CharacterBody3D, source_mesh: Node3D, dest_mesh: No
 	# multiply (same technique the velocity/rotation code below already
 	# uses) removes and re-applies scale correctly instead of double-
 	# counting it.
-	var to_player = player.global_position - source_mesh.global_position
+	var to_player := player.global_position - source_mesh.global_position
 	to_player.y = 0.0  # Y is handled separately below via relative_y.
-	var local_offset = source_mesh.global_transform.basis.inverse() * to_player
-	var relative_y = player.global_position.y - source_mesh.global_position.y
+	var local_offset := source_mesh.global_transform.basis.inverse() * to_player
+	var relative_y := player.global_position.y - source_mesh.global_position.y
 
 	# Destination wall rotated 180° in the editor? Flip which way we turn
 	# the player around instead of always assuming the same convention.
 	var flip_sign: float = 1.0 if destination_wall_buddy.flip_exit else -1.0
 	local_offset.x *= flip_sign
 
-	var new_pos = dest_mesh.global_position + dest_mesh.global_transform.basis * local_offset
+	var new_pos := dest_mesh.global_position + dest_mesh.global_transform.basis * local_offset
 	new_pos.y = dest_mesh.global_position.y + relative_y
 	new_pos += destination_wall_buddy.exit_offset
 	player.global_position = new_pos
 
 	# --- Velocity ---
-	var local_vel = source_mesh.global_transform.basis.inverse() * player.velocity
+	var local_vel := source_mesh.global_transform.basis.inverse() * player.velocity
 	local_vel.x = flip_sign * local_vel.x
 	local_vel.z = flip_sign * local_vel.z
 	player.velocity = dest_mesh.global_transform.basis * local_vel
 
 	# --- Rotation ---
-	var head_forward = -head.global_transform.basis.z
-	var local_forward = source_mesh.global_transform.basis.inverse() * head_forward
+	var head_forward := -head.global_transform.basis.z
+	var local_forward := source_mesh.global_transform.basis.inverse() * head_forward
 	local_forward.x = flip_sign * local_forward.x
 	local_forward.z = flip_sign * local_forward.z
-	var new_forward = dest_mesh.global_transform.basis * local_forward
+	var new_forward := dest_mesh.global_transform.basis * local_forward
 	new_forward.y = 0.0
 	new_forward = new_forward.normalized()
 	head.rotation.y = atan2(-new_forward.x, -new_forward.z)

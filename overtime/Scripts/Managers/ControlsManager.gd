@@ -3,7 +3,7 @@
 ## Last updated 12/5/26 by Justin Ferreira
 ## Controls Manager
 ## - Every control the player can remap, with a keyboard/mouse binding and
-##   a controller binding each (Settings > CONTROLS). Changes save to
+##   a controller binding each (Settings > GAME). Changes save to
 ##   user://controls.cfg and load on start.
 ## - Gives every action a controller default (the project's input map only
 ##   has keyboard and mouse), and adds look_left/right/up/down for the right
@@ -105,23 +105,23 @@ var touch_look := Vector2.ZERO
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for entry in CONTROLS:
+	for entry: Variant in CONTROLS:
 		var action: String = entry[0]
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, 0.2)
-			for key in KEY_DEFAULTS.get(action, []):
+			for key: Variant in KEY_DEFAULTS.get(action, []):
 				var ev := InputEventKey.new()
 				ev.physical_keycode = key
 				InputMap.action_add_event(action, ev)
 		if get_events(action, "pad").is_empty():
-			for def in PAD_DEFAULTS.get(action, []):
+			for def: Variant in PAD_DEFAULTS.get(action, []):
 				InputMap.action_add_event(action, _pad_event(def))
 		_defaults[action] = {"kbm": get_events(action, "kbm"), "pad": get_events(action, "pad")}
 	_load()
 
 
 func _process(delta: float) -> void:
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	if not is_instance_valid(player) or not player.is_inside_tree() or get_tree().paused:
 		return
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
@@ -136,7 +136,7 @@ func _process(delta: float) -> void:
 
 
 func _look_speed(key: String) -> float:
-	var percent = SettingsManager.get_value(key)
+	var percent: Variant = SettingsManager.get_value(key)
 	return lerpf(MIN_LOOK_SPEED, MAX_LOOK_SPEED, float(percent if percent != null else 50) / 100.0)
 
 
@@ -160,7 +160,7 @@ func get_events(action: String, device: String) -> Array:
 ## What a binding shows in Settings, e.g. "W / Up" or "LS Up / D-Up".
 func describe(action: String, device: String) -> String:
 	var names: Array = []
-	for ev in get_events(action, device):
+	for ev: Variant in get_events(action, device):
 		names.append(event_name(ev))
 	return " / ".join(names) if not names.is_empty() else "--"
 
@@ -197,17 +197,17 @@ func accepts(ev: InputEvent, device: String) -> bool:
 
 ## Makes `ev` the only keyboard/mouse (or controller) binding for an action.
 func rebind(action: String, device: String, ev: InputEvent) -> void:
-	for old in get_events(action, device):
+	for old: Variant in get_events(action, device):
 		InputMap.action_erase_event(action, old)
 	InputMap.action_add_event(action, _clean_event(ev))
 	_save()
 	bindings_changed.emit()
 
 func reset_all() -> void:
-	for action in _defaults:
+	for action: Variant in _defaults:
 		InputMap.action_erase_events(action)
-		for device in ["kbm", "pad"]:
-			for ev in _defaults[action][device]:
+		for device: Variant in ["kbm", "pad"]:
+			for ev: Variant in _defaults[action][device]:
 				InputMap.action_add_event(action, ev)
 	_save()
 	bindings_changed.emit()
@@ -255,11 +255,11 @@ func _pad_event(def: Array) -> InputEvent:
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)   # keep other sections (the touch layout)
-	for section in ["kbm", "pad"]:
+	for section: Variant in ["kbm", "pad"]:
 		if cfg.has_section(section):
 			cfg.erase_section(section)
-	for action in _defaults:
-		for device in ["kbm", "pad"]:
+	for action: Variant in _defaults:
+		for device: Variant in ["kbm", "pad"]:
 			var now := get_events(action, device)
 			if not _same(now, _defaults[action][device]):
 				cfg.set_value(device, action, now)
@@ -269,18 +269,18 @@ func _load() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
-	for device in ["kbm", "pad"]:
+	for device: Variant in ["kbm", "pad"]:
 		if not cfg.has_section(device):
 			continue
 		for action in cfg.get_section_keys(device):
 			if not _defaults.has(action):
 				continue
-			var events = cfg.get_value(device, action, [])
+			var events: Variant = cfg.get_value(device, action, [])
 			if not events is Array:
 				continue
-			for old in get_events(action, device):
+			for old: Variant in get_events(action, device):
 				InputMap.action_erase_event(action, old)
-			for ev in events:
+			for ev: Variant in events:
 				if ev is InputEvent and is_pad_event(ev) == (device == "pad"):
 					InputMap.action_add_event(action, ev)
 
@@ -308,6 +308,6 @@ func save_touch_layout(layout: Dictionary) -> void:
 	cfg.load(SAVE_PATH)
 	if cfg.has_section("touch"):
 		cfg.erase_section("touch")
-	for id in layout:
+	for id: Variant in layout:
 		cfg.set_value("touch", id, layout[id])
 	cfg.save(SAVE_PATH)

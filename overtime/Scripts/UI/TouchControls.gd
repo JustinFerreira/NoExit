@@ -3,15 +3,23 @@
 ## Last updated 12/8/26 by Justin Ferreira
 ## Touch Controls (autoload)
 ## - On-screen controls for phones and tablets: a move stick that appears
-##   wherever the left thumb lands (push it to the edge to run), lean
-##   buttons beside it, a look stick on the right (tap it to interact) with a
-##   Use button (F) next to it, two buttons for the next/previous item (the
-##   mouse wheel), and small buttons for run, crouch, look back, bag,
-##   journal and pause. Dragging anywhere else on the screen also looks
-##   around, and tapping there interacts.
+##   wherever the left thumb lands, lean buttons beside it, a look stick on
+##   the right with a Use button (interact) and an F button (use the held
+##   item) next to it, two buttons for the next/previous item (the mouse
+##   wheel), and small buttons for run, crouch, look back, bag, journal and
+##   pause. Dragging anywhere else on the screen also looks around, and a
+##   quick tap there interacts. A finger that starts on the move stick, the
+##   look stick or a button never interacts (eats_click: the click the phone
+##   makes from the first finger is ignored by the player).
+## - Run is a switch: tap it on (it lights up, "on" under it, the move
+##   stick's ring goes red with RUN over it), tap it off. Running out of
+##   stamina stops it with the toggle-sprint setting.
+## - In a minigame only the pause button shows, as an Exit (X) button; in a
+##   menu only it shows, as Back.
+## - Everything is laid out inside UiManager.safe_rect (clear of the notch).
 ## - Every button just presses the same input action the keyboard does, so
 ##   remapping keys (ControlsManager) doesn't affect them.
-## - Settings > CONTROLS: show them (Auto = after the screen is touched),
+## - Settings > GAME: show them (Auto = after the screen is touched),
 ##   size, opacity, look speed, and Edit Touch Layout (drag them around).
 ##   The layout saves in user://controls.cfg.
 
@@ -26,13 +34,14 @@ const LAYER_EDIT := 115
 ## Sizes: the game draws at 480 pixels tall, so on a phone held sideways a
 ## 19 pixel radius is only about 30 points across, under the ~44 a thumb needs.
 const ELEMENTS: Array = [
-	{"id": "dpad", "kind": "dpad", "sub": "move · push to run", "pos": Vector2(0.135, 0.74), "r": 58.0},
+	{"id": "dpad", "kind": "dpad", "sub": "move", "pos": Vector2(0.135, 0.74), "r": 58.0},
 	{"id": "lean_left", "kind": "button", "action": "lean_left", "label": "Q", "sub": "lean", "pos": Vector2(0.05, 0.42), "r": 25.0},
 	{"id": "lean_right", "kind": "button", "action": "lean_right", "label": "E", "sub": "lean", "pos": Vector2(0.22, 0.42), "r": 25.0},
-	{"id": "sprint", "kind": "button", "action": "sprint", "label": "Run", "pos": Vector2(0.31, 0.88), "r": 27.0},
+	{"id": "sprint", "kind": "button", "action": "sprint", "label": "Run", "toggle": true, "pos": Vector2(0.31, 0.88), "r": 27.0},
 	{"id": "crouch", "kind": "button", "action": "crouch", "label": "Duck", "pos": Vector2(0.31, 0.66), "r": 27.0},
-	{"id": "look", "kind": "stick", "label": "Look", "sub": "tap: interact", "pos": Vector2(0.865, 0.74), "r": 58.0},
-	{"id": "use", "kind": "button", "action": "Keysound", "label": "F", "sub": "use", "pos": Vector2(0.69, 0.88), "r": 30.0},
+	{"id": "look", "kind": "stick", "label": "Look", "sub": "look", "pos": Vector2(0.865, 0.74), "r": 58.0},
+	{"id": "interact", "kind": "button", "action": "Interact", "label": "Use", "sub": "interact", "pos": Vector2(0.92, 0.42), "r": 30.0},
+	{"id": "use", "kind": "button", "action": "Keysound", "label": "F", "sub": "item", "pos": Vector2(0.69, 0.88), "r": 30.0},
 	{"id": "item_prev", "kind": "button", "action": "scrollUp", "label": "<", "sub": "item", "pos": Vector2(0.66, 0.64), "r": 24.0},
 	{"id": "item_next", "kind": "button", "action": "scrollDown", "label": ">", "sub": "item", "pos": Vector2(0.75, 0.53), "r": 24.0},
 	{"id": "look_back", "kind": "button", "action": "look_back", "label": "Back", "pos": Vector2(0.69, 0.08), "r": 23.0},
@@ -45,13 +54,11 @@ const ELEMENTS: Array = [
 ## fraction of it, away from the buttons) starts it under the thumb, so there's
 ## no small target to find without looking.
 const MOVE_ZONE := Rect2(0.0, 0.3, 0.42, 0.7)
-## Pushed this far (0..1), mostly forward: run, the same as holding Run.
-const RUN_PUSH := 0.95
 ## The movement actions' dead zone in project.godot; the stick is mapped past
 ## it so its whole travel walks (get_vector ignores strengths below it).
 const ACTION_DEADZONE := 0.5
 
-## A tap on the look stick (or the open screen) shorter than this, that
+## A tap on the open screen shorter than this, that
 ## barely moved, counts as Interact. Kept tight: a quick little flick to look
 ## around was picking things up (14 px / 0.3 s was about 11 points on a phone).
 const TAP_TIME := 0.2
@@ -71,17 +78,27 @@ var _held: Dictionary = {}
 ## The look stick's offset (-1..1), for drawing.
 var _stick := Vector2.ZERO
 ## The move stick: the finger on it (-1 = none), its centre while held, its
-## offset (-1..1), the strength last sent per action, and whether it's running.
+## offset (-1..1) and the strength last sent per action.
 var _move_finger := -1
 var _move_base := Vector2.ZERO
 var _move := Vector2.ZERO
 var _move_sent: Dictionary = {}
-var _auto_run := false
+## Run switched on (hold-to-run setting: "sprint" is held while it is; the
+## toggle setting keeps its own state in Player.is_sprinting).
+var _run_on := false
+## The finger the phone also turns into a mouse click (the first one down),
+## when it went down, and when these controls last pressed Interact
+## themselves - see eats_click.
+var _emu_finger := -1
+var _emu_frame := -100
+var _own_click_frame := -100
 ## Auto mode: shown once the screen is touched, hidden again by a key or mouse.
 var _touch_seen := false
 var _editing := false
 ## Paused: only the pause button shows (see _process).
 var _menu_mode := false
+## Paused or in a minigame: only the pause button shows (Back / Exit).
+var _solo := false
 var _drag_id := ""
 ## Taps while an enemy holds the player, each one an F press for the struggle
 ## (Enemy._struggle takes them with take_mash).
@@ -113,13 +130,15 @@ func _process(_delta: float) -> void:
 	# the pause menu has no Resume button, Esc does it.
 	var menu := not game and not _editing and get_tree().paused \
 		and is_instance_valid(PlayerManager.player) and not PlayerManager.dying
-	var show := _editing or (_wanted() and (game or menu))
-	if menu != _menu_mode:
+	var shown := _editing or (_wanted() and (game or menu))
+	var solo := menu or (game and PlayerManager.MinigameMode)
+	if menu != _menu_mode or solo != _solo:
 		_menu_mode = menu
+		_solo = solo
 		_release_all()
-	if show != visible:
-		visible = show
-		if not show:
+	if shown != visible:
+		visible = shown
+		if not shown:
 			_release_all()
 	if visible:
 		_root.queue_redraw()
@@ -138,6 +157,19 @@ func take_mash() -> bool:
 func clear_mash() -> void:
 	_mash_taps = 0
 
+## True while the click the phone makes from the first finger is really a
+## finger on the move stick, look stick or a button (or a drag on the open
+## screen): UiManager.click_blocked then keeps it from interacting. Interact
+## presses these controls make themselves (the Use button, a quick tap on
+## the open screen) still count.
+func eats_click() -> bool:
+	if not visible or _solo or _editing:
+		return false
+	var f := Engine.get_physics_frames()
+	if f - _own_click_frame <= 2:
+		return false
+	return _emu_finger != -1 or f - _emu_frame <= 2
+
 ## Whether the player is playing by touch (for prompts like "TAP" vs "F").
 func in_use() -> bool:
 	return _wanted()
@@ -149,7 +181,7 @@ func _wanted() -> bool:
 	return _touch_seen
 
 func _in_game() -> bool:
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	return is_instance_valid(player) and player.is_inside_tree() and not get_tree().paused \
 		and not PlayerManager.dying
 
@@ -162,6 +194,12 @@ func _input(event: InputEvent) -> void:
 	# Auto mode follows what the player last used.
 	if event is InputEventScreenTouch:
 		_touch_seen = true
+		# (the same rule Godot uses to pick the finger it turns into a mouse)
+		if event.pressed and _emu_finger == -1:
+			_emu_finger = event.index
+			_emu_frame = Engine.get_physics_frames()
+		elif not event.pressed and event.index == _emu_finger:
+			_emu_finger = -1
 	elif (event is InputEventKey and event.pressed) or event is InputEventJoypadButton \
 			or (event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION):
 		if not _editing:
@@ -195,7 +233,9 @@ func _input(event: InputEvent) -> void:
 
 func _touch_down(index: int, at: Vector2) -> void:
 	var id := _element_at(at)
-	if _move_finger == -1 and not _menu_mode and (id == "dpad" or (id == "" and _in_move_zone(at))):
+	if _solo and id == "":
+		return   # the minigame / menu takes the touch itself (as a mouse)
+	if _move_finger == -1 and not _solo and (id == "dpad" or (id == "" and _in_move_zone(at))):
 		id = "dpad"
 		_move_finger = index
 		_move_base = at
@@ -207,7 +247,10 @@ func _touch_down(index: int, at: Vector2) -> void:
 	var el := _element(id)
 	match el.kind:
 		"button":
-			_press(el.action, true)
+			if el.get("toggle", false):
+				_toggle_run()
+			else:
+				_press(el.action, true)
 			Input.vibrate_handheld(12)
 		"dpad":
 			_update_move(at)
@@ -227,7 +270,7 @@ func _touch_drag(index: int, at: Vector2, relative: Vector2) -> void:
 			_update_stick(at)
 		"":
 			# Open screen: drag to look, like a mouse.
-			var player = PlayerManager.player
+			var player: Variant = PlayerManager.player
 			if is_instance_valid(player) and player.has_method("apply_look"):
 				var speed := float(SettingsManager.get_value("controls/touch_look")) / 45.0
 				player.apply_look(relative * SWIPE_TURN * speed / maxf(PlayerManager.Sensitivity, 0.0001))
@@ -245,19 +288,20 @@ func _touch_up(index: int, _at: Vector2) -> void:
 		"look":
 			_stick = Vector2.ZERO
 			ControlsManager.touch_look = Vector2.ZERO
-			if tap:
-				_tap("Interact")
 		"":
 			if tap:
 				_tap("Interact")
 		_:
 			var el := _element(t.id)
-			if not el.is_empty() and el.kind == "button":
+			if not el.is_empty() and el.kind == "button" and not el.get("toggle", false):
 				_press(el.action, false)
 
 
 func _in_move_zone(at: Vector2) -> bool:
-	return MOVE_ZONE.has_point(at / _root.size)
+	var s := _safe()
+	var f := (at - s.position) / s.size
+	# the strip under the notch / home bar counts too
+	return MOVE_ZONE.has_point(Vector2(maxf(f.x, 0.0), minf(f.y, 0.999)))
 
 ## Analog walking: a small push creeps, a full push walks, the edge runs.
 func _update_move(at: Vector2) -> void:
@@ -279,12 +323,6 @@ func _update_move(at: Vector2) -> void:
 	_send_axis("right", maxf(out.x, 0.0))
 	_send_axis("forward", maxf(-out.y, 0.0))
 	_send_axis("backward", maxf(out.y, 0.0))
-	var run := v.length() >= RUN_PUSH and -v.y > absf(v.x)
-	if run != _auto_run:
-		_auto_run = run
-		_press("sprint", run)
-		if run:
-			Input.vibrate_handheld(20)
 
 func _send_axis(action: String, strength: float) -> void:
 	var was: float = _move_sent.get(action, 0.0)
@@ -294,13 +332,10 @@ func _send_axis(action: String, strength: float) -> void:
 	_send(action, strength > 0.0, strength)
 
 func _stop_move() -> void:
-	for action in _move_sent:
+	for action: Variant in _move_sent:
 		if _move_sent[action] > 0.0:
 			_send(action, false)
 	_move_sent.clear()
-	if _auto_run:
-		_auto_run = false
-		_press("sprint", false)
 	_move_finger = -1
 	_move = Vector2.ZERO
 
@@ -314,6 +349,22 @@ func _update_stick(at: Vector2) -> void:
 	var turn := off * off.length()
 	ControlsManager.touch_look = turn if off.length() > 0.12 else Vector2.ZERO
 
+
+## The Run switch. Hold-to-run setting: "sprint" stays held while it's on.
+## Toggle setting: each tap is one press, and the game flips its own state.
+func _toggle_run() -> void:
+	if PlayerManager.Hold_Shift:
+		_run_on = not _run_on
+		_send("sprint", _run_on)
+	else:
+		_tap("sprint")
+
+## Is running switched on (what the Run button and the move stick show)?
+func _running() -> bool:
+	if PlayerManager.Hold_Shift:
+		return _run_on
+	var player: Variant = PlayerManager.player
+	return is_instance_valid(player) and player.is_sprinting
 
 ## Holds or lets go of an input action (several fingers can share one).
 func _press(action: String, on: bool) -> void:
@@ -331,6 +382,8 @@ func _tap(action: String) -> void:
 	_send.call_deferred(action, false)
 
 func _send(action: String, pressed: bool, strength: float = 1.0) -> void:
+	if action == "Interact" and pressed:
+		_own_click_frame = Engine.get_physics_frames()
 	var ev := InputEventAction.new()
 	ev.action = action
 	ev.pressed = pressed
@@ -339,7 +392,10 @@ func _send(action: String, pressed: bool, strength: float = 1.0) -> void:
 
 func _release_all() -> void:
 	_stop_move()
-	for action in _held:
+	if _run_on:
+		_run_on = false
+		_send("sprint", false)
+	for action: Variant in _held:
 		if _held[action] > 0:
 			_send(action, false)
 	_held.clear()
@@ -353,7 +409,7 @@ func _release_all() -> void:
 ## ---------------------------------------------------------------------
 
 func _element(id: String) -> Dictionary:
-	for el in ELEMENTS:
+	for el: Variant in ELEMENTS:
 		if el.id == id:
 			return el
 	return {}
@@ -362,7 +418,13 @@ func _scale() -> float:
 	return float(SettingsManager.get_value("controls/touch_size")) / 100.0
 
 func _center(el: Dictionary) -> Vector2:
-	return _pos.get(el.id, el.pos) * _root.size
+	var s := _safe()
+	return s.position + _pos.get(el.id, el.pos) * s.size
+
+## Where the controls go: clear of the notch / home bar.
+func _safe() -> Rect2:
+	var s: Rect2 = UiManager.safe_rect
+	return s if s.size.x > 0.0 and s.size.y > 0.0 else Rect2(Vector2.ZERO, _root.size)
 
 func _radius(el: Dictionary) -> float:
 	return el.r * _scale()
@@ -371,8 +433,8 @@ func _radius(el: Dictionary) -> float:
 func _element_at(at: Vector2) -> String:
 	var best := ""
 	var best_d := INF
-	for el in ELEMENTS:
-		if _menu_mode and el.id != "pause":
+	for el: Variant in ELEMENTS:
+		if _solo and el.id != "pause":
 			continue
 		var d := at.distance_to(_center(el))
 		var reach := _radius(el) * (1.25 if el.kind == "button" else 1.15) + 4.0
@@ -383,7 +445,7 @@ func _element_at(at: Vector2) -> String:
 
 func _load_layout() -> void:
 	var saved := ControlsManager.load_touch_layout()
-	for el in ELEMENTS:
+	for el: Variant in ELEMENTS:
 		if saved.get(el.id) is Vector2:
 			_pos[el.id] = saved[el.id]
 
@@ -403,18 +465,27 @@ func _draw_controls() -> void:
 	var fill := Color(0, 0, 0, 0.35 * alpha)
 	var lit := Color(UiManager.ACCENT_TEXT, 0.45 * alpha)
 	var text := Color(1, 1, 1, alpha)
-	for el in ELEMENTS:
-		if _menu_mode and el.id != "pause":
+	for el: Variant in ELEMENTS:
+		if _solo and el.id != "pause":
 			continue
 		var c := _center(el)
 		var r := _radius(el)
 		match el.kind:
 			"button":
-				var down: bool = _held.get(el.action, 0) > 0 or _drag_id == el.id
+				var toggle: bool = el.get("toggle", false)
+				var down: bool = _held.get(el.action, 0) > 0 or _drag_id == el.id or (toggle and _running())
+				# Use lights up while the crosshair is on something usable.
+				if el.id == "interact" and not down and _aiming_at_usable():
+					down = true
 				_root.draw_circle(c, r, lit if down else fill)
-				_root.draw_arc(c, r, 0, TAU, 40, line, 2.0, true)
-				_label(c, el.label, r * 0.7, text)
-				var sub: String = "back" if _menu_mode else el.get("sub", "")
+				_root.draw_arc(c, r, 0, TAU, 40, line, 3.0 if toggle and down else 2.0, true)
+				var exit: bool = el.id == "pause" and _solo and not _menu_mode
+				_label(c, "X" if exit else el.label, r * 0.7, text)
+				var sub: String = el.get("sub", "")
+				if el.id == "pause" and _solo:
+					sub = "exit" if exit else "back"
+				elif toggle:
+					sub = "on" if _running() else "off"
 				if sub != "":
 					_label(c + Vector2(0, r + 10), sub, 12.0, Color(text, alpha * 0.8))
 			"dpad":
@@ -425,7 +496,8 @@ func _draw_controls() -> void:
 					c = _move_base
 				var a := 1.0 if held or _editing else 0.6
 				_root.draw_circle(c, r, Color(fill, fill.a * a))
-				_root.draw_arc(c, r, 0, TAU, 48, lit if _auto_run else Color(line, line.a * a), 3.0 if _auto_run else 2.0, true)
+				var run := _running()
+				_root.draw_arc(c, r, 0, TAU, 48, lit if run else Color(line, line.a * a), 3.0 if run else 2.0, true)
 				# Faint arrows, so it still reads as "move" at rest.
 				for dir: Vector2 in [Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)]:
 					var tip := c + dir * r * 0.9
@@ -435,10 +507,10 @@ func _draw_controls() -> void:
 				var knob := c + _move * r * 0.6
 				_root.draw_circle(knob, r * 0.38, lit if _move != Vector2.ZERO else Color(0, 0, 0, 0.4 * alpha * a))
 				_root.draw_arc(knob, r * 0.38, 0, TAU, 32, Color(line, line.a * a), 2.0, true)
+				if run:
+					_label(c + Vector2(0, -r - 8), "RUN", 12.0, text)
 				if not held:
 					_label(c + Vector2(0, r + 10), el.sub, 12.0, Color(text, alpha * 0.8 * a))
-				elif _auto_run:
-					_label(c + Vector2(0, -r - 8), "RUN", 12.0, text)
 			"stick":
 				_root.draw_circle(c, r, fill)
 				_root.draw_arc(c, r, 0, TAU, 48, line, 2.0, true)
@@ -450,6 +522,10 @@ func _draw_controls() -> void:
 	if _editing:
 		_label(Vector2(_root.size.x / 2.0, _root.size.y * 0.32), "Drag the buttons to move them", 16.0, Color.WHITE)
 
+func _aiming_at_usable() -> bool:
+	var player: Variant = PlayerManager.player
+	return is_instance_valid(player) and player.get("_hand") != null and player._hand.visible
+
 func _label(center: Vector2, s: String, font_size: float, color: Color) -> void:
 	var px := int(maxf(font_size, 8.0))
 	var w := _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -458,7 +534,7 @@ func _label(center: Vector2, s: String, font_size: float, color: Color) -> void:
 
 
 ## ---------------------------------------------------------------------
-## Layout editor (Settings > CONTROLS > Edit Touch Layout)
+## Layout editor (Settings > GAME > Edit Touch Layout)
 ## ---------------------------------------------------------------------
 
 func start_edit() -> void:
@@ -494,8 +570,8 @@ func _edit_input(event: InputEvent) -> void:
 			_drag_id = ""
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and _drag_id != "":
-		var size := _root.size
-		var p: Vector2 = event.position.clamp(Vector2.ZERO, size) / size
+		var s := _safe()
+		var p: Vector2 = ((event.position - s.position) / s.size).clamp(Vector2.ZERO, Vector2.ONE)
 		_pos[_drag_id] = p
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
@@ -523,18 +599,18 @@ func _build_edit_bar() -> void:
 	box.border_color = UiManager.ACCENT_TEXT
 	box.set_border_width_all(2)
 	box.set_content_margin_all(6)
-	for b in [["Smaller", -10], ["Bigger", 10], ["Reset", 0], ["Done", null]]:
+	for b: Variant in [["Smaller", -10], ["Bigger", 10], ["Reset", 0], ["Done", null]]:
 		var button := Button.new()
 		button.text = b[0]
 		button.focus_mode = Control.FOCUS_NONE
-		for state in ["normal", "hover", "pressed"]:
+		for state: Variant in ["normal", "hover", "pressed"]:
 			button.add_theme_stylebox_override(state, box)
 		button.add_theme_font_override("font", _font_or_default())
 		button.add_theme_font_size_override("font_size", 18)
 		button.add_theme_color_override("font_color", UiManager.ACCENT_TEXT)
 		button.add_theme_color_override("font_hover_color", Color.WHITE)
-		var step = b[1]
-		button.pressed.connect(func():
+		var step: Variant = b[1]
+		button.pressed.connect(func() -> void:
 			AudioManager.play_sound(AudioManager.GetKeyPress())
 			if step == null:
 				_stop_edit()

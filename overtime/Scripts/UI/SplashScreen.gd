@@ -16,7 +16,7 @@ func _ready() -> void:
 	animation_player.connect("animation_finished", _on_animation_finished)
 	$AnimationPlayer.play("Splash")
 
-func _on_animation_finished(anim_name: String):
+func _on_animation_finished(anim_name: String) -> void:
 	if anim_name == "Splash":
 		get_tree().change_scene_to_file("res://Menus/MainMenu.tscn")
 

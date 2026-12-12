@@ -35,7 +35,7 @@ func _ready() -> void:
 	# every car can be hidden under
 	load("res://Scripts/Environment/CarHiding.gd").attach(self)
 	# the bins can be searched, and a few dead bodies lie about (Scripts/Loot/)
-	var loot = load("res://Scripts/Loot/LootSpots.gd")
+	var loot := load("res://Scripts/Loot/LootSpots.gd")
 	loot.attach_bins(self)
 	loot.spawn_bodies(self)
 	# the bear traps go somewhere new every time
@@ -47,19 +47,19 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if fog_remover:
 		# Get the camera's forward direction but flatten it to ignore vertical tilt
-		var camera_forward = -target.CAMERA.global_transform.basis.z
+		var camera_forward: Variant = -target.CAMERA.global_transform.basis.z
 		camera_forward.y = 0  # Remove Y component to prevent up/down movement
 		camera_forward = camera_forward.normalized()  # Re-normalize the vector
 
 		# Calculate the position horizontally in front of the player
-		var target_position = target.global_position + (camera_forward * orbit_distance)
+		var target_position: Variant = target.global_position + (camera_forward * orbit_distance)
 		target_position.y += height_offset  # Apply height offset if needed
 
 		# Set fog remover position
 		fog_remover.global_position = target_position
 
 		# Make fog remover face the camera (optional)
-		var camera_position = target.CAMERA.global_position
+		var camera_position: Variant = target.CAMERA.global_position
 		camera_position.y = target_position.y  # Keep fog remover looking at same height
 		fog_remover.look_at(camera_position)
 	if SettingsManager.KillerDisabled:
@@ -73,7 +73,7 @@ func _process(_delta: float) -> void:
 ## removed, as before). Car models face different ways in their files and sit
 ## at different heights, so each is lined up by its front, its middle and its
 ## floor; the objects attached to the player's car move and turn with it.
-func GetCar(_player_car: Node3D, _attached_objects: Array[Node3D]):
+func GetCar(_player_car: Node3D, _attached_objects: Array[Node3D]) -> void:
 	var choices: Array[Node3D] = []
 	for c in cars:
 		if is_instance_valid(c):
@@ -103,11 +103,11 @@ func GetCar(_player_car: Node3D, _attached_objects: Array[Node3D]):
 	# hood, down both sides) - nose in or out, whichever fits
 	var selected_car: Node3D = null
 	var neighbours: Array = []
-	for candidate in choices.slice(0, 40):
+	for candidate: Variant in choices.slice(0, 40):
 		var other_front := _front_of(candidate)
 		var other_box := _car_box(candidate)
 		var first := other_front if randf() < 0.5 else -other_front
-		for facing in [first, -first]:
+		for facing: Variant in [first, -first]:
 			_player_car.global_transform = home
 			_place(_player_car, player_front, facing, other_box)
 			var room := _room_around(_player_car, facing, candidate, _attached_objects)
@@ -121,7 +121,7 @@ func GetCar(_player_car: Node3D, _attached_objects: Array[Node3D]):
 		_player_car.global_transform = home   # nowhere with room: stays put
 		return
 	# parked cars hemming it in are taken away (an empty bay beside it)
-	for n in neighbours:
+	for n: Variant in neighbours:
 		if is_instance_valid(n) and n != selected_car:
 			n.queue_free()
 	var other_front := _front_of(selected_car)
@@ -151,12 +151,12 @@ const ROOM_SIDE := 1.3
 func _room_around(car: Node3D, front: Vector3, leaving: Node3D, attached: Array[Node3D]) -> Dictionary:
 	var out := {"blocked": false, "parked": []}
 	var ex: Array[RID] = []
-	for root in [car, leaving] + attached:
+	for root: Variant in [car, leaving] + attached:
 		if not is_instance_valid(root):
 			continue
 		if root is CollisionObject3D:
 			ex.append(root.get_rid())
-		for b in root.find_children("*", "CollisionObject3D", true, false):
+		for b: Node in root.find_children("*", "CollisionObject3D", true, false):
 			ex.append(b.get_rid())
 	if is_instance_valid(PlayerManager.player):
 		ex.append(PlayerManager.player.get_rid())
@@ -174,7 +174,7 @@ func _room_around(car: Node3D, front: Vector3, leaving: Node3D, attached: Array[
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.exclude = ex
 	q.collide_with_areas = false
-	for z in zones:
+	for z: Variant in zones:
 		var shape := BoxShape3D.new()
 		shape.size = z[1]
 		q.shape = shape
@@ -209,8 +209,8 @@ func _place(car: Node3D, front_now: Vector3, front_to: Vector3, box: AABB) -> vo
 	var turn := Transform3D(Basis(Vector3.UP, yaw), Vector3.ZERO)
 	car.global_transform = Transform3D(Basis(), mid) * turn * Transform3D(Basis(), -mid) * car.global_transform
 	var now := _car_box(car)
-	var target := box.get_center()
-	car.global_position += Vector3(target.x - now.get_center().x, box.position.y - now.position.y, target.z - now.get_center().z)
+	var target_pos := box.get_center()
+	car.global_position += Vector3(target_pos.x - now.get_center().x, box.position.y - now.position.y, target_pos.z - now.get_center().z)
 
 ## World box round a car's meshes (wheels and all).
 func _car_box(car: Node3D) -> AABB:
@@ -255,7 +255,7 @@ func _front_of(car: Node3D) -> Vector3:
 			f = hood_mid - _car_box(car).get_center()
 			# snap to the car's own axis nearest to it (its length)
 			var best := Vector3.ZERO
-			for axis in [car.global_basis.x, car.global_basis.z]:
+			for axis: Variant in [car.global_basis.x, car.global_basis.z]:
 				var a: Vector3 = axis.normalized()
 				if absf(a.dot(f.normalized())) > absf(best.dot(f.normalized())):
 					best = a * signf(a.dot(f))
@@ -292,7 +292,7 @@ func _scatter_bear_traps() -> void:
 	var space := get_world_3d().direct_space_state
 	var start: Vector3 = PlayerManager.player.global_position if is_instance_valid(PlayerManager.player) else Vector3.INF
 	var car_at: Vector3 = _car_box(player_car).get_center() if is_instance_valid(player_car) else Vector3.INF
-	var booth = get_tree().get_first_node_in_group("toll_booth")
+	var booth := get_tree().get_first_node_in_group("toll_booth")
 	var placed: Array[Vector3] = []
 	var ignore: Array[RID] = []
 	for t in traps:
@@ -310,7 +310,7 @@ func _scatter_bear_traps() -> void:
 				continue
 			if booth and booth.is_inside(p):
 				continue
-			if placed.any(func(q): return q.distance_to(p) < TRAP_SPACING):
+			if placed.any(func(q: Variant) -> bool: return q.distance_to(p) < TRAP_SPACING):
 				continue
 			# flat floor right there (not a ramp, the stairs or a car roof)
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, p + Vector3.DOWN * 1.5, 0xFFFFFFFF, ignore))

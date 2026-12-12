@@ -34,6 +34,6 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if _player == null:
 		return
-	for e in _enemies:
+	for e: Variant in _enemies:
 		if is_instance_valid(e):
 			e.target_position(_player.global_position)

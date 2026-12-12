@@ -8,11 +8,11 @@
 extends AnimatedSprite2D
 
 @export var slider: HSlider
-func _ready():
+func _ready() -> void:
 	slider.value_changed.connect(update_sprite)
 	update_sprite(slider.value)
 
 ## Updates the bar picture to match the slider's value.
-func update_sprite(value: float):
+func update_sprite(value: float) -> void:
 	var ratio := inverse_lerp(slider.min_value, slider.max_value, value) if slider.max_value > slider.min_value else 0.0
 	frame = clampi(20 - int(round(ratio * 20.0)), 0, 20)

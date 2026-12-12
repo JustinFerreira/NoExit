@@ -158,6 +158,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_update_nav_target(delta)
 	_enemy_physics(delta)
+	_rush_step(delta)
 	_hold_off_if_no_kill()
 	_check_reach_kill()
 	var wish := Vector3(velocity.x, 0.0, velocity.z)
@@ -223,7 +224,7 @@ func _stunned_physics(delta: float) -> void:
 	velocity.z = _stun_dir.z * _stun_speed
 	move_and_slide()
 	# the walk frozen while it's out of it
-	for ap in _stun_anims:
+	for ap: Variant in _stun_anims:
 		if is_instance_valid(ap):
 			ap.speed_scale = 0.0
 	# the pose: lean back (away from the player) and sway
@@ -260,16 +261,16 @@ func _pose_stunned(back: float, side: float) -> void:
 	var away: Vector3 = inv * Vector3.UP.cross(_stun_dir)          # tips the top along _stun_dir
 	var across: Vector3 = inv * _stun_dir                            # tips it sideways
 	var tilt := Basis(away.normalized(), deg_to_rad(back)) * Basis(across.normalized(), deg_to_rad(side))
-	for c in _stun_pose:
+	for c: Variant in _stun_pose:
 		if is_instance_valid(c):
 			c.transform = Transform3D(tilt, Vector3.ZERO) * _stun_pose[c]
 
 func _end_stun() -> void:
-	for c in _stun_pose:
+	for c: Variant in _stun_pose:
 		if is_instance_valid(c):
 			c.transform = _stun_pose[c]
 	_stun_pose.clear()
-	for ap in _stun_anims:
+	for ap: Variant in _stun_anims:
 		if is_instance_valid(ap):
 			ap.speed_scale = _stun_anims[ap]
 	_stun_anims.clear()
@@ -374,6 +375,12 @@ func _check_catch_hidden_player() -> void:
 	if wedged:
 		_grab_best = INF
 		_grab_stall = 0.0
+		# the line-up slides straight there: with a car in the way it would go
+		# through it - it gives up instead and searches where they hid from
+		if not _clear_line_to(g, hunting_spot):
+			_last_known = hunting_spot.hidden_from_position()
+			hunting_spot = null
+			return
 	elif not (close or stuck) or not _clear_line_to(g, hunting_spot):
 		return
 	var spot := hunting_spot
@@ -411,7 +418,7 @@ func _line_up_and_grab(spot: Node) -> void:
 	var turn := from_dir.angle_to(to_spot)
 	var time := clampf(maxf(dist / maxf(move_speed, 0.5), turn / deg_to_rad(300.0)), 0.15, 2.5)   # (a long one when it was wedged further off)
 	var tw := create_tween()
-	tw.tween_method(func(t: float):
+	tw.tween_method(func(t: float) -> void:
 		global_position = Vector3(lerpf(from_pos.x, g.x, t), global_position.y, lerpf(from_pos.z, g.z, t))
 		face_direction(from_dir.slerp(to_spot, t) if from_dir.dot(to_spot) > -0.999 else Basis(Vector3.UP, PI * t) * from_dir),
 		0.0, 1.0, time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -425,6 +432,27 @@ func _line_up_and_grab(spot: Node) -> void:
 
 ## True from reaching into a hiding spot until the kill it leads to.
 var _dragging_out := false
+
+## Sent for the player (CarDoor: they tried to get in with it close by): it
+## runs to them along its path - round the cars, never through them - at
+## RUSH_SPEED and grabs them on reaching them (_check_reach_kill). Gives up
+## after RUSH_TIME, or if they hide / it may not kill.
+const RUSH_SPEED := 9.0
+const RUSH_TIME := 5.0
+var _rush_left := 0.0
+
+func rush_player() -> void:
+	_rush_left = RUSH_TIME
+
+func _rush_step(delta: float) -> void:
+	if _rush_left <= 0.0:
+		return
+	_rush_left -= delta
+	if not is_instance_valid(player) or PlayerManager.hiding or PlayerManager.dying or not RogueRun.kill_allowed():
+		_rush_left = 0.0
+		return
+	set_nav_target(player.global_position)
+	move_along_nav(RUSH_SPEED)
 
 ## When it may not kill the player yet (rogue mode's early rounds, or a
 ## minigame early on - RogueRun.kill_allowed), it comes no closer than this
@@ -632,7 +660,7 @@ func can_see_player() -> bool:
 			return false
 	var ignore: Array[RID] = [get_rid()]
 	# the click box of the hiding spot the player is peeking out of isn't a wall
-	var spot = PlayerManager.current_hiding_spot
+	var spot := PlayerManager.current_hiding_spot
 	if PlayerManager.hiding and spot is CollisionObject3D:
 		ignore.append(spot.get_rid())
 	var query := PhysicsRayQueryParameters3D.create(eye, aim, 0xFFFFFFFF, ignore)
@@ -655,7 +683,7 @@ func player_can_see_me(points: Array, fov_degrees: float = 80.0, max_range: floa
 	var exclude: Array[RID] = []
 	if player is CollisionObject3D:
 		exclude.append(player.get_rid())
-	for p in points:
+	for p: Variant in points:
 		var to_point: Vector3 = p - cam_pos
 		if to_point.length() > max_range:
 			continue
@@ -681,7 +709,7 @@ func on_player_screen(points: Array, margin: float = 0.05, max_range: float = IN
 	var exclude: Array[RID] = []
 	if player is CollisionObject3D:
 		exclude.append(player.get_rid())
-	for p in points:
+	for p: Variant in points:
 		if cam_pos.distance_to(p) > max_range or cam.is_position_behind(p):
 			continue
 		if not rect.has_point(cam.unproject_position(p)):
@@ -718,7 +746,7 @@ func body_grid_points(fractions: Array = [0.03, 0.15, 0.28, 0.41, 0.54, 0.67, 0.
 	side.y = 0.0
 	side = side.normalized() * _half_width
 	var out := []
-	for p in body_points(fractions):
+	for p: Variant in body_points(fractions):
 		out.append(p)
 		out.append(p + side)
 		out.append(p - side)
@@ -729,7 +757,7 @@ func body_grid_points(fractions: Array = [0.03, 0.15, 0.28, 0.41, 0.54, 0.67, 0.
 func body_points(fractions: Array = [0.17, 0.4, 0.55, 0.8, 0.95]) -> Array:
 	var h := body_height()
 	var out := []
-	for f in fractions:
+	for f: Variant in fractions:
 		out.append(global_position + Vector3.UP * (h * f))
 	return out
 
@@ -741,7 +769,7 @@ func bone_points() -> Array:
 	for sk in find_children("*", "Skeleton3D", true, false):
 		if not sk.is_visible_in_tree():
 			continue
-		for b in sk.get_bone_count():
+		for b: Variant in sk.get_bone_count():
 			out.append(sk.global_transform * sk.get_bone_global_pose(b).origin)
 	return out
 
@@ -818,9 +846,11 @@ func kill() -> void:
 		# it may step round the player to a side with room: don't get stuck on them
 		add_collision_exception_with(p)
 		var spot := _kill_spot()
-		if spot.distance_to(global_position) > 0.01:
+		# the step is a straight slide that ignores collision: only with
+		# nothing in the way (never through a car - and never left inside one)
+		if spot.distance_to(global_position) > 0.01 and _clear_line_to(spot, p):
 			var tw := create_tween()
-			tw.tween_method(func(v: Vector3): global_position = v,
+			tw.tween_method(func(v: Vector3) -> void: global_position = v,
 				global_position, spot, kill_turn_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		await _turn_player_to_face(spot)
 		if struggle:
@@ -848,7 +878,7 @@ const STRUGGLE_HUD := preload("res://Scripts/UI/StruggleHud.gd")
 ## `presses` times. The view shakes with every press and narrows as the
 ## time runs out. True = they broke free.
 func _struggle(presses: int, time: float) -> bool:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var cam: Camera3D = p.CAMERA
 	var hud := STRUGGLE_HUD.new()
 	get_tree().root.add_child(hud)
@@ -891,7 +921,7 @@ func _struggle(presses: int, time: float) -> bool:
 ## Broke free: the player can move again (and can't be grabbed for a
 ## moment), this enemy staggers back.
 func _break_free() -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	killing = false
 	PlayerManager.grabbed = false
 	PlayerManager.dying = false
@@ -910,20 +940,28 @@ func _after_grab() -> void:
 ## Caught mid-way into the car (the getting-in animation): stop it and give
 ## the player back their own head, camera and body, so the kill plays as usual.
 func _pull_out_of_car() -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or not ("HEAD" in p):
 		return
-	var anim = AnimationManager.get("GetInCarAnimationPlayer")
+	var anim: Variant = AnimationManager.get("GetInCarAnimationPlayer")
 	var entering: bool = is_instance_valid(anim) and anim.is_playing() and AnimationManager.CarEntering
 	if not entering and not p.Incar:
 		return
 	if is_instance_valid(anim):
+		if anim.has_animation("GettinginCar"):
+			anim.play("GettinginCar")
+			anim.seek(0.0, true)   # door shut again, not frozen half open
 		anim.stop()
 	AnimationManager.CarEntering = false
 	p.Incar = false
 	p.head = p.HEAD
 	p.camera = p.CAMERA
 	p.interact_ray = p.INTERACT_RAY
+	# CarDoor switched the player's own ray off before swapping to the car's:
+	# left off, nothing (the car door included) could be clicked after escaping
+	p.interact_ray.enabled = true
+	if is_instance_valid(AnimationManager.HoodCollision):
+		AnimationManager.HoodCollision.call_deferred("set_disabled", false)
 	p.CAMERA.current = true
 	p.COLLISIONSHAPE3D.disabled = false
 	p.gravity = true
@@ -964,7 +1002,7 @@ func _kill_side(kd: float) -> Dictionary:
 	var dir := flat.normalized()
 	var best_dir := dir
 	var best_room := -1.0
-	for deg in [0, 30, -30, 60, -60, 90, -90, 135, -135, 180]:
+	for deg: Variant in [0, 30, -30, 60, -60, 90, -90, 135, -135, 180]:
 		var d := dir.rotated(Vector3.UP, deg_to_rad(deg))
 		var room := _room_toward(p, d, kd + 0.4)
 		if room >= kd + 0.4:
@@ -984,8 +1022,8 @@ func _room_toward(p: Node3D, dir: Vector3, limit: float) -> float:
 	var space := get_world_3d().direct_space_state
 	var eye_h: float = (p.standing_eye_position() - p.global_position).y if p.has_method("standing_eye_position") else 1.7
 	var side := dir.cross(Vector3.UP).normalized() * 0.3 * global_basis.get_scale().y
-	for h in [0.5, eye_h * 0.6, eye_h]:
-		for s in [Vector3.ZERO, side, -side]:
+	for h: Variant in [0.5, eye_h * 0.6, eye_h]:
+		for s: Variant in [Vector3.ZERO, side, -side]:
 			var from: Vector3 = p.global_position + Vector3.UP * h + s
 			var query := PhysicsRayQueryParameters3D.create(from, from + dir * limit)
 			query.exclude = [get_rid(), p.get_rid()]
@@ -1049,7 +1087,7 @@ func play_drag_out(_time: float) -> void:
 ## player's face (view jolts back), a hit, then black and the game over
 ## screen. Every death shows the enemy doing it.
 func _play_kill() -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if is_instance_valid(p) and p.CAMERA:
 		var cam: Camera3D = p.CAMERA
 		await get_tree().create_timer(0.35).timeout   # a beat staring at it

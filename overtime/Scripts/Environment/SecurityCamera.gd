@@ -73,7 +73,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _pivot == null or not _pivot.is_inside_tree():
 		return
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or not p.is_inside_tree():
 		return
 	var eyes: Vector3 = p.CAMERA.global_position if "CAMERA" in p and p.CAMERA else p.global_position

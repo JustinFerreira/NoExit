@@ -96,7 +96,7 @@ func _setup_desk() -> void:
 	if cub == null:
 		return
 	# the mug can be taken (in the story it goes in the box)
-	var mug = cub.get_node_or_null("Mug1A/Mug1A/Mug1A")
+	var mug := cub.get_node_or_null("Mug1A/Mug1A/Mug1A")
 	if mug and "store_in_box" in mug:
 		mug.store_in_box = false
 		mug.pickup_on_close = true
@@ -142,11 +142,11 @@ func _take_mail() -> void:
 	if j.mail_taken:
 		UiManager.say("No more outgoing mail today." if j.mail.is_empty() else "Still got letters to hand out: %s." % ", ".join(j.mail))
 		return
-	var names: Array = OfficeQuests.staff().map(func(w): return w.name)
+	var names: Array = OfficeQuests.staff().map(func(w: Variant) -> Variant: return w.name)
 	names.shuffle()
 	j.mail = names.slice(0, MAIL_COUNT)
 	j.mail_taken = true
-	for n in j.mail:
+	for n: Variant in j.mail:
 		PlayerManager.AddToInventory(LETTER % n, 0.0, false)
 	AudioManager.play_sound(AudioManager.ItemPickup, -6.0)
 	UiManager.say("Today's mail. Hand these out: %s." % ", ".join(j.mail))
@@ -164,7 +164,7 @@ func _spawn_documents() -> void:
 		var idx := range(wing.doc_spots.size())
 		idx.shuffle()
 		j.docs = idx.slice(0, mini(DOC_COUNT, idx.size()))
-	for i in j.docs:
+	for i: Variant in j.docs:
 		if i in j.docs_taken:
 			continue
 		var at: Vector3 = wing.doc_spots[i]
@@ -248,14 +248,14 @@ func _file() -> void:
 
 func _nearest_copier_light(at: Vector3) -> MeshInstance3D:
 	var best: MeshInstance3D = null
-	for l in wing.copier_lights:
+	for l: Variant in wing.copier_lights:
 		if best == null or l.global_position.distance_to(at) < best.global_position.distance_to(at):
 			best = l
 	return best
 
 static func _count(item: String) -> int:
 	var n := 0
-	for i in PlayerManager.Inventory:
+	for i: Variant in PlayerManager.Inventory:
 		if i.name == item:
 			n += 1
 	return n
@@ -291,7 +291,7 @@ func _gun(b: Node) -> void:
 	if _dead or PlayerManager.dying or not is_instance_valid(PlayerManager.player):
 		return
 	_dead = true
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var cam: Camera3D = p.CAMERA
 	PlayerManager.InAnimation = true
 	PlayerManager.dying = true

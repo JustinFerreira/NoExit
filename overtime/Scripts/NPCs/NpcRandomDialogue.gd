@@ -46,6 +46,6 @@ func _on_interacted(_body: Variant) -> void:
 	GetRandomDialog()
 
 ## One of this NPC's lines, picked at random.
-func GetRandomDialog():
+func GetRandomDialog() -> void:
 	# Lines set in the inspector win; otherwise the shared "busy" lines.
 	say_random(random_lines if not random_lines.is_empty() else EventManager.random_npc_busy_dialog)

@@ -18,7 +18,7 @@ var OfficeMusicAudio: AudioStreamPlayer = AudioStreamPlayer.new()
 var looping_players: Dictionary = {}
 var OfficeMusicOn: bool = false
 
-var KillerShutUp = false
+var KillerShutUp := false
 
 ## MUSIC
 var MainMenuMusic: AudioStream = load("res://Assets/Audio/Music/NoExitMenu_v1.mp3")
@@ -124,7 +124,7 @@ func _ready() -> void:
 	GameState.leaving_level.connect(_on_leaving_level)
 	# heartbeat and breathing each on their own bus, with a pitch shift that
 	# undoes the pitch their speed-up adds (faster, not higher - set_loop_tempo)
-	for loop_name in TEMPO_LOOPS:
+	for loop_name: Variant in TEMPO_LOOPS:
 		AudioServer.add_bus()
 		var b := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(b, TEMPO_LOOPS[loop_name])
@@ -157,7 +157,7 @@ func shut_out_world(elevator: Node, fade_time: float = 1.2) -> void:
 	if _shut_out_tween:
 		_shut_out_tween.kill()
 	_shut_out_tween = create_tween()
-	_shut_out_tween.tween_method(func(v: float): AudioServer.set_bus_volume_db(_shut_out_bus, linear_to_db(v)),
+	_shut_out_tween.tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(_shut_out_bus, linear_to_db(v)),
 		1.0, 0.0, fade_time)
 
 func let_world_back_in() -> void:
@@ -168,7 +168,7 @@ func let_world_back_in() -> void:
 		get_tree().node_added.disconnect(_shut_out)
 	if _shut_out_tween:
 		_shut_out_tween.kill()
-	for p in _shut_out_players:
+	for p: Variant in _shut_out_players:
 		if is_instance_valid(p):
 			p.bus = _shut_out_players[p]
 	_shut_out_players.clear()
@@ -196,7 +196,7 @@ func _on_leaving_level() -> void:
 	if _shut_out_keep == null:
 		return
 	var keep := {}
-	for p in _shut_out_players.keys():
+	for p: Variant in _shut_out_players.keys():
 		if is_instance_valid(p) and is_ancestor_of(p):
 			keep[p] = _shut_out_players[p]
 	_shut_out_players = keep
@@ -231,7 +231,7 @@ func take_carried_elevator_music() -> float:
 		return -1.0
 	var at := _carry_music.get_playback_position() + AudioServer.get_time_since_last_mix()
 	var cm := _carry_music
-	get_tree().create_timer(0.05).timeout.connect(func(): if is_instance_valid(cm): cm.stop())
+	get_tree().create_timer(0.05).timeout.connect(func() -> void: if is_instance_valid(cm): cm.stop())
 	return at
 
 ## play_sound
@@ -239,8 +239,8 @@ func take_carried_elevator_music() -> float:
 ## then removes the player from queue
 ## also allows for volume and pitch modification
 ## these values do have defaults though so not nessacary for calling
-func play_sound(sound_stream: AudioStream, volume_db: float = -8.0, pitch_scale: float = 1):
-	var new_player = AudioStreamPlayer.new()
+func play_sound(sound_stream: AudioStream, volume_db: float = -8.0, pitch_scale: float = 1) -> void:
+	var new_player := AudioStreamPlayer.new()
 	new_player.volume_db = volume_db
 	new_player.pitch_scale = pitch_scale
 	new_player.bus = "SFX"
@@ -256,7 +256,7 @@ func play_sound(sound_stream: AudioStream, volume_db: float = -8.0, pitch_scale:
 ## this does not loop the music
 ## the file used for this function
 ## should be an mp3 that has loopable turned on
-func play_music(sound_stream: AudioStream):
+func play_music(sound_stream: AudioStream) -> void:
 	if sound_stream == OfficeWhiteNoise:
 		OfficeMusicAudio.volume_db = -12
 		OfficeMusicAudio.stream = sound_stream
@@ -277,13 +277,13 @@ func play_music(sound_stream: AudioStream):
 ## there is also a wait parameter that can
 ## be used to give time between the last sound played
 ## and the next
-func play_sound_loop(sound_stream: AudioStream, sound_name: String, pitch_scale: float = 1.0, volume_db: float = 1.0, wait: float = 0.0):
+func play_sound_loop(sound_stream: AudioStream, sound_name: String, pitch_scale: float = 1.0, volume_db: float = 1.0, wait: float = 0.0) -> Variant:
 	if looping_players.has(sound_name):
 		looping_players[sound_name].pitch_scale = pitch_scale
 		looping_players[sound_name].volume_db = volume_db
 		return
 
-	var new_player = AudioStreamPlayer.new()
+	var new_player := AudioStreamPlayer.new()
 	if TEMPO_LOOPS.has(sound_name):
 		new_player.bus = TEMPO_LOOPS[sound_name]
 	else:
@@ -327,16 +327,16 @@ func set_loop_tempo(sound_name: String, tempo: float) -> void:
 			if fx:
 				fx.pitch_scale = 1.0 / tempo
 
-func set_loop_pitch(sound_name: String, pitch: float):
+func set_loop_pitch(sound_name: String, pitch: float) -> void:
 	if looping_players.has(sound_name) && pitch > 0.0:
 		looping_players[sound_name].pitch_scale = pitch
 
 ## stop loop
 ## this function will
 ## shut off a looping sound by name
-func stop_loop(sound_name: String):
+func stop_loop(sound_name: String) -> void:
 	if looping_players.has(sound_name):
-		var player = looping_players[sound_name]
+		var player: Variant = looping_players[sound_name]
 		player.stop()
 		player.queue_free()
 		looping_players.erase(sound_name)
@@ -345,7 +345,7 @@ func stop_loop(sound_name: String):
 ## this is used to either wait before
 ## next sound is played when the first is finished
 ## or just play the next sound
-func _on_player_finished(player: AudioStreamPlayer, wait: float = 0.0):
+func _on_player_finished(player: AudioStreamPlayer, wait: float = 0.0) -> void:
 	if not is_instance_valid(player):
 		return
 
@@ -353,18 +353,18 @@ func _on_player_finished(player: AudioStreamPlayer, wait: float = 0.0):
 		if player.has_meta("restart_timer") and is_instance_valid(player.get_meta("restart_timer")):
 			return
 
-		var timer = Timer.new()
+		var timer := Timer.new()
 		timer.wait_time = wait
 		timer.one_shot = true
 		add_child(timer)
 
 		# Store weak reference to avoid holding a freed object
-		var player_ref = weakref(player)
-		var timer_ref = weakref(timer)
+		var player_ref: Variant = weakref(player)
+		var timer_ref: Variant = weakref(timer)
 
-		timer.timeout.connect(func():
-			var p = player_ref.get_ref()
-			var t = timer_ref.get_ref()
+		timer.timeout.connect(func() -> void:
+			var p: Variant = player_ref.get_ref()
+			var t: Variant = timer_ref.get_ref()
 			if is_instance_valid(p) and p.is_inside_tree():
 				p.play()
 			if is_instance_valid(t):
@@ -381,7 +381,7 @@ func _on_player_finished(player: AudioStreamPlayer, wait: float = 0.0):
 ## If a loop is already playing
 ## this fucntion can find that loop by name
 ## and change its volume
-func set_loop_volume(sound_name: String, volume_db: float):
+func set_loop_volume(sound_name: String, volume_db: float) -> void:
 	if looping_players.has(sound_name):
 		looping_players[sound_name].volume_db = volume_db
 
@@ -389,29 +389,29 @@ func set_loop_volume(sound_name: String, volume_db: float):
 ## If a loop is already playing
 ## this fucntion can find that loop by name
 ## and fade its volume to a new value
-func fade_loop_volume(sound_name: String, target_volume: float, duration: float = 1.0):
+func fade_loop_volume(sound_name: String, target_volume: float, duration: float = 1.0) -> void:
 	if looping_players.has(sound_name):
-		var tween = create_tween()
+		var tween := create_tween()
 		tween.tween_property(looping_players[sound_name], "volume_db", target_volume, duration)
 
 ## cancel_music
 ## this function turns off all music playing
-func cancel_music():
+func cancel_music() -> void:
 	if OfficeMusicOn:
 		OfficeMusicAudio.playing = false
 	MusicAudio.playing = false
 
 ## cancel_loop_sfx
 ## turns off all looping sounds
-func cancel_loop_sfx():
+func cancel_loop_sfx() -> void:
 	# Collect all keys first
-	var keys = []
-	for loop in looping_players:
+	var keys := []
+	for loop: Variant in looping_players:
 		keys.append(loop)
 
 	# Then iterate over the collected keys
-	for loop in keys:
-		var player = looping_players[loop]
+	for loop: Variant in keys:
+		var player: Variant = looping_players[loop]
 		player.stop()
 		player.queue_free()
 		looping_players.erase(loop)
@@ -419,32 +419,32 @@ func cancel_loop_sfx():
 
 ## GetKeyPress
 ## randomly returns a keypress sound
-func GetKeyPress():
-	var keypress_sounds = [keypress1, keypress2, keypress3, keypress4, keypress5]
-	var random_index = randi() % keypress_sounds.size()
+func GetKeyPress() -> Variant:
+	var keypress_sounds := [keypress1, keypress2, keypress3, keypress4, keypress5]
+	var random_index := randi() % keypress_sounds.size()
 	return keypress_sounds[random_index]
 
 ## GetSocket
 ## randomly returns a socket sound
-func GetSocket():
-	var socket_sounds = [socket1, socket2, socket3]
-	var random_index = randi() % socket_sounds.size()
+func GetSocket() -> Variant:
+	var socket_sounds := [socket1, socket2, socket3]
+	var random_index := randi() % socket_sounds.size()
 	return socket_sounds[random_index]
 
 ## A random spark sound.
-func GetSpark():
-	var spark_sounds = [ElectricSpark1, ElectricSpark2, ElectricSpark3]
-	var random_index = randi() % spark_sounds.size()
+func GetSpark() -> Variant:
+	var spark_sounds := [ElectricSpark1, ElectricSpark2, ElectricSpark3]
+	var random_index := randi() % spark_sounds.size()
 	return spark_sounds[random_index]
 
 ## A random bass stinger.
-func GetBassStinger():
-	var bass_sounds = [BassStinger1,BassStinger2,BassStinger3,BassStinger4]
-	var random_index = randi() % bass_sounds.size()
+func GetBassStinger() -> Variant:
+	var bass_sounds := [BassStinger1,BassStinger2,BassStinger3,BassStinger4]
+	var random_index := randi() % bass_sounds.size()
 	return bass_sounds[random_index]
 
 ## A random glass-break sound.
-func GetGlassBreak():
-	var glass_break_sounds = [GlassBreak1,GlassBreak2, GlassBreak3, GlassBreak4,GlassBreak5,GlassBreak6]
-	var random_index = randi() % glass_break_sounds.size()
+func GetGlassBreak() -> Variant:
+	var glass_break_sounds := [GlassBreak1,GlassBreak2, GlassBreak3, GlassBreak4,GlassBreak5,GlassBreak6]
+	var random_index := randi() % glass_break_sounds.size()
 	return glass_break_sounds[random_index]

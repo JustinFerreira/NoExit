@@ -74,20 +74,20 @@ var ElevatorFall: bool = false
 ## RevealResetZones
 ## This takes in a parameter which represents the wire that the player is currently holding
 ## according to the wire the player is holding this function will show the reset zones related to this wire
-func RevealResetZones(wire):
+func RevealResetZones(wire: Variant) -> void:
 	if wire == PlayerManager.PositiveWire:
-		for RestZone in ResetZones:
+		for RestZone: Variant in ResetZones:
 			RestZone.visible = true
 		NegativeBatteryResetZone.visible = true
 	if wire == PlayerManager.NegativeWire:
-		for RestZone in ResetZones:
+		for RestZone: Variant in ResetZones:
 			RestZone.visible = true
 		PositiveBatteryResetZone.visible = true
 
 ## HideResetZones
 ## Hides all reset zones
-func HideResetZones():
-	for RestZone in ResetZones:
+func HideResetZones() -> void:
+	for RestZone: Variant in ResetZones:
 		RestZone.visible = false
 	NegativeBatteryResetZone.visible = false
 	PositiveBatteryResetZone.visible = false
@@ -112,19 +112,19 @@ func loop_animation(player: AnimationPlayer, anim: String) -> void:
 ## ActivateElevatorButtonAnimationPlayer
 ## This function connections the animation player for the elevator button flash
 ## to the animation finished function for this specific animation
-func ActivateElevatorButtonAnimationPlayer():
+func ActivateElevatorButtonAnimationPlayer() -> void:
 	ElevatorDoorButtonAnimationPlayer.connect("animation_finished", _on_ElevatorButtonFlash_animation_finished)
 
 ## ActivateHoodFlashAnimationPlayer
 ## This function connections the animation player for the Hood flash
 ## to the animation finished function for this specific animation
-func ActivateHoodAnimationPlayer():
+func ActivateHoodAnimationPlayer() -> void:
 	HoodAnimationPlayer.connect("animation_finished", _on_Hood_animation_finished)
 
 ## ActivateCarAnimationPlayer
 ## This function connections the animation player for the car flash
 ## to the animation finished function for this specific animation
-func ActivateGetInCarAnimationPlayer():
+func ActivateGetInCarAnimationPlayer() -> void:
 	GetInCarAnimationPlayer.connect("animation_finished", _on_GetInCar_animation_finished)
 
 
@@ -133,7 +133,7 @@ func ActivateGetInCarAnimationPlayer():
 ## The car door animation finished: getting in hands control to the car
 ## (and flashes whatever is next), getting out gives the player back their
 ## body and flashes the next car task.
-func _on_GetInCar_animation_finished(anim_name: String):
+func _on_GetInCar_animation_finished(anim_name: String) -> void:
 	## Car Door opening and Closing animation
 	## Animation of player getting in the Car
 	if anim_name == "GettinginCar" && not PlayerManager.player.Incar && CarEntering:
@@ -168,7 +168,7 @@ func _on_GetInCar_animation_finished(anim_name: String):
 
 ## The hood finished opening: show the battery and wires and zoom in on them
 ## (unless the battery is already done, or in Loop 0).
-func _on_Hood_animation_finished(anim_name: String):
+func _on_Hood_animation_finished(anim_name: String) -> void:
 	if anim_name == "Hood":
 		if not PlayerManager.minigameThreePassed and not PlayerManager.Loop0:
 			PlayerManager.Battery.visible = true
@@ -178,7 +178,7 @@ func _on_Hood_animation_finished(anim_name: String):
 
 ## Office elevator door animation: when the doors finish closing
 ## (DoorClosed) the elevator starts to fall.
-func _on_ElevatorButtonFlash_animation_finished(anim_name: String):
+func _on_ElevatorButtonFlash_animation_finished(anim_name: String) -> void:
 	if anim_name == "Take 001" && !DoorOpen:
 		DoorOpen = true
 	if anim_name == "Take 001" && DoorClosed:

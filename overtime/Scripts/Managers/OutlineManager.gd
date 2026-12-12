@@ -196,7 +196,7 @@ func _update_near() -> void:
 		feet = player.global_position
 		var head := player.get_node_or_null("Head") as Node3D
 		eye = head.global_position if head else feet + Vector3.UP
-	for item in _registered.keys():
+	for item: Variant in _registered.keys():
 		if not is_instance_valid(item):
 			_registered.erase(item)
 			continue
@@ -225,7 +225,7 @@ func _process(delta: float) -> void:
 	# Drop masks whose objects were freed; only draw if one is on screen-able
 	# (e.g. a picked-up item's hidden parent hides its mask too).
 	var any_visible := false
-	for mask in _active.keys():
+	for mask: Variant in _active.keys():
 		if not is_instance_valid(mask) or not mask.is_inside_tree():
 			_active.erase(mask)
 		elif mask.is_visible_in_tree():

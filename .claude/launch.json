@@ -1,0 +1,58 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "yillix-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/Justin/source/repos/tales-from-yillix/tools/serve_web.js"
+      ],
+      "port": 8060
+    },
+    {
+      "name": "personal-website-4300",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Users/Justin/source/repos/personal-website",
+        "start",
+        "--",
+        "--port",
+        "4300"
+      ],
+      "port": 4300
+    },
+    {
+      "name": "sirus-server",
+      "runtimeExecutable": "C:/Users/Justin/AppData/Roaming/nvm/v24.23.0/node.exe",
+      "runtimeArgs": [
+        "--env-file=C:/Users/Justin/source/repos/sirus/server/.env",
+        "C:/Users/Justin/source/repos/sirus/server/src/server.js"
+      ],
+      "port": 7100
+    },
+    {
+      "name": "sirus-app-web",
+      "runtimeExecutable": "C:/Users/Justin/AppData/Roaming/nvm/v24.23.0/npm.cmd",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Users/Justin/source/repos/sirus/app",
+        "run",
+        "web",
+        "--",
+        "--port",
+        "8090"
+      ],
+      "port": 8090
+    },
+    {
+      "name": "dj-studio",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/Justin/source/repos/ai-dj/studio.mjs",
+        "--no-open"
+      ],
+      "port": 4777
+    }
+  ]
+}

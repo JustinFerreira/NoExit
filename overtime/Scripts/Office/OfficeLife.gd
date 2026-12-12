@@ -85,7 +85,7 @@ func _start() -> void:
 	OfficeQuests.refresh()
 	OfficeQuests.restore_carried()
 	_find_desks(map)
-	for info in OfficeQuests.staff():
+	for info: Variant in OfficeQuests.staff():
 		var home := _pick_home(map)
 		if home.is_empty():
 			continue
@@ -95,7 +95,7 @@ func _start() -> void:
 	if not vs.is_empty():
 		vendor = OfficeWorker.make(level, vs, {"name": OfficeQuests.VENDOR_NAME, "role": "vendor", "tint": Color(0.86, 0.95, 0.86), "size": 1.02})
 	# first errands spread out over the first few seconds
-	for w in workers:
+	for w: Variant in workers:
 		_first_errand(w, randf_range(0.5, 12.0))
 	_loop()
 
@@ -115,7 +115,7 @@ func _loop() -> void:
 			_gather_time = 0.0
 		if _gather_want > 0:
 			_gather_meeting()
-		for w in workers:
+		for w: Variant in workers:
 			if is_instance_valid(w) and not w.busy and randf() < ERRAND_CHANCE:
 				_errand(w)
 		_send_janitor()
@@ -136,9 +136,9 @@ func _find_desks(map: RID) -> void:
 ## new rooms), away from the desk workers, the player's desk and the lift.
 func _pick_home(map: RID) -> Dictionary:
 	var avoid: Array[Vector3] = [Vector3(-1.15, 0, 16.5), Vector3(-41.6, 0, 8.1)]
-	for d in desks:
+	for d: Variant in desks:
 		avoid.append(d.npc.global_position)
-	for w in workers:
+	for w: Variant in workers:
 		avoid.append(w.home.pos)
 	for i in 200:
 		var p := NavigationServer3D.map_get_random_point(map, 1, true)
@@ -161,11 +161,11 @@ func _pick_home(map: RID) -> Dictionary:
 func _errand(w: Node) -> void:
 	var weights: Dictionary = ROLE_ERRANDS.get(w.role, ROLE_ERRANDS.social)
 	var total := 0
-	for k in weights:
+	for k: Variant in weights:
 		total += weights[k]
 	var r := randi() % total
 	var pick := ""
-	for k in weights:
+	for k: Variant in weights:
 		r -= weights[k]
 		if r < 0:
 			pick = k
@@ -260,7 +260,7 @@ func _bathroom(w: Node) -> void:
 ## down it starts. Under 2 people after 150 s: called off.
 func _gather_meeting() -> void:
 	_gather_time += TICK
-	for w in workers:
+	for w: Variant in workers:
 		if _gather.size() >= _gather_want:
 			break
 		if is_instance_valid(w) and not w.busy:
@@ -295,9 +295,9 @@ func _run_meeting() -> void:
 
 ## Everyone back to their spots; the next one in MEETING_EVERY.
 func _end_meeting() -> void:
-	for s in _gather_seats:
+	for s: Variant in _gather_seats:
 		wing.free_spot(s)
-	for w in _gather:
+	for w: Variant in _gather:
 		if is_instance_valid(w):
 			_leave_meeting(w)
 	_gather = []
@@ -318,7 +318,7 @@ func _leave_meeting(w: Node) -> void:
 
 func _copier_light(at: Vector3) -> MeshInstance3D:
 	var best: MeshInstance3D = null
-	for l in wing.copier_lights:
+	for l: Variant in wing.copier_lights:
 		if best == null or l.global_position.distance_to(at) < best.global_position.distance_to(at):
 			best = l
 	return best
@@ -354,7 +354,7 @@ func _mess(kind: String, near: Node) -> void:
 ## Sends the janitor to the nearest mess nobody's cleaning yet (if he's
 ## free - just wandering about).
 func _send_janitor() -> void:
-	var j = PlayerManager.janitor
+	var j: Variant = PlayerManager.janitor
 	if not is_instance_valid(j) or not j.has_method("go_clean") or not j.can_clean():
 		return
 	var best: Node3D = null

@@ -28,6 +28,46 @@ var _sprinting := 0.0
 
 var _frozen_for: float = 0.0
 
+## A shade (rogue blackout rounds - RogueRun "shade"): it doesn't care if
+## it's seen - it moves only while it's in complete darkness, and freezes in
+## any light: a powered ceiling light or the player's flashlight beam
+## (GarageBlackout.is_lit). Pitch black, so only light shows it.
+var dark_only := false
+const GarageBlackout = preload("res://Scripts/Environment/GarageBlackout.gd")
+## How often (s) it checks for light, and how long it stays frozen after.
+const LIGHT_CHECK := 0.1
+const LIGHT_HOLD := 0.35
+var _light_t := 0.0
+var _in_light := false
+
+## Makes this angel a shade (call once, after it's set up).
+func make_shade() -> void:
+	dark_only = true
+	stare_sprint = false
+	var black := StandardMaterial3D.new()
+	black.albedo_color = Color(0.015, 0.015, 0.02)
+	black.roughness = 1.0
+	for m in find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).material_override = black
+
+func _shade_physics(delta: float) -> void:
+	_light_t -= delta
+	if _light_t <= 0.0:
+		_light_t = LIGHT_CHECK
+		var me: Array[RID] = [get_rid()]
+		_in_light = false
+		for pt: Variant in body_points([0.15, 0.5, 0.9]):
+			if GarageBlackout.is_lit(get_world_3d(), pt, me):
+				_in_light = true
+				break
+	if _in_light:
+		_frozen_for = LIGHT_HOLD
+		return
+	if _frozen_for > 0.0:
+		_frozen_for -= delta
+		return
+	move_along_nav(walk_speed)
+
 var _map_ready: bool = false
 
 func _enemy_ready() -> void:
@@ -61,6 +101,9 @@ func _enemy_physics(delta: float) -> void:
 	if not nav.is_target_reachable():
 		return
 
+	if dark_only:
+		_shade_physics(delta)
+		return
 	# a staring angel that's been looked at too long: it comes anyway, fast
 	if _sprinting > 0.0:
 		_sprinting -= delta
