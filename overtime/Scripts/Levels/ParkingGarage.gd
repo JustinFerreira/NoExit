@@ -17,6 +17,12 @@ extends Node3D
 @export var orbit_distance: float = 5.0  # Distance from player to fog remover
 @export var height_offset: float = 0.0   # Optional height offset
 
+## The phone/web renderer has no volumetric fog, so there plain depth fog
+## stands in for it (see _follow_plain_fog), matched by eye to the desktop look.
+## Fog remover density -> [fog starts (m), solid by (m), grey]
+const PLAIN_FOG := {-8.0: [12.0, 45.0, 0.25], 1.0: [0.0, 7.0, 0.42], 8.0: [0.0, 1.5, 0.27]}
+var _plain_fog: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
 
 func _ready() -> void:
 	if PlayerManager.Loop0:
@@ -62,10 +68,25 @@ func _process(_delta: float) -> void:
 		var camera_position: Variant = target.CAMERA.global_position
 		camera_position.y = target_position.y  # Keep fog remover looking at same height
 		fog_remover.look_at(camera_position)
+		if _plain_fog:
+			_follow_plain_fog(fog_remover.material.density)
 	if SettingsManager.KillerDisabled:
 		return
 	get_tree().call_group("enemy" , "target_position" , target.global_transform.origin)
 
+## Sets the plain fog to look like the fog remover's density does on desktop,
+## so HelperManager.fade_fog_density fades it too.
+func _follow_plain_fog(density: float) -> void:
+	var from := -8.0 if density < 1.0 else 1.0
+	var to := 1.0 if density < 1.0 else 8.0
+	var t := clampf(inverse_lerp(from, to, density), 0.0, 1.0)
+	# read every frame: LevelShadows swaps in its own copy
+	var env: Environment = $WorldEnvironment.environment
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = lerpf(PLAIN_FOG[from][0], PLAIN_FOG[to][0], t)
+	env.fog_depth_end = lerpf(PLAIN_FOG[from][1], PLAIN_FOG[to][1], t)
+	env.fog_light_color = Color.WHITE * lerpf(PLAIN_FOG[from][2], PLAIN_FOG[to][2], t)
 
 ## Swaps the player's car with a random car in the garage - any parked car
 ## (under "Cars") or one of the `cars` stand-ins - so the car is somewhere

@@ -75,7 +75,12 @@ func _enemy_ready() -> void:
 	use_gravity = true
 	model_faces_plus_z = false
 	acceleration = 1.0
-	# Wait for the navigation map to finish its first sync before moving
+	# Wait for the navigation map to finish its first sync before moving. One
+	# added mid-round (RogueRun._another_angel) finds it already synced, and
+	# the signal may never come again: it stood still all round.
+	if NavigationServer3D.map_get_iteration_id(nav.get_navigation_map()) > 0:
+		_map_ready = true
+		return
 	NavigationServer3D.map_changed.connect(_on_nav_map_changed)
 
 func _on_nav_map_changed(_map: RID) -> void:

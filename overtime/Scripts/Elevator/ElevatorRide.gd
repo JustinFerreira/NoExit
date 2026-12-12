@@ -160,5 +160,9 @@ static func arrive_as_doors_open(anim: AnimationPlayer, anim_name: StringName) -
 
 ## Ends the ride cutscene (hands control back). Safe to call more than once.
 static func arrived() -> void:
+	# on a slow phone the doors open behind the level change's frozen picture:
+	# control then meant walking about without seeing anything (GameState)
+	if GameState.is_changing_level():
+		await GameState.level_changed
 	if PlayerManager.cutscene:
 		PlayerManager.set_cutscene(false)

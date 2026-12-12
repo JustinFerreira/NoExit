@@ -194,7 +194,7 @@ var _user_q: Quaternion = Quaternion.IDENTITY   # player's rotation on top
 
 var _home: Transform3D           # pivot transform when sitting in place
 var _picking_up: bool = false
-var _hidden_meshes: Dictionary = {}   # MeshInstance3D -> [transparency, cast_shadow]
+var _hidden_meshes: Dictionary = {}   # MeshInstance3D -> [layers, cast_shadow]
 
 # Background darkening
 ## How dark the world gets while examining (fraction of normal brightness).
@@ -616,17 +616,18 @@ func _hide_source_meshes() -> void:
 	meshes.append_array(mesh_list)
 	for m in meshes:
 		if m and m.visible and not _hidden_meshes.has(m):
-			# Hide by transparency, not visibility - the real mesh is usually
+			# Hide by render layer, not visibility - the real mesh is usually
 			# this body's parent, and hiding it would hide the copy too.
-			_hidden_meshes[m] = [m.transparency, m.cast_shadow]
-			m.transparency = 1.0
+			# (Not transparency: the phone/web renderer ignores it.)
+			_hidden_meshes[m] = [m.layers, m.cast_shadow]
+			m.layers = 0
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _show_source_meshes() -> void:
 	for m: Variant in _hidden_meshes:
 		if is_instance_valid(m):
-			m.transparency = _hidden_meshes[m][0]
+			m.layers = _hidden_meshes[m][0]
 			m.cast_shadow = _hidden_meshes[m][1]
 	_hidden_meshes.clear()
 

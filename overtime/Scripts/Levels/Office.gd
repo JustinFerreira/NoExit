@@ -133,6 +133,9 @@ func _setup_rogue_round() -> void:
 	AudioManager.OfficeMusicOn = true
 	animation_player.animation_finished.connect(_on_rogue_wake_up_finished)
 	cutscene_camera.current = true
+	# not behind the level change's cover (see _ready)
+	if GameState.is_changing_level():
+		await GameState.level_changed
 	animation_player.play("WakingUp")
 
 func _on_rogue_wake_up_finished(anim_name: String) -> void:

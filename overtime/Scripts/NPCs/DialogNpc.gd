@@ -407,7 +407,7 @@ func dance(seconds: float) -> void:
 	if animation_player_idle:
 		animation_player_idle.stop()
 	_dance = Dance.start(sk, animation_player_walk)
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout
 	if not is_inside_tree():
 		return
 	Dance.stop(_dance)

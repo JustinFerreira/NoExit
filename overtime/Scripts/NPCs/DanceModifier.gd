@@ -26,7 +26,8 @@ func _process_modification() -> void:
 	if sk == null:
 		return
 	var now := Time.get_ticks_msec()
-	_t += minf((now - _last_ms) / 1000.0, 0.1) * speed
+	if not get_tree().paused:   # the clock below runs on while paused
+		_t += minf((now - _last_ms) / 1000.0, 0.1) * speed
 	_last_ms = now
 	var t := _t * TAU * 1.1 + phase      # about 1.1 beats a second
 	var beat := sin(t)

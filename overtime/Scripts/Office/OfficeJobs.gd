@@ -223,7 +223,7 @@ func _copy(b: Node) -> void:
 		if light:
 			light.visible = not light.visible
 		AudioManager.play_sound(load("res://Assets/Audio/SFX/Microwave/MicrowaveButton%d.mp3" % (randi() % 4 + 1)), -14.0)
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 		t += 0.3
 	if light:
 		light.visible = true
@@ -312,7 +312,7 @@ func _gun(b: Node) -> void:
 	tw.tween_property(held, "transform", to, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(cam, "rotation:z", deg_to_rad(-6), 0.9)
 	await tw.finished
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	# the shot: everything goes black
 	var shot := AudioStreamPlayer.new()
 	shot.stream = _gunshot()
@@ -331,7 +331,7 @@ func _gun(b: Node) -> void:
 		held.queue_free()
 	PlayerManager.deaths += 1
 	PlayerManager.lose_all_health()
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(3.0, false).timeout
 	UiManager.show_game_over()
 
 ## A gunshot, made here (there's no recorded one): a crack of noise and a

@@ -53,6 +53,15 @@
         "--no-open"
       ],
       "port": 4777
+    },
+    {
+      "name": "coloring-studio",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/Justin/source/repos/coloring-studio/studio.mjs",
+        "--no-open"
+      ],
+      "port": 4778
     }
   ]
 }
