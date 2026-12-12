@@ -88,7 +88,7 @@ func _build_collision() -> void:
 		for sib in parent.get_children():
 			if sib != self and sib is Node3D and (String(sib.name).begins_with("BoomArm") or String(sib.name).begins_with("TicketDispenser")):
 				meshes.append_array(sib.find_children("*", "MeshInstance3D", true, false))
-	for mesh_instance in meshes:
+	for mesh_instance: Variant in meshes:
 		if mesh_instance.mesh == null or mesh_instance.has_node("BoothCollision"):
 			continue
 		var body := StaticBody3D.new()

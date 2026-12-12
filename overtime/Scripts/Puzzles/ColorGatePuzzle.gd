@@ -65,7 +65,7 @@ func _on_button_interacted(_body: Variant, color: String) -> void:
 		return
 
 	_open_order.append(color)
-	for door in _group_doors[color]:
+	for door: Variant in _group_doors[color]:
 		if door:
 			door.unlock()
 
@@ -74,6 +74,6 @@ func _on_button_interacted(_body: Variant, color: String) -> void:
 
 
 func _close_color(color: String) -> void:
-	for door in _group_doors[color]:
+	for door: Variant in _group_doors[color]:
 		if door:
 			door.lock()

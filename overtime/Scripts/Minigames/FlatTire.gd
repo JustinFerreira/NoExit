@@ -92,7 +92,7 @@ func _fit_past_body() -> void:
 	var furthest := _half_width
 	var up := Vector3.UP
 	var along := _out.cross(up).normalized()
-	for p in [Vector2.ZERO, Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+	for p: Variant in [Vector2.ZERO, Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
 		var at: Vector3 = _center + (along * p.x + up * p.y) * _disc.radius
 		var q := PhysicsRayQueryParameters3D.create(at + _out * 1.2, at - _out * _half_width, 0xFFFFFFFF, [get_rid()])
 		var hit := space.intersect_ray(q)

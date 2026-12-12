@@ -242,7 +242,7 @@ func _enter(player: CharacterBody3D) -> void:
 	PlayerManager.hidden_from_enemies = hides_from_enemies
 	PlayerManager.current_hiding_spot = self
 	if hides_from_enemies:
-		for e in watchers:
+		for e: Variant in watchers:
 			e.player_hid(self, watchers[e])
 	_set_player_collision(false)
 	UiManager.set_cursor_hover(false)
@@ -293,7 +293,7 @@ func _process(delta: float) -> void:
 	if UiManager.any_screen_open():
 		return
 	_update_peek(delta)
-	for action in ["forward", "backward", "left", "right"]:
+	for action: Variant in ["forward", "backward", "left", "right"]:
 		if Input.is_action_pressed(action):
 			unhide()
 			return

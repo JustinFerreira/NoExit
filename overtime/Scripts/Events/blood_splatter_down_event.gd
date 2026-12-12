@@ -8,8 +8,8 @@ extends "res://Scripts/Events/GarageEvent.gd"
 
 const SPRAY_TIME := 3.0
 
-@onready var blood_splatter = $BloodSplatter/blood
-@onready var blood_floor = $BloodFloor
+@onready var blood_splatter := $BloodSplatter/blood
+@onready var blood_floor := $BloodFloor
 
 func _init() -> void:
 	tier = Tier.COMMON

@@ -20,7 +20,7 @@ signal setting_changed(key: String, value: Variant)
 enum Type { SLIDER, TOGGLE, OPTION }
 
 ## The settings menu tabs, in order.
-const TABS: Array[String] = ["VOLUME", "VISUAL", "GAME", "CONTROLS"]
+const TABS: Array[String] = ["VOLUME", "VISUAL", "GAME"]
 
 ## ---------------------------------------------------------------------
 ## Every setting in the game. One line each:
@@ -56,13 +56,13 @@ var DEFS: Array[Dictionary] = [
 	_dev(_toggle("game/dev_mode", "GAME", "Dev Mode", false)),
 
 	# On-screen controls for phones and tablets (TouchControls), and stick look
-	# speeds (ControlsManager). The key/button rows on this tab come from
+	# speeds (ControlsManager), on the GAME tab for now. The key/button rows there come from
 	# ControlsManager.CONTROLS.
-	_option("controls/touch", "CONTROLS", "Touch Controls", 0, ["Auto", "On", "Off"]),
-	_slider("controls/touch_size", "CONTROLS", "Touch Button Size", 100, 60, 160, "%"),
-	_slider("controls/touch_opacity", "CONTROLS", "Touch Button Opacity", 60, 15, 100, "%"),
-	_slider("controls/touch_look", "CONTROLS", "Touch Look Speed", 45, 1, 100, "%"),
-	_slider("controls/stick_look", "CONTROLS", "Controller Look Speed", 45, 1, 100, "%"),
+	_option("controls/touch", "GAME", "Touch Controls", 0, ["Auto", "On", "Off"]),
+	_slider("controls/touch_size", "GAME", "Touch Button Size", 100, 60, 160, "%"),
+	_slider("controls/touch_opacity", "GAME", "Touch Button Opacity", 60, 15, 100, "%"),
+	_slider("controls/touch_look", "GAME", "Touch Look Speed", 45, 1, 100, "%"),
+	_slider("controls/stick_look", "GAME", "Controller Look Speed", 45, 1, 100, "%"),
 ]
 
 ## Seconds between dialog letters for each Text Speed choice.
@@ -100,7 +100,7 @@ var _brightness_rect: ColorRect
 var settings: Dictionary:
 	get:
 		var nested := {}
-		for key in _values:
+		for key: Variant in _values:
 			var parts: PackedStringArray = key.split("/")
 			if not nested.has(parts[0]):
 				nested[parts[0]] = {}
@@ -163,7 +163,7 @@ func reset_tab(tab: String) -> void:
 ## Writes the settings to the user's settings file.
 func save_settings() -> void:
 	_save_timer.stop()
-	for key in _values:
+	for key: Variant in _values:
 		var parts: PackedStringArray = key.split("/")
 		_config.set_value(parts[0], parts[1], _values[key])
 	_config.set_value("loops", "loop0", Loop0Pass)
@@ -173,7 +173,7 @@ func save_settings() -> void:
 ## Reads the settings file (defaults for anything missing) and applies them.
 func load_settings() -> void:
 	if _config.load(SETTINGS_PATH) == OK:
-		for key in _values:
+		for key: Variant in _values:
 			var parts: PackedStringArray = key.split("/")
 			if _config.has_section_key(parts[0], parts[1]):
 				_values[key] = _clean(_defs_by_key[key], _config.get_value(parts[0], parts[1]))
@@ -184,13 +184,13 @@ func load_settings() -> void:
 
 ## Applies every setting (on start, and for old code that calls this).
 func apply_settings() -> void:
-	for key in _values:
+	for key: Variant in _values:
 		_apply(key)
 
 ## Player-side settings. The Player calls this when it spawns, since a new
 ## Player is made every level.
-func apply_player_settings(player) -> void:
-	for key in ["video/fov", "game/crouch_toggle", "game/lean_tilt", "game/show_crosshair",
+func apply_player_settings(player: Variant) -> void:
+	for key: String in ["video/fov", "game/crouch_toggle", "game/lean_tilt", "game/show_crosshair",
 			"game/show_stamina", "game/dialog_speed", "game/expanding_dialog", "video/shader"]:
 		_apply(key, player)
 
@@ -208,8 +208,8 @@ func _migrate_old_settings() -> void:
 ## What each setting does. One case per setting key.
 ## ---------------------------------------------------------------------
 
-func _apply(key: String, player = null) -> void:
-	var v = _values[key]
+func _apply(key: String, player: Variant = null) -> void:
+	var v: Variant = _values[key]
 	if player == null:
 		player = PlayerManager.player if is_instance_valid(PlayerManager.player) else null
 	match key:

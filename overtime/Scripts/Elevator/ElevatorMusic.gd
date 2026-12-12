@@ -39,7 +39,7 @@ func _on_leaving_level() -> void:
 	if playing:
 		_carried_position = get_playback_position()
 		# the player's in here riding it: keep it playing through the loading
-		var p = PlayerManager.player
+		var p: Variant = PlayerManager.player
 		if is_instance_valid(p) and p.global_position.distance_to(global_position) <= max_hearing_distance:
 			AudioManager.carry_elevator_music(stream, _carried_position, CARRY_VOLUME_DB, bus)
 

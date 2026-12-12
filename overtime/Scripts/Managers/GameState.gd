@@ -128,7 +128,7 @@ func get_flags() -> Array:
 
 ## Clears every milestone flag (a fresh run).
 func clear_all_flags() -> void:
-	for flag in _flags.keys():
+	for flag: Variant in _flags.keys():
 		clear_flag(flag)
 
 
@@ -159,14 +159,14 @@ func unmark_collected(id: String) -> void:
 func get_collected(how: String = "") -> Array:
 	if how == "":
 		return _collected.keys()
-	return _collected.keys().filter(func(id): return _collected[id] == how)
+	return _collected.keys().filter(func(id: Variant) -> bool: return _collected[id] == how)
 
 ## Forgets collected items - all of them, or only those with this how.
 func forget_collected(how: String = "") -> void:
 	if how == "":
 		_collected.clear()
 		return
-	for id in get_collected(how):
+	for id: Variant in get_collected(how):
 		_collected.erase(id)
 
 
@@ -239,7 +239,7 @@ func _load_notes() -> void:
 		else:
 			_notes[note.id] = note
 	# the random notes found by searching, from the one sheet
-	for entry in RANDOM_NOTES.NOTES:
+	for entry: Variant in RANDOM_NOTES.NOTES:
 		var note := NoteData.new()
 		note.title = entry.title
 		note.text = entry.text
@@ -282,7 +282,7 @@ func random_unfound_note() -> NoteData:
 func change_level(path: String, spawn: String = "", keep_facing_from: Node3D = null) -> void:
 	_pending_spawn = spawn
 	_carry = {}
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	if is_instance_valid(player):
 		_carry = player.get_carry_state()
 		if keep_facing_from:
@@ -369,7 +369,7 @@ func _staged_change(path: String) -> void:
 	while tree.current_scene == null:
 		await tree.process_frame
 	# the loading paused the game: don't let the mouse moved meanwhile jerk the view
-	var pl = PlayerManager.player
+	var pl: Variant = PlayerManager.player
 	if is_instance_valid(pl) and "_look_ready_frame" in pl:
 		pl._look_ready_frame = Engine.get_process_frames() + 3
 	# 4. a few frames of the new level under the cover, then show it. Counted
@@ -446,7 +446,7 @@ func _hide_cover() -> void:
 		_cover_tween.kill()
 	_cover_tween = create_tween()
 	_cover_tween.tween_property(_cover_rect, "modulate:a", 0.0, COVER_FADE)
-	_cover_tween.tween_callback(func():
+	_cover_tween.tween_callback(func() -> void:
 		_cover.visible = false
 		_cover_rect.texture = null)
 
@@ -533,7 +533,7 @@ func _cabin_floor_top(pos: Vector3, root: Node = null) -> float:
 ## Called by the Player when it's ready in a new level. Places it and
 ## restores what change_level() carried over. Does nothing if the level
 ## was loaded some other way.
-func place_player(player) -> void:
+func place_player(player: Variant) -> void:
 	if not _carry.is_empty():
 		player.apply_carry_state(_carry)
 

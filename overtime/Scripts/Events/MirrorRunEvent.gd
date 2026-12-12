@@ -79,7 +79,7 @@ func _init() -> void:
 func can_fire() -> bool:
 	if PlayerManager.dying or PlayerManager.hiding:
 		return false
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or p.get_node_or_null("body") == null:
 		return false
 	return EventDecals.parked_cars(get_tree(), p.global_position, Vector2(0.0, 18.0)).size() >= 3
@@ -100,7 +100,7 @@ var _unseen_for := 0.0
 var _walked := 0.0
 
 func _fire() -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or get_tree().current_scene == null:
 		return
 	_holder = Node3D.new()
@@ -204,7 +204,7 @@ func _move(p: Node3D, dt: float) -> void:
 			return
 	# step in behind them in a window they've just turned to
 	if not _shown():
-		for key in _panes:
+		for key: Variant in _panes:
 			var pane: Dictionary = _panes[key]
 			if pane.since >= 0.0 and _t - float(pane.since) < FRESH and _behind_in(p, pane.mirror):
 				_mode = "behind"
@@ -238,11 +238,11 @@ func _behind_in(p: Node3D, m: Mirror) -> bool:
 	var n := m.plane_normal()
 	var across := m.global_basis.x.normalized() * m.size.x
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
-	for off in [0.0, 0.25, -0.25]:
+	for off: Variant in [0.0, 0.25, -0.25]:
 		var aim: Vector3 = m.global_position + across * off
 		var d := (aim - eye).normalized()
 		var r := d - n * (2.0 * d.dot(n))
-		for extra in BEHIND:
+		for extra: Variant in BEHIND:
 			var seen_at: Vector3 = aim + r * (eye.distance_to(aim) + float(extra))
 			var at := Vector3(seen_at.x, p.global_position.y, seen_at.z)
 			var dp := _flat_dist(at, p.global_position)
@@ -267,7 +267,7 @@ func _shown() -> bool:
 		return false
 	var head := _head()
 	var mid := _double.global_position + Vector3.UP * 1.5
-	for key in _panes:
+	for key: Variant in _panes:
 		var m: Mirror = _panes[key].mirror
 		if is_instance_valid(m) and (m.shows(head) or m.shows(mid)):
 			return true
@@ -283,7 +283,7 @@ func _close_in(p: Node3D) -> void:
 	await tw.finished
 	AudioManager.play_sound(AudioManager.HeavyBreath)
 	await get_tree().create_timer(0.9).timeout
-	for key in _panes:
+	for key: Variant in _panes:
 		var m: Mirror = _panes[key].mirror
 		if is_instance_valid(m):
 			m.opacity = 0.0
@@ -302,7 +302,7 @@ func _finish() -> void:
 		return
 	var tw := _holder.create_tween().set_parallel()
 	var any := false
-	for key in _panes:
+	for key: Variant in _panes:
 		var m: Mirror = _panes[key].mirror
 		if is_instance_valid(m) and m.opacity > 0.0:
 			tw.tween_property(m, "opacity", 0.0, 1.5)
@@ -324,8 +324,8 @@ func _update_panes(p: Node3D) -> void:
 	var from: Vector3 = p.global_position
 	var eye: Vector3 = p.CAMERA.global_position
 	var found := []
-	for car in EventDecals.parked_cars(get_tree(), from, CAR_RANGE):
-		for end in [false, true]:
+	for car: Variant in EventDecals.parked_cars(get_tree(), from, CAR_RANGE):
+		for end: Variant in [false, true]:
 			var key := "%d%s" % [car.get_instance_id(), "e" if end else "s"]
 			var win: Dictionary
 			if _panes.has(key):
@@ -341,14 +341,14 @@ func _update_panes(p: Node3D) -> void:
 			if facing < 0.25 or absf((win.normal as Vector3).y) > MAX_TILT or not VanishWhenUnseen.in_line_of_sight(get_tree(), win.pos + (win.normal as Vector3) * 0.3):
 				continue
 			found.append({"key": key, "score": facing * 2.0 - to_eye.length() / CAR_RANGE.y, "win": win, "end": end, "car": car})
-	found.sort_custom(func(a, b): return a.score > b.score)
+	found.sort_custom(func(a: Variant, b: Variant) -> bool: return a.score > b.score)
 	var keep := {}
-	for f in found.slice(0, PANES):
+	for f: Variant in found.slice(0, PANES):
 		if f.score > -50.0:
 			keep[f.key] = true
 			if not _panes.has(f.key):
 				_add_pane(f.key, f.win, f.end, f.car)
-	for key in _panes.keys():
+	for key: Variant in _panes.keys():
 		var m: Mirror = _panes[key].mirror
 		if not is_instance_valid(m):
 			_panes.erase(key)
@@ -381,7 +381,7 @@ func _add_pane(key: String, win: Dictionary, end: bool, car: Node3D) -> void:
 func _watch_panes(p: Node3D) -> void:
 	var cam: Camera3D = p.CAMERA
 	var look := -cam.global_basis.z
-	for key in _panes:
+	for key: Variant in _panes:
 		var pane: Dictionary = _panes[key]
 		var m: Mirror = pane.mirror
 		if not is_instance_valid(m):

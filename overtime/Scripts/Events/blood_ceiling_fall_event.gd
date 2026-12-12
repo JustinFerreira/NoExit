@@ -10,11 +10,11 @@ extends "res://Scripts/Events/GarageEvent.gd"
 
 const FALL_DELAY := 1.0
 
-@onready var blood_splatter = $BloodSplatter/blood
-@onready var blood_floor = $BloodFloor
-@onready var dying_dude = $DyingDude
-@onready var dying_dude_area3D = $DyingDude/Area3D
-@onready var animation_player = $DyingDude/AnimationPlayer
+@onready var blood_splatter := $BloodSplatter/blood
+@onready var blood_floor := $BloodFloor
+@onready var dying_dude := $DyingDude
+@onready var dying_dude_area3D := $DyingDude/Area3D
+@onready var animation_player := $DyingDude/AnimationPlayer
 
 func _init() -> void:
 	tier = Tier.LEGENDARY
@@ -53,7 +53,7 @@ func _start_fall() -> void:
 	var time := sqrt(2.0 * fall / 9.8) if fall > 0.0 else 0.0
 	var tw := create_tween()
 	tw.tween_property(dying_dude, "global_position:y", land_y, maxf(time, 0.05)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func(): AudioManager.play_sound(AudioManager.Thud4, -4.0))
+	tw.tween_callback(func() -> void: AudioManager.play_sound(AudioManager.Thud4, -4.0))
 	_floor_y = span.x
 	await tw.finished
 	_landed = true

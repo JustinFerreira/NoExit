@@ -102,7 +102,7 @@ func _npc_ready() -> void:
 	# The janitor's own inspector slots feed the NPC animation helpers.
 	walk_animation_player = animation_player_walk
 	idle_animation_player = animation_player_idle
-	for p in [animation_player_walk, animation_player_idle]:
+	for p: Variant in [animation_player_walk, animation_player_idle]:
 		if p and not p.animation_finished.is_connected(_on_npc_animation_finished):
 			p.animation_finished.connect(_on_npc_animation_finished)
 	play_walk()
@@ -132,7 +132,7 @@ func _process(delta: float) -> void:
 		return
 	if is_rotating:
 		# Smoothly rotate toward target rotation
-		var current_rotation = root.rotation.y
+		var current_rotation := root.rotation.y
 		root.rotation.y = lerp_angle(current_rotation, target_rotation, rotation_speed * delta)
 
 		# Check if we're close enough to the target rotation
@@ -143,11 +143,11 @@ func _process(delta: float) -> void:
 	# Handle walking to player if in that state
 	if is_walking_to_player and PlayerManager.player:
 		# Check if we're already close enough before walking
-		var player_position = PlayerManager.player.global_transform.origin
-		var npc_position = root.global_transform.origin
-		var distance_to_player = npc_position.distance_to(player_position)
+		var player_position: Variant = PlayerManager.player.global_transform.origin
+		var npc_position := root.global_transform.origin
+		var player_dist := npc_position.distance_to(player_position)
 
-		if distance_to_player <= stopping_distance:
+		if player_dist <= stopping_distance:
 			is_walking_to_player = false
 			rotate_to_player()
 			start_multi_dialog_with_camera()
@@ -187,7 +187,7 @@ func _process(delta: float) -> void:
 func _setup_dragged_props() -> void:
 	var npc: Node3D = root
 	for prop_name in dragged_prop_names:
-		var n = npc.get_node_or_null(NodePath(prop_name))
+		var n := npc.get_node_or_null(NodePath(prop_name))
 		if n is Node3D:
 			_drag_props.append(n)
 	if _drag_props.is_empty():
@@ -246,13 +246,13 @@ func walk_to_player(delta: float) -> void:
 		return
 
 	# Update target to player's current position
-	var player_position = PlayerManager.player.global_transform.origin
-	var npc_position = root.global_transform.origin
-	var distance_to_player = npc_position.distance_to(player_position)
+	var player_position: Variant = PlayerManager.player.global_transform.origin
+	var npc_position := root.global_transform.origin
+	var player_dist := npc_position.distance_to(player_position)
 
 
 	# Stop if we're close enough and start dialog
-	if distance_to_player <= stopping_distance * 1.5:  # Allow 50% margin
+	if player_dist <= stopping_distance * 1.5:  # Allow 50% margin
 		is_walking_to_player = false
 		# Rotate to face away from player
 		rotate_to_player()
@@ -261,40 +261,43 @@ func walk_to_player(delta: float) -> void:
 		return
 
 	# Calculate a target position that's exactly stopping_distance away from player
-	var direction_to_player = (player_position - npc_position).normalized()
-	var target_position = player_position - (direction_to_player * stopping_distance)
+	var direction_to_player: Variant = (player_position - npc_position).normalized()
+	var target_position: Variant = player_position - (direction_to_player * stopping_distance)
 
-	# Set navigation target to the calculated position (a few times a second)
-	if _repath_timer <= 0.0 or nav_agent.target_position.distance_to(target_position) > 2.0:
+	# Set navigation target to the calculated position (a few times a second,
+	# only if it moved: a new path from inside a doorway - off both floors -
+	# starts back at the door link, so he'd never get through)
+	var target_moved: float = nav_agent.target_position.distance_to(target_position)
+	if (_repath_timer <= 0.0 and target_moved > 1.0) or target_moved > 2.0:
 		nav_agent.target_position = target_position
 		_repath_timer = REPATH_INTERVAL
 
-	# Not getting closer (stuck on something, or no path): walk straight at
-	# the player instead of standing there - he must reach them
-	if distance_to_player < _approach_best - 0.1:
-		_approach_best = distance_to_player
+	# Not getting closer (boxed in by people, or the path bends away round
+	# desks): stop stepping round people and walk through them - still along
+	# the path and on the floor (straight at the player went through desks)
+	if player_dist < _approach_best - 0.1:
+		_approach_best = player_dist
 		_approach_stuck = 0.0
 	else:
 		_approach_stuck += delta
 	if _approach_stuck > APPROACH_STUCK_TIME:
 		_approach_direct = true
-	# the path ran out short of them: the rest straight
-	if nav_agent.is_navigation_finished():
-		_approach_direct = true
+	# the path ran out short of them: the rest straight (kept on the floor)
+	var path_done: bool = nav_agent.is_navigation_finished()
 
 	# Move toward the calculated position
 	if true:
-		var next_location = nav_agent.get_next_path_position() if not _approach_direct else target_position
-		var direction = (next_location - npc_position)
+		var next_location: Variant = target_position if path_done else nav_agent.get_next_path_position()
+		var direction: Variant = (next_location - npc_position)
 		direction.y = 0.0
 		direction = direction.normalized()
 
 		# Calculate how far we want to move this frame
-		var move_distance = walk_speed * delta
-		var new_position = npc_position + (direction * move_distance)
+		var move_distance := walk_speed * delta
+		var new_position: Variant = npc_position + (direction * move_distance)
 
 		# Check if new position would be too close to player
-		var new_distance_to_player = new_position.distance_to(player_position)
+		var new_distance_to_player: Variant = new_position.distance_to(player_position)
 
 
 		if new_distance_to_player <= stopping_distance * 1.5:  # Allow 50% margin
@@ -305,10 +308,31 @@ func walk_to_player(delta: float) -> void:
 			# Start the multi-dialog with camera rotation
 			start_multi_dialog_with_camera()
 		else:
-			# Move the NPC (round other NPCs and his bucket)
-			if not _approach_direct:
+			# Doorways are one way at a time (NpcAvoid.door_check): someone's
+			# coming through - wait beside it (until he's waited too long)
+			var door := NpcAvoid.door_check(root, npc_position, next_location)
+			if door.wait and not _approach_direct:
+				var to_spot: Vector3 = door.spot - npc_position
+				to_spot.y = 0.0
+				if to_spot.length() > 0.15:
+					direction = to_spot.normalized()
+					root.global_position = NpcAvoid.on_floor(root, NpcAvoid.separate(root, npc_position + direction * minf(move_distance, to_spot.length())))
+					face_direction(direction)
+				return
+			# Move the NPC (round other NPCs and his bucket - not in a doorway,
+			# nor once they've boxed him in)
+			var moved: Vector3 = npc_position + direction * move_distance
+			if not _approach_direct and not door.inside:
 				direction = _avoid_dir(direction)
-			root.global_transform.origin = NpcAvoid.separate(root, npc_position + direction * move_distance)
+				moved = NpcAvoid.separate(root, npc_position + direction * move_distance)
+			moved = NpcAvoid.in_doorway(door.door, moved) if door.inside else NpcAvoid.on_floor(root, moved)
+			root.global_transform.origin = moved
+			# as close as the floor gets him (the player's off it): talk from here
+			if path_done and Vector2(moved.x - npc_position.x, moved.z - npc_position.z).length() < move_distance * 0.2:
+				is_walking_to_player = false
+				rotate_to_player()
+				start_multi_dialog_with_camera()
+				return
 
 			# Make the NPC face the direction it's moving
 			if direction.length() > 0:
@@ -323,8 +347,8 @@ func walk_to_player(delta: float) -> void:
 ## Rotates NPC to face away from player (180 degrees)
 func rotate_to_player() -> void:
 	if PlayerManager.player:
-		var current_transform = root.global_transform
-		var target_transform = current_transform.looking_at(PlayerManager.player.global_position, Vector3.UP)
+		var current_transform := root.global_transform
+		var target_transform: Variant = current_transform.looking_at(PlayerManager.player.global_position, Vector3.UP)
 		target_transform = target_transform.rotated(Vector3.UP, PI)  # Flip 180 degrees
 
 		# Get the target rotation
@@ -345,9 +369,9 @@ func wander(delta: float) -> void:
 		set_new_wander_target()
 	else:
 		# Move toward the target
-		var next_location = nav_agent.get_next_path_position()
-		var current_location = root.global_transform.origin
-		var direction = (next_location - current_location).normalized()
+		var next_location := nav_agent.get_next_path_position()
+		var current_location := root.global_transform.origin
+		var direction := (next_location - current_location).normalized()
 
 		# Move the NPC (round other NPCs and his bucket)
 		direction = _avoid_dir(direction)
@@ -389,9 +413,9 @@ func dance(seconds: float) -> void:
 	Dance.stop(_dance)
 	_dance = {}
 
-## Walking up to the player at the elevator: he gives up on his path after
-## APPROACH_STUCK_TIME seconds without getting closer and walks straight at
-## them; further off than APPROACH_FAR he first turns up APPROACH_APPEAR
+## Walking up to the player at the elevator: after APPROACH_STUCK_TIME
+## seconds without getting closer he stops stepping round people (walks
+## through them along his path, so nobody deadlocks with him); further off than APPROACH_FAR he first turns up APPROACH_APPEAR
 ## away from them somewhere they aren't looking (so it never takes ages).
 const APPROACH_STUCK_TIME := 1.5
 const APPROACH_FAR := 30.0
@@ -401,7 +425,7 @@ var _approach_stuck := 0.0
 var _approach_direct := false
 
 func _come_closer_if_far() -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or root.global_position.distance_to(p.global_position) <= APPROACH_FAR:
 		return
 	var map := root.get_world_3d().navigation_map
@@ -410,7 +434,7 @@ func _come_closer_if_far() -> void:
 	look.y = 0.0
 	look = look.normalized()
 	# behind them first, then to the sides
-	for ang in [PI, PI * 0.75, -PI * 0.75, PI * 0.5, -PI * 0.5]:
+	for ang: Variant in [PI, PI * 0.75, -PI * 0.75, PI * 0.5, -PI * 0.5]:
 		var dir := look.rotated(Vector3.UP, ang)
 		var spot := NavigationServer3D.map_get_closest_point(map, p.global_position + dir * APPROACH_APPEAR)
 		if spot.distance_to(p.global_position) > 4.0 and spot.distance_to(p.global_position) < APPROACH_FAR:
@@ -584,12 +608,12 @@ func _stop_cleaning() -> void:
 func set_new_wander_target() -> void:
 	play_walk(normal_walk_speed_scale)
 	# Generate a random position within wander range
-	var random_offset = Vector3(
+	var random_offset := Vector3(
 		randf_range(-wander_range, wander_range),
 		0,
 		randf_range(-wander_range, wander_range)
 	)
-	var target_position = start_position + random_offset
+	var target_position := start_position + random_offset
 
 	# Set the navigation target
 	nav_agent.target_position = target_position
@@ -622,7 +646,7 @@ func _on_interacted(_body: Variant) -> void:
 
 ## wait_for_dialog_completion
 ## Stops player from wandering while in dialog
-func wait_for_dialog_completion():
+func wait_for_dialog_completion() -> void:
 	# Wait until the multi-dialog is finished
 	while PlayerManager.multiDialog:
 		await get_tree().create_timer(0.1).timeout
@@ -633,7 +657,7 @@ func angle_difference(from: float, to: float) -> float:
 	return wrapf(to - from, -PI, PI)
 
 ## Walks up to the player, turns them to face it and runs its dialog.
-func talkToPlayer():
+func talkToPlayer() -> void:
 	GameLog.event("NPC", "janitor comes to the player (dancing %s, cleaning %s, talking %s, wandering %s)" % [not _dance.is_empty(), _clean_target != null, is_interacting, is_wandering])
 	# Start walking to player
 	set_outline_blocked(true)   # no outline on him during the scene
@@ -672,7 +696,7 @@ func talkToPlayer():
 ## Turns the player's view to keep up with the NPC every frame until
 ## _end_view_tracking() (remembers where they were looking first).
 func _start_view_tracking() -> void:
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	if not is_instance_valid(player):
 		return
 	_saved_yaw = player.get_look_yaw()
@@ -694,7 +718,7 @@ func _view_aim_point() -> Vector3:
 	return root.global_position + Vector3.UP * _aim_height
 
 func _follow_with_view(delta: float) -> void:
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	if not is_instance_valid(player):
 		_tracking_view = false
 		return
@@ -710,14 +734,14 @@ func _follow_with_view(delta: float) -> void:
 ## looking before the scene (e.g. the elevator button).
 func _end_view_tracking() -> void:
 	_tracking_view = false
-	var player = PlayerManager.player
+	var player: Variant = PlayerManager.player
 	if not is_instance_valid(player):
 		return
 	var from_yaw: float = player.get_look_yaw()
 	var to_yaw := HelperManager.find_shortest_y_rotation(from_yaw, _saved_yaw)
 	var cam: Camera3D = player.CAMERA
 	var tw := create_tween().set_parallel(true)
-	tw.tween_method(func(y: float): if is_instance_valid(player): player.set_look_yaw(y), from_yaw, to_yaw, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(y: float) -> void: if is_instance_valid(player): player.set_look_yaw(y), from_yaw, to_yaw, 0.6).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(cam, "rotation:x", _saved_pitch, 0.6).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 

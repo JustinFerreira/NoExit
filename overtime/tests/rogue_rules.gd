@@ -21,8 +21,8 @@ func _check(ok: bool, what: String) -> void:
 		printerr("FAIL: " + what)
 
 func _run() -> void:
-	var rr = root.get_node("RogueRun")
-	var pm = root.get_node("PlayerManager")
+	var rr := root.get_node("RogueRun")
+	var pm := root.get_node("PlayerManager")
 	rr.active = true
 	rr.grabs_this_round = 0
 	rr.still_time = 0.0
@@ -63,7 +63,7 @@ func _run() -> void:
 		var five: Array = rr.roll_problems(5)
 		_check(five.size() == 3, "round 5 should have all three problems")
 		var seen := {}
-		for p in five:
+		for p: Variant in five:
 			seen[p] = true
 		_check(seen.size() == five.size(), "a problem rolled twice")
 

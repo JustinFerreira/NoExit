@@ -59,7 +59,7 @@ func _on_interacted(_body: Variant) -> void:
 ## Closes the doors and starts the ride up (clicking the button, or the ride
 ## cutscene pressing it for the player).
 func start_ride() -> void:
-	var el = $"../.."
+	var el := $"../.."
 	if not el.up:
 		return   # already closing
 	el.inside = true

@@ -90,7 +90,7 @@ static func level_started(ev: Node) -> void:
 	_load()
 	_next_allowed_ms = Time.get_ticks_msec() + int(randf_range(FIRST_DELAY.x, FIRST_DELAY.y) * 1000.0)
 	_last_pos = Vector3.INF
-	tree.process_frame.connect(func(): _arm_world(level), CONNECT_ONE_SHOT)
+	tree.process_frame.connect(func() -> void: _arm_world(level), CONNECT_ONE_SHOT)
 
 ## A new run (rogue mode): rare events can happen again.
 static func new_run() -> void:
@@ -99,7 +99,7 @@ static func new_run() -> void:
 	fired_this_run.clear()
 
 ## May this event go off right now? (Records it if so.)
-static func request(ev) -> bool:
+static func request(ev: Variant) -> bool:
 	_load()
 	var now := Time.get_ticks_msec()
 	var kind: String = ev.get_kind()
@@ -255,7 +255,7 @@ static func _arm_pipes(level: Node, space: PhysicsDirectSpaceState3D) -> void:
 				or String(pipe.get_parent().get_parent().name).begins_with("LightPipes"):
 			continue
 		var at: Vector3 = pipe.global_position
-		if picks.any(func(q): return q.distance_to(at) < PIPE_FALL_SPACING):
+		if picks.any(func(q: Variant) -> bool: return q.distance_to(at) < PIPE_FALL_SPACING):
 			continue
 		var floor_y := _floor_under(space, at + Vector3.DOWN * 0.4, at.y - 4.0)
 		if at.y - floor_y < 2.0:
@@ -313,7 +313,7 @@ static func _load() -> void:
 	_loaded = true
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
-		for k in cfg.get_value("seen", "legendary", []):
+		for k: Variant in cfg.get_value("seen", "legendary", []):
 			_seen_ever[k] = true
 
 static func _save() -> void:
@@ -329,7 +329,7 @@ static func _count(kind: String) -> void:
 
 ## Dev menu: sets an event off now, skipping every rule (and not counting a
 ## legendary as seen, so it can still happen for real).
-static func debug_fire(ev) -> void:
+static func debug_fire(ev: Variant) -> void:
 	if not is_instance_valid(ev):
 		return
 	ev.fired = true

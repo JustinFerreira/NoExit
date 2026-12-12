@@ -22,7 +22,7 @@ func _ready() -> void:
 
 
 ## Schedules the next drip at a random moment (min_interval..max_interval s).
-func start_random_playback():
+func start_random_playback() -> void:
 	# If there's already a timer running, stop it
 	if random_timer and is_instance_valid(random_timer):
 		random_timer.stop()
@@ -41,7 +41,7 @@ func start_random_playback():
 	random_timer.start()
 
 ## Plays one drip at a random pitch, then schedules the next.
-func play_sound():
+func play_sound() -> void:
 	if not is_inside_tree():
 		return
 	self.pitch_scale = randf_range(min_pitch, max_pitch)

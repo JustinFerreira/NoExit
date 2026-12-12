@@ -33,11 +33,11 @@ func _ready() -> void:
 	# Loop the typing animation (it used to be restarted every frame).
 	var anim: AnimationPlayer = get_node_or_null("../AnimationPlayer")
 	if anim:
-		anim.animation_finished.connect(func(_n): anim.play("mixamo_com"))
+		anim.animation_finished.connect(func(_n: Variant) -> void: anim.play("mixamo_com"))
 		anim.play("mixamo_com")
 
 ## Schedules the next random sound (min_interval..max_interval s).
-func start_random_playback():
+func start_random_playback() -> void:
 	# If there's already a timer running, stop it
 	if random_timer and is_instance_valid(random_timer):
 		random_timer.stop()
@@ -54,12 +54,12 @@ func start_random_playback():
 	add_child(random_timer)
 	random_timer.start()
 
-func _play_random_sound():
+func _play_random_sound() -> void:
 	if not is_inside_tree():
 		return
 	# Select a random sound from the array
 	if sounds.size() > 0:
-		var random_index = randi() % sounds.size()
+		var random_index := randi() % sounds.size()
 		self.stream = sounds[random_index]
 		self.play()
 	# Schedule the next random playback

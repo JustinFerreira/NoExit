@@ -26,7 +26,7 @@ func _exit_tree() -> void:
 		current = null
 
 func _physics_process(_delta: float) -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or not p.is_inside_tree():
 		return
 	var at: Vector3 = p.global_position

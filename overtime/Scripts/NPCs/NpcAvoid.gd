@@ -63,7 +63,7 @@ static func door_check(me: Node3D, pos: Vector3, goal: Vector3) -> Dictionary:
 		if not is_instance_valid(d) or not d.is_inside_tree():
 			continue
 		var users: Dictionary = _door_users.get(d, {})
-		for n in users.keys():
+		for n: Variant in users.keys():
 			if not is_instance_valid(n) or now - int(users[n][1]) > 500:
 				users.erase(n)
 		_door_users[d] = users
@@ -87,7 +87,7 @@ static func door_check(me: Node3D, pos: Vector3, goal: Vector3) -> Dictionary:
 		if dist > 1.0 and _segment_dist(c, pos, goal) > DOOR_LINE:
 			continue
 		var against := false
-		for n in users:
+		for n: Variant in users:
 			if int(users[n][0]) != side:
 				against = true
 		if against:
@@ -99,7 +99,7 @@ static func door_check(me: Node3D, pos: Vector3, goal: Vector3) -> Dictionary:
 				# come: right of the doorway, then left, then a step further
 				# back each), so nobody waits in the way of those coming out
 				var turn := 0
-				for n in _door_waits.keys():
+				for n: Variant in _door_waits.keys():
 					var o: Array = _door_waits[n]
 					if not is_instance_valid(n) or now - int(o[3]) > 500:
 						_door_waits.erase(n)
@@ -212,7 +212,7 @@ static func steer(me: Node3D, pos: Vector3, dir: Vector3) -> Vector3:
 		return dir
 	dir = dir.normalized()
 	var push := Vector3.ZERO
-	for o in _around(me, pos, (RADIUS + 1.0) * LOOK + 1.0):
+	for o: Variant in _around(me, pos, (RADIUS + 1.0) * LOOK + 1.0):
 		var away := _flat(pos - o[0])
 		var d := away.length()
 		var reach: float = (RADIUS + o[1]) * LOOK
@@ -235,7 +235,7 @@ static func steer(me: Node3D, pos: Vector3, dir: Vector3) -> Vector3:
 ## `pos` pushed back out of anyone it overlaps (standing_only: not out of
 ## people sitting down - walking onto a seat between two of them).
 static func separate(me: Node3D, pos: Vector3, standing_only := false) -> Vector3:
-	for o in _around(me, pos, RADIUS * 2.0 + 2.0, standing_only):
+	for o: Variant in _around(me, pos, RADIUS * 2.0 + 2.0, standing_only):
 		var away := _flat(pos - o[0])
 		var d := away.length()
 		var need: float = RADIUS + o[1]

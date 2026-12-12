@@ -53,7 +53,7 @@ func setup(owner_menu: Control) -> void:
 	menu = owner_menu
 	_font = menu.get_node("PanelContainer/VBoxContainer/ResumeBtn").get_theme_font("font")
 	# the old page buttons go - arrows do it now
-	for path in ["PanelContainer/VBoxContainer/DevToolsBtn", "PanelContainer/VBoxContainer/MarginContainer6",
+	for path: String in ["PanelContainer/VBoxContainer/DevToolsBtn", "PanelContainer/VBoxContainer/MarginContainer6",
 			"PanelContainer2/VBoxContainer/BacktoScreen", "PanelContainer2/VBoxContainer/MarginContainer2"]:
 		var n := menu.get_node_or_null(path)
 		if n:
@@ -66,8 +66,8 @@ func setup(owner_menu: Control) -> void:
 	_add_page(_make_map_page(), "Event Map", false)
 	# Dev Tools: which hand the battery minigame shows
 	var tools: VBoxContainer = menu.get_node("PanelContainer2/VBoxContainer")
-	var hand_btn := _button("", func(): pass, 22)
-	hand_btn.pressed.connect(func():
+	var hand_btn := _button("", func() -> void: pass, 22)
+	hand_btn.pressed.connect(func() -> void:
 		WireHand.use_model = not WireHand.use_model
 		_hand_label(hand_btn))
 	_hand_label(hand_btn)
@@ -78,14 +78,14 @@ func setup(owner_menu: Control) -> void:
 	round_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	round_row.add_theme_constant_override("separation", 10)
 	round_row.add_child(_label("Rogue round:", 18))
-	round_row.add_child(_button("-", func(): _set_jump_round(_jump_round - 1), 22))
+	round_row.add_child(_button("-", func() -> void: _set_jump_round(_jump_round - 1), 22))
 	_jump_label = _label("", 20, Color(1.0, 0.85, 0.3))
 	_jump_label.custom_minimum_size = Vector2(36, 0)
 	_jump_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	round_row.add_child(_jump_label)
-	round_row.add_child(_button("+", func(): _set_jump_round(_jump_round + 1), 22))
-	round_row.add_child(_button("Start (office)", func(): _jump(false), 16))
-	round_row.add_child(_button("Start (garage)", func(): _jump(true), 16))
+	round_row.add_child(_button("+", func() -> void: _set_jump_round(_jump_round + 1), 22))
+	round_row.add_child(_button("Start (office)", func() -> void: _jump(false), 16))
+	round_row.add_child(_button("Start (garage)", func() -> void: _jump(true), 16))
 	tools.add_child(round_row)
 	tools.move_child(round_row, 5)
 	_set_jump_round(RogueRun.round_number + 1 if RogueRun.active else 1)
@@ -94,20 +94,20 @@ func setup(owner_menu: Control) -> void:
 	fob_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	fob_row.add_theme_constant_override("separation", 8)
 	fob_row.add_child(_label("Fob range:", 16))
-	fob_row.add_child(_button("-", func(): _fob_tune(-10.0, 0.0), 20))
+	fob_row.add_child(_button("-", func() -> void: _fob_tune(-10.0, 0.0), 20))
 	_fob_range_label = _label("", 16, Color(1.0, 0.85, 0.3))
 	fob_row.add_child(_fob_range_label)
-	fob_row.add_child(_button("+", func(): _fob_tune(10.0, 0.0), 20))
+	fob_row.add_child(_button("+", func() -> void: _fob_tune(10.0, 0.0), 20))
 	fob_row.add_child(_label("falloff:", 16))
-	fob_row.add_child(_button("-", func(): _fob_tune(0.0, -1.0), 20))
+	fob_row.add_child(_button("-", func() -> void: _fob_tune(0.0, -1.0), 20))
 	_fob_falloff_label = _label("", 16, Color(1.0, 0.85, 0.3))
 	fob_row.add_child(_fob_falloff_label)
-	fob_row.add_child(_button("+", func(): _fob_tune(0.0, 1.0), 20))
-	fob_row.add_child(_button("Test fob", func(): _fob_test(), 16))
+	fob_row.add_child(_button("+", func() -> void: _fob_tune(0.0, 1.0), 20))
+	fob_row.add_child(_button("Test fob", func() -> void: _fob_test(), 16))
 	tools.add_child(fob_row)
 	tools.move_child(fob_row, 6)
 	_fob_tune(0.0, 0.0)
-	UiManager.screen_opened.connect(func(id): if id == "pause": show_page(0))
+	UiManager.screen_opened.connect(func(id: Variant) -> void: if id == "pause": show_page(0))
 	show_page(0)
 
 ## A page: its arrow row goes at the top (under the PAUSED title on the
@@ -120,12 +120,12 @@ func _add_page(page: Control, title: String, scene_page: bool) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 30)
-	row.add_child(_button("<", func(): show_page(idx - 1)))
+	row.add_child(_button("<", func() -> void: show_page(idx - 1)))
 	var name_label := _label(title, 30, UiManager.TITLE_COLOR)
 	name_label.custom_minimum_size = Vector2(200, 0)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(name_label)
-	row.add_child(_button(">", func(): show_page(idx + 1)))
+	row.add_child(_button(">", func() -> void: show_page(idx + 1)))
 	box.add_child(row)
 	box.move_child(row, 3 if scene_page else 0)
 	if not scene_page:
@@ -226,7 +226,7 @@ func _button(text: String, on_press: Callable, size: int = 30) -> Button:
 	b.add_theme_font_size_override("font_size", size)
 	b.add_theme_color_override("font_hover_color", UiManager.BUTTON_HOVER)
 	b.add_theme_color_override("font_pressed_color", UiManager.TITLE_COLOR)
-	b.pressed.connect(func():
+	b.pressed.connect(func() -> void:
 		AudioManager.play_sound(AudioManager.GetKeyPress())
 		on_press.call())
 	return b
@@ -242,15 +242,15 @@ func _make_events_page() -> Control:
 	box.add_child(_ev_status)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 16)
-	buttons.add_child(_button("Next event ready now", func(): EventDirector.ready_now(), 13))
-	buttons.add_child(_button("Forget legendaries seen", func(): EventDirector.reset_seen(), 13))
+	buttons.add_child(_button("Next event ready now", func() -> void: EventDirector.ready_now(), 13))
+	buttons.add_child(_button("Forget legendaries seen", func() -> void: EventDirector.reset_seen(), 13))
 	box.add_child(buttons)
 	var alarms := HBoxContainer.new()
 	alarms.add_theme_constant_override("separation", 10)
 	alarms.add_child(_label("Car alarm here, level:", 12))
-	for lv in [1, 2, 3, 4]:
+	for lv: Variant in [1, 2, 3, 4]:
 		var level: int = lv
-		alarms.add_child(_button(str(level), func(): _alarm_nearest(level), 13))
+		alarms.add_child(_button(str(level), func() -> void: _alarm_nearest(level), 13))
 	box.add_child(alarms)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -267,7 +267,7 @@ func _update_events() -> void:
 	var status := "Next event allowed in %.0f s" % t if t > 0.0 else "An event can happen now (quiet for %.0f s)" % -t
 	if EventDirector.last_kind != "":
 		status += "\nLast: %s, %.0f s ago" % [EventDirector.last_kind, (Time.get_ticks_msec() - EventDirector.last_ms) / 1000.0]
-	var k_node = PlayerManager.Enemy
+	var k_node: Variant = PlayerManager.Enemy
 	if not PlayerManager.no_enemy and is_instance_valid(k_node) and k_node.is_inside_tree() and is_instance_valid(PlayerManager.player):
 		status += "\nKiller is %.0f m away" % k_node.global_position.distance_to(PlayerManager.player.global_position)
 	else:
@@ -275,18 +275,18 @@ func _update_events() -> void:
 	_ev_status.text = status
 	for c in _ev_table.get_children():
 		c.queue_free()
-	for h in ["Event", "Tier", "Placed", "Run/total", "Seen", "Killer away"]:
+	for h: Variant in ["Event", "Tier", "Placed", "Run/total", "Seen", "Killer away"]:
 		_ev_table.add_child(_label(h, 12, UiManager.ACCENT_TEXT))
 	var kinds := {}
-	for ev in _all_events():
+	for ev: Variant in _all_events():
 		var k: String = ev.get_kind()
 		if not kinds.has(k):
 			kinds[k] = {"tier": ev.tier, "n": 0, "far": ev.min_killer_distance}
 		kinds[k].n += 1
 	var seen := EventDirector.seen_legendaries()
 	var names := kinds.keys()
-	names.sort_custom(func(a, b): return kinds[a].tier > kinds[b].tier or (kinds[a].tier == kinds[b].tier and a < b))
-	for k in names:
+	names.sort_custom(func(a: Variant, b: Variant) -> bool: return kinds[a].tier > kinds[b].tier or (kinds[a].tier == kinds[b].tier and a < b))
+	for k: Variant in names:
 		var tier: int = kinds[k].tier
 		_ev_table.add_child(_label(k, 12, TIER_COLORS[tier]))
 		_ev_table.add_child(_label(TIER_NAMES[tier], 12, TIER_COLORS[tier]))
@@ -323,13 +323,13 @@ func _make_flags_page() -> Control:
 	_flag_filter.custom_minimum_size = Vector2(200, 0)
 	_flag_filter.add_theme_font_size_override("font_size", 12)
 	_flag_filter.add_theme_font_override("font", _font)
-	_flag_filter.text_changed.connect(func(_t): _refresh = 0.0)
+	_flag_filter.text_changed.connect(func(_t: Variant) -> void: _refresh = 0.0)
 	top.add_child(_flag_filter)
 	_flag_only_on = CheckBox.new()
 	_flag_only_on.text = "only show ON"
 	_flag_only_on.add_theme_font_override("font", _font)
 	_flag_only_on.add_theme_font_size_override("font_size", 12)
-	_flag_only_on.toggled.connect(func(_b): _refresh = 0.0)
+	_flag_only_on.toggled.connect(func(_b: Variant) -> void: _refresh = 0.0)
 	top.add_child(_flag_only_on)
 	top.add_child(_label("(click one to flip it)", 11, Color(0.6, 0.6, 0.6)))
 	box.add_child(top)
@@ -346,7 +346,7 @@ func _make_flags_page() -> Control:
 ## Every bool on the managers and the player: [owner name, object, property].
 func _flags() -> Array:
 	var out := []
-	for owner_name in FLAG_OWNERS:
+	for owner_name: Variant in FLAG_OWNERS:
 		var obj := get_node_or_null("/root/" + owner_name)
 		if obj:
 			_bools_of(obj, owner_name, out)
@@ -362,7 +362,7 @@ func _bools_of(obj: Object, owner_name: String, out: Array) -> void:
 func _update_flags() -> void:
 	var want := _flag_filter.text.strip_edges().to_lower()
 	var seen := {}
-	for f in _flags():
+	for f: Variant in _flags():
 		var key: String = f[0] + "." + f[2]
 		var value: bool = f[1].get(f[2])
 		var show := (want == "" or key.to_lower().contains(want)) and (value or not _flag_only_on.button_pressed)
@@ -376,13 +376,13 @@ func _update_flags() -> void:
 			cb.add_theme_font_size_override("font_size", 11)
 			var obj: Object = f[1]
 			var prop: String = f[2]
-			cb.toggled.connect(func(on: bool): if is_instance_valid(obj): obj.set(prop, on))
+			cb.toggled.connect(func(on: bool) -> void: if is_instance_valid(obj): obj.set(prop, on))
 			_flag_grid.add_child(cb)
 			_flag_boxes[key] = cb
 		cb.set_pressed_no_signal(value)
 		cb.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3) if value else Color(0.55, 0.55, 0.55))
 		cb.visible = show
-	for key in _flag_boxes.keys():
+	for key: Variant in _flag_boxes.keys():
 		if not seen.has(key):
 			_flag_boxes[key].queue_free()
 			_flag_boxes.erase(key)
@@ -402,12 +402,12 @@ func _make_map_page() -> Control:
 	var car_row := HBoxContainer.new()
 	car_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	car_row.add_theme_constant_override("separation", 12)
-	car_row.add_child(_button("Go to my car", func(): _car_action("go"), 13))
+	car_row.add_child(_button("Go to my car", func() -> void: _car_action("go"), 13))
 	car_row.add_child(_label("Play here:", 12, Color(0.7, 0.7, 0.7)))
-	for game in ["Battery", "Gas", "Tire", "Hot-wire"]:
+	for game: Variant in ["Battery", "Gas", "Tire", "Hot-wire"]:
 		var g: String = game
-		car_row.add_child(_button(g, func(): _car_action(g), 13))
-	_live_btn = _button("", func(): _set_live(not _live), 13)
+		car_row.add_child(_button(g, func() -> void: _car_action(g), 13))
+	_live_btn = _button("", func() -> void: _set_live(not _live), 13)
 	car_row.add_child(_live_btn)
 	box.add_child(car_row)
 	_enemy_line = _label("", 11, Color(1.0, 0.45, 0.35))
@@ -456,7 +456,7 @@ func _collect_map() -> void:
 	_deck_bounds.clear()
 	var space: PhysicsDirectSpaceState3D = scene.get_viewport().get_world_3d().direct_space_state
 	var pts: Array[Vector2] = []
-	for ev in _all_events():
+	for ev: Variant in _all_events():
 		var at: Vector3 = ev.global_position
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 6.0))
 		var floor_y: float = hit.position.y if hit else at.y
@@ -489,13 +489,13 @@ func _collect_map() -> void:
 	for c in _deck_buttons.get_children():
 		c.queue_free()
 	var decks := {}
-	for e in _map_events:
+	for e: Variant in _map_events:
 		decks[e.deck] = true
 	var list := decks.keys()
 	list.sort()
-	for d in list:
+	for d: Variant in list:
 		var deck: int = d
-		_deck_buttons.add_child(_button("Deck %d" % (deck + 1), func(): _map_deck = deck; _map.queue_redraw(), 14))
+		_deck_buttons.add_child(_button("Deck %d" % (deck + 1), func() -> void: _map_deck = deck; _map.queue_redraw(), 14))
 	if is_instance_valid(PlayerManager.player):
 		_map_deck = _deck_of(PlayerManager.player.global_position.y)
 
@@ -508,21 +508,21 @@ func _to_map(p: Vector2) -> Vector2:
 func _draw_map() -> void:
 	_collect_map()
 	_map.draw_rect(Rect2(Vector2.ZERO, _map.size), Color(0, 0, 0, 0.5))
-	for np in _nav_polys:
+	for np: Variant in _nav_polys:
 		if np[1] == _map_deck:
 			var poly := PackedVector2Array()
-			for v in np[0]:
+			for v: Variant in np[0]:
 				poly.append(_to_map(v))
 			if poly.size() >= 3:
 				_map.draw_colored_polygon(poly, Color(0.25, 0.25, 0.28, 0.9))
 		elif absi(np[1] - _map_deck) == 1:
 			var poly2 := PackedVector2Array()
-			for v in np[0]:
+			for v: Variant in np[0]:
 				poly2.append(_to_map(v))
 			if poly2.size() >= 3:
 				_map.draw_colored_polygon(poly2, Color(0.14, 0.14, 0.16, 0.6))
-	var hover = _event_at(_map.get_local_mouse_position())
-	for e in _map_events:
+	var hover: Variant = _event_at(_map.get_local_mouse_position())
+	for e: Variant in _map_events:
 		if e.deck != _map_deck or not is_instance_valid(e.ev):
 			continue
 		var at := _to_map(Vector2(e.pos.x, e.pos.z))
@@ -533,8 +533,8 @@ func _draw_map() -> void:
 	# the enemies, live, pointing the way they face
 	_draw_enemies()
 	# items to pick up (the parts and anything else lying about)
-	var hover_item = _item_at(_map.get_local_mouse_position())
-	for it in _map_items():
+	var hover_item: Variant = _item_at(_map.get_local_mouse_position())
+	for it: Variant in _map_items():
 		if _deck_of(it.floor) != _map_deck:
 			continue
 		var ip := _to_map(Vector2(it.pos.x, it.pos.z))
@@ -564,14 +564,14 @@ func _draw_map() -> void:
 		_map.draw_colored_polygon(PackedVector2Array([c + fwd * 10.0, c - fwd * 6.0 + side * 7.0, c - fwd * 6.0 - side * 7.0]), Color(0.3, 1.0, 0.4, 1.0 if here else 0.35))
 	_map.draw_string(_font, Vector2(10, 22), "Deck %d" % (_map_deck + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiManager.ACCENT_TEXT)
 	if hover:
-		var ev = hover.ev
+		var ev: Variant = hover.ev
 		var txt := "%s (%s)%s" % [ev.get_kind(), TIER_NAMES[ev.tier], "  - already went off" if ev.fired and not ev.repeatable else ""]
 		_map.draw_string(_font, _map.get_local_mouse_position() + Vector2(12, -10), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 
-func _event_at(m: Vector2):
-	var best = null
+func _event_at(m: Vector2) -> Variant:
+	var best: Variant = null
 	var best_d := 10.0
-	for e in _map_events:
+	for e: Variant in _map_events:
 		if e.deck != _map_deck or not is_instance_valid(e.ev):
 			continue
 		var d := _to_map(Vector2(e.pos.x, e.pos.z)).distance_to(m)
@@ -585,14 +585,14 @@ func _on_map_input(event: InputEvent) -> void:
 		_map.queue_redraw()
 	elif event is InputEventMouseButton and event.pressed:
 		# items first: left-click goes to it, right-click takes it
-		var it = _item_at(event.position)
+		var it: Variant = _item_at(event.position)
 		if it:
 			if event.button_index == MOUSE_BUTTON_LEFT:
 				_go_to_item(it)
 			else:
 				_take_item(it)
 			return
-		var e = _event_at(event.position)
+		var e: Variant = _event_at(event.position)
 		if e == null:
 			return
 		_go_to(e, event.button_index == MOUSE_BUTTON_LEFT)
@@ -600,10 +600,10 @@ func _on_map_input(event: InputEvent) -> void:
 ## Teleports the player next to an event (on its floor) and, optionally, sets
 ## it off a moment after the menu closes.
 func _go_to(e: Dictionary, fire: bool) -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
-	var ev = e.ev
+	var ev: Variant = e.ev
 	var target: Vector3 = Vector3(e.pos.x, e.floor, e.pos.z)
 	# stand a couple of metres off it, on its floor, somewhere the body fits
 	p.global_position = _safe_stand(target + Vector3(2.0, 0, 2.0), e.floor)
@@ -614,7 +614,7 @@ func _go_to(e: Dictionary, fire: bool) -> void:
 		p.CAMERA.rotation.x = 0.0
 	menu.resume()
 	if fire:
-		get_tree().create_timer(0.6, true).timeout.connect(func(): EventDirector.debug_fire(ev))
+		get_tree().create_timer(0.6, true).timeout.connect(func() -> void: EventDirector.debug_fire(ev))
 
 func _grow_deck(deck: int, p: Vector2) -> void:
 	_deck_bounds[deck] = _deck_bounds[deck].expand(p) if _deck_bounds.has(deck) else Rect2(p, Vector2.ZERO)
@@ -622,11 +622,11 @@ func _grow_deck(deck: int, p: Vector2) -> void:
 ## Dev: the alarm car nearest the player goes off at `level` (skipping the
 ## director), the menu closes so it can be heard.
 func _alarm_nearest(level: int) -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
-	var best = null
-	for ev in _all_events():
+	var best: Variant = null
+	for ev: Variant in _all_events():
 		if ev.has_method("fire_level") and (best == null or ev.global_position.distance_to(p.global_position) < best.global_position.distance_to(p.global_position)):
 			best = ev
 	if best == null:
@@ -649,7 +649,7 @@ func _player_car() -> Node3D:
 ## (the target's own floor, never the deck above or below), somewhere their
 ## body fits - looking at `look`.
 func _teleport(near: Vector3, look: Vector3, floor_y: float = NAN) -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
 	if is_nan(floor_y):
@@ -750,14 +750,14 @@ func _hand_label(b: Button) -> void:
 ## mesh floats above it, and it can be on another deck near a ramp or a
 ## barrier, which used to drop / teleport them when a minigame let go.
 func _safe_stand(near: Vector3, floor_y: float) -> Vector3:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
 	var ex: Array[RID] = [p.get_rid()]
 	var body := PhysicsShapeQueryParameters3D.new()
 	body.shape = p.COLLISIONSHAPE3D.shape
 	body.exclude = ex
 	body.collide_with_areas = false
-	for r in [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0]:
+	for r: Variant in [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0]:
 		var steps: int = 1 if r == 0.0 else 12
 		for k in steps:
 			var at: Vector3 = near + Vector3(r, 0, 0).rotated(Vector3.UP, TAU * k / steps)
@@ -782,7 +782,7 @@ var _items_ms := -100000
 func _map_items() -> Array:
 	# (searching the whole level is slow - it's kept for a second)
 	if Time.get_ticks_msec() - _items_ms < 1000:
-		return _items_cache.filter(func(it): return is_instance_valid(it.node) and it.node.is_visible_in_tree())
+		return _items_cache.filter(func(it: Variant) -> bool: return is_instance_valid(it.node) and it.node.is_visible_in_tree())
 	_items_ms = Time.get_ticks_msec()
 	var out := []
 	_items_cache = out
@@ -801,10 +801,10 @@ func _map_items() -> Array:
 		out.append({"node": n, "name": nm, "pos": at, "floor": hit.position.y if hit else at.y})
 	return out
 
-func _item_at(m: Vector2):
-	var best = null
+func _item_at(m: Vector2) -> Variant:
+	var best: Variant = null
 	var best_d := 9.0
-	for it in _map_items():
+	for it: Variant in _map_items():
 		if _deck_of(it.floor) != _map_deck:
 			continue
 		var d := _to_map(Vector2(it.pos.x, it.pos.z)).distance_to(m)
@@ -872,11 +872,12 @@ func _jump(to_garage: bool) -> void:
 ## ---------------------------------------------------------------------
 ## Enemies page: build a rogue line-up by hand - each enemy's type (stalker,
 ## hunter, angel, staring angel) and speed, how many, illusions - and restart
-## the round's garage with it (RogueRun.dev_plan). "Every round" keeps it for
+## the round's garage with it (RogueRun.dev_plan). Blackout (random / on /
+## off) and Flashlight (unlocked or not, saved) are set here too. "Every round" keeps it for
 ## the rounds after too; "Back to random" goes back to the rolled line-ups.
 ## ---------------------------------------------------------------------
-const ENEMY_KINDS := ["stalker", "hunter", "angel", "starer"]
-const ENEMY_KIND_NAMES := {"stalker": "Stalker", "hunter": "Hunter", "angel": "Angel", "starer": "Staring angel"}
+const ENEMY_KINDS := ["stalker", "hunter", "angel", "starer", "shade", "breaker", "thief"]
+const ENEMY_KIND_NAMES := {"stalker": "Stalker", "hunter": "Hunter", "angel": "Angel", "starer": "Staring angel", "shade": "Shade", "breaker": "Breaker", "thief": "Thief"}
 const MAX_ENEMIES := 6
 
 var _lineup: Array = []          # [{kind, speed}] - kind "starer" = a staring angel
@@ -884,6 +885,8 @@ var _lineup_rows: VBoxContainer
 var _lineup_status: Label
 var _illusions_btn: Button
 var _every_btn: Button
+var _blackout_btn: Button
+var _flashlight_btn: Button
 var _lineup_illusions := false
 
 func _make_enemies_page() -> Control:
@@ -896,16 +899,24 @@ func _make_enemies_page() -> Control:
 	box.add_child(_lineup_rows)
 	var opts := HBoxContainer.new()
 	opts.add_theme_constant_override("separation", 16)
-	opts.add_child(_button("+ Add enemy", func(): _lineup_add(), 14))
-	_illusions_btn = _button("", func(): _lineup_illusions = not _lineup_illusions; _lineup_refresh(), 14)
+	opts.add_child(_button("+ Add enemy", func() -> void: _lineup_add(), 14))
+	_illusions_btn = _button("", func() -> void: _lineup_illusions = not _lineup_illusions; _lineup_refresh(), 14)
 	opts.add_child(_illusions_btn)
-	_every_btn = _button("", func(): RogueRun.dev_plan_every_round = not RogueRun.dev_plan_every_round; _lineup_refresh(), 14)
+	_every_btn = _button("", func() -> void: RogueRun.dev_plan_every_round = not RogueRun.dev_plan_every_round; _lineup_refresh(), 14)
 	opts.add_child(_every_btn)
 	box.add_child(opts)
+	# blackout rounds and the flashlight unlock (RogueRun / GarageBlackout.gd)
+	var dark := HBoxContainer.new()
+	dark.add_theme_constant_override("separation", 16)
+	_blackout_btn = _button("", func() -> void: _cycle_blackout(), 14)
+	dark.add_child(_blackout_btn)
+	_flashlight_btn = _button("", func() -> void: _toggle_flashlight(), 14)
+	dark.add_child(_flashlight_btn)
+	box.add_child(dark)
 	var go := HBoxContainer.new()
 	go.add_theme_constant_override("separation", 16)
-	go.add_child(_button("Apply: restart this round's garage", func(): _lineup_apply(), 14))
-	go.add_child(_button("Back to random", func(): _lineup_clear(), 14))
+	go.add_child(_button("Apply: restart this round's garage", func() -> void: _lineup_apply(), 14))
+	go.add_child(_button("Back to random", func() -> void: _lineup_clear(), 14))
 	box.add_child(go)
 	_lineup_from_round()
 	return p
@@ -915,7 +926,7 @@ func _make_enemies_page() -> Control:
 func _lineup_from_round() -> void:
 	var src: Array = RogueRun.dev_plan if not RogueRun.dev_plan.is_empty() else RogueRun.enemy_plan
 	_lineup.clear()
-	for e in src:
+	for e: Variant in src:
 		var kind: String = "starer" if e.get("starer", false) else str(e.kind)
 		_lineup.append({"kind": kind, "speed": float(e.get("speed", 1.0))})
 	if _lineup.is_empty():
@@ -934,25 +945,27 @@ func _lineup_refresh() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		row.add_child(_label("%d." % (i + 1), 14))
-		var kind_btn := _button(ENEMY_KIND_NAMES[e.kind], func(): _lineup_cycle(idx), 14)
+		var kind_btn := _button(ENEMY_KIND_NAMES[e.kind], func() -> void: _lineup_cycle(idx), 14)
 		kind_btn.custom_minimum_size = Vector2(150, 0)
 		row.add_child(kind_btn)
 		row.add_child(_label("speed", 12, Color(0.7, 0.7, 0.7)))
-		row.add_child(_button("-", func(): _lineup_speed(idx, -0.1), 16))
+		row.add_child(_button("-", func() -> void: _lineup_speed(idx, -0.1), 16))
 		row.add_child(_label("%.1fx" % e.speed, 14, Color(1.0, 0.85, 0.3)))
-		row.add_child(_button("+", func(): _lineup_speed(idx, 0.1), 16))
+		row.add_child(_button("+", func() -> void: _lineup_speed(idx, 0.1), 16))
 		if _lineup.size() > 1:
-			row.add_child(_button("remove", func(): _lineup.remove_at(idx); _lineup_refresh(), 12))
+			row.add_child(_button("remove", func() -> void: _lineup.remove_at(idx); _lineup_refresh(), 12))
 		_lineup_rows.add_child(row)
 	_illusions_btn.text = "Illusions: %s" % ("on" if _lineup_illusions else "off")
 	_every_btn.text = "Every round: %s" % ("on" if RogueRun.dev_plan_every_round else "just the next")
+	_blackout_btn.text = "Blackout: %s" % ("random" if RogueRun.dev_blackout == null else ("on" if RogueRun.dev_blackout else "off"))
+	_flashlight_btn.text = "Flashlight: %s" % ("unlocked" if RogueRun.has_flashlight else "locked")
 	_update_enemies_status()
 
 func _update_enemies_status() -> void:
 	if _lineup_status == null:
 		return
 	var now := []
-	for e in RogueRun.enemy_plan:
+	for e: Variant in RogueRun.enemy_plan:
 		now.append("%s %.1fx" % [ENEMY_KIND_NAMES["starer" if e.get("starer", false) else str(e.kind)], float(e.get("speed", 1.0))])
 	var s := "Round %d enemies now: %s%s" % [RogueRun.round_number, ", ".join(now) if not now.is_empty() else "-", " + illusions" if RogueRun.illusions else ""]
 	if not RogueRun.active:
@@ -960,6 +973,17 @@ func _update_enemies_status() -> void:
 	elif not RogueRun.dev_plan.is_empty():
 		s += "\nYour line-up is set for %s." % ("every round" if RogueRun.dev_plan_every_round else "the next round start")
 	_lineup_status.text = s
+
+## Blackout at the next round start: random -> on -> off.
+func _cycle_blackout() -> void:
+	RogueRun.dev_blackout = true if RogueRun.dev_blackout == null else (false if RogueRun.dev_blackout else null)
+	_lineup_refresh()
+
+## Unlocks / locks the flashlight (saved, as if round 5 was won).
+func _toggle_flashlight() -> void:
+	RogueRun.has_flashlight = not RogueRun.has_flashlight
+	RogueRun._save_profile()
+	_lineup_refresh()
 
 func _lineup_cycle(i: int) -> void:
 	var k := ENEMY_KINDS.find(_lineup[i].kind)
@@ -978,7 +1002,7 @@ func _lineup_add() -> void:
 ## The line-up as RogueRun wants it: [{kind, speed, starer}].
 func _lineup_plan() -> Array:
 	var out := []
-	for e in _lineup:
+	for e: Variant in _lineup:
 		var starer: bool = e.kind == "starer"
 		out.append({"kind": "angel" if starer else e.kind, "speed": e.speed, "starer": starer})
 	return out
@@ -1053,7 +1077,7 @@ func _enemy_info(e: Node) -> Array:
 	return ["other", ENEMY_COLORS.other, ""]
 
 func _draw_enemies() -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var mouse := _map.get_local_mouse_position()
 	var hover_text := ""
 	for e in get_tree().get_nodes_in_group("enemy"):

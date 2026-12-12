@@ -59,7 +59,7 @@ func _ready() -> void:
 	root = npc_root if npc_root else _find_root()
 	_setup_npc_outline()
 	super._ready()
-	for p in [idle_animation_player, walk_animation_player]:
+	for p: Variant in [idle_animation_player, walk_animation_player]:
 		if p and not p.animation_finished.is_connected(_on_npc_animation_finished):
 			p.animation_finished.connect(_on_npc_animation_finished)
 	if idle_on_ready:
@@ -87,7 +87,7 @@ func _setup_npc_outline() -> void:
 		return
 	has_outline = true
 	mesh = meshes[0]
-	for m in meshes.slice(1):
+	for m: Variant in meshes.slice(1):
 		if not mesh_list.has(m):
 			mesh_list.append(m)
 	# the click body may hang off a hidden helper mesh - keep that "visible"

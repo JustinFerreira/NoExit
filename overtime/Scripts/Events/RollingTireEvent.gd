@@ -45,7 +45,7 @@ func can_fire() -> bool:
 ## Parked cars (the level's "Cars" groups) within CAR_RANGE of the player.
 func _parked_cars() -> Array:
 	var out := []
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var level := get_tree().current_scene
 	if not is_instance_valid(p) or level == null:
 		return out
@@ -61,7 +61,7 @@ func _parked_cars() -> Array:
 ## A run from beside one car to beside another: {from, to} ({} = none).
 func _find_run() -> Dictionary:
 	var cars := _parked_cars()
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var cam := VanishWhenUnseen.view_camera(get_tree())
 	if cam == null or cars.size() < 2:
 		return {}
@@ -69,8 +69,8 @@ func _find_run() -> Dictionary:
 	var ex: Array[RID] = [p.get_rid()]
 	var tries := 0
 	cars.shuffle()
-	for a in cars:
-		for b in cars:
+	for a: Variant in cars:
+		for b: Variant in cars:
 			if a == b:
 				continue
 			tries += 1

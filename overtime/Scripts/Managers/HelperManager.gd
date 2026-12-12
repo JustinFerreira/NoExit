@@ -13,20 +13,20 @@ const ELEVATOR_LAYER: int = 3
 const ELEVATOR_BIT: int = 1 << (ELEVATOR_LAYER - 1)
 
 ## The fog volume the levels fade in/out (set by the level that owns it).
-var fog_remover
+var fog_remover: Variant
 ## The killer's glowing eyes shown in the fog (set by the level that owns them).
 var killer_eyes: MeshInstance3D
 
 ## Tweens the fog volume's density to target_density over duration seconds.
 func fade_fog_density(target_density: float, duration: float = 1.0) -> void:
 	if fog_remover and fog_remover.material:
-		var tween = create_tween()
+		var tween := create_tween()
 		tween.tween_property(fog_remover.material, "density", target_density, duration)
 
 ## Returns target as an angle (radians) that is the shortest turn away from
 ## current, so tweening current -> result never spins the long way round.
 func find_shortest_y_rotation(current: float, target: float) -> float:
-	var difference = fmod(target - current, TAU)
+	var difference := fmod(target - current, TAU)
 	if difference > PI:
 		difference -= TAU
 	elif difference < -PI:

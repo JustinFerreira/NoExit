@@ -45,7 +45,7 @@ func can_fire() -> bool:
 
 ## A floor spot off screen with something overhead to drip from.
 func _find_spot() -> Dictionary:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return {}
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
@@ -74,7 +74,7 @@ func _fire() -> void:
 	holder.global_position = floor_at
 	# the puddle
 	var mat := EventDecals.mark_material(EventDecals.puddle(), WATER, true)
-	var puddle := EventDecals.flat_mark(EventDecals.puddle(), mat, Vector3.ZERO, Vector3.UP, Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU), Vector2.ONE)
+	var puddle := EventDecals.flat_mark(mat, Vector3.ZERO, Vector3.UP, Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU), Vector2.ONE)
 	holder.add_child(puddle)
 	puddle.scale = Vector3.ONE * PUDDLE_SIZE.x
 	holder.create_tween().tween_property(puddle, "scale", Vector3.ONE * PUDDLE_SIZE.y, SPREAD_TIME).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)

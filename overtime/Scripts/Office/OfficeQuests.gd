@@ -72,13 +72,13 @@ static func staff() -> Array:
 static func refresh() -> void:
 	var d := _data()
 	var free_workers: Array = []
-	for w in staff():
+	for w: Variant in staff():
 		if not d.quests.has(w.name):
 			free_workers.append(w.name)
 	free_workers.shuffle()
 	while d.quests.size() < MAX_OPEN and not free_workers.is_empty():
 		var pool: Array = []
-		for item in WANTED_ITEMS:
+		for item: Variant in WANTED_ITEMS:
 			if not d.used.has(item):
 				pool.append(item)
 		if pool.is_empty():
@@ -104,7 +104,7 @@ static func garage_drop() -> String:
 	if not RogueRun.active or not PlayerManager.ParkingGarage:
 		return ""
 	var open: Array = []
-	for w in _data().quests:
+	for w: Variant in _data().quests:
 		if not _data().quests[w].found:
 			open.append(w)
 	if open.is_empty():
@@ -115,7 +115,7 @@ static func garage_drop() -> String:
 
 ## Found items not handed in yet go back in the (fresh) inventory.
 static func restore_carried() -> void:
-	for w in _data().quests:
+	for w: Variant in _data().quests:
 		var q: Dictionary = _data().quests[w]
 		if q.found and not PlayerManager.has_item(q.item):
 			PlayerManager.AddToInventory(q.item, 0.0, false)

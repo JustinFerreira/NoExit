@@ -18,6 +18,7 @@
 ##     SAY      - dialog lines shown
 ##     STATE    - the player's state flags flipping (cutscene, dying,
 ##                minigame, hiding, examining, grabbed, in an animation)
+##     CAMERA   - which camera the screen shows, whenever it changes
 ##     HEALTH / ITEM / ENEMY / ROUND / UI - the bigger events
 ##     HITCH    - a frame that took HITCH_MS or more (loading, stutter)
 ##     BEAT     - every BEAT_SECONDS: FPS, memory, video memory, objects,
@@ -40,6 +41,7 @@ var _beat := 0.0
 var _last_frame_ms := 0
 var _scene_name := ""
 var _flags := {}
+var _camera: Camera3D
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -144,6 +146,10 @@ func _process(delta: float) -> void:
 		_scene_name = sname
 		event("SCENE", "now in " + sname + ((" (" + scene.scene_file_path + ")") if scene else ""))
 	_watch_flags()
+	var cam := get_viewport().get_camera_3d()
+	if cam != _camera:
+		_camera = cam
+		event("CAMERA", "view now from %s" % [cam.get_path() if cam else "<no camera>"])
 	_beat -= delta
 	if _beat <= 0.0:
 		_beat = BEAT_SECONDS
@@ -153,10 +159,10 @@ func _watch_flags() -> void:
 	var pm := get_node_or_null("/root/PlayerManager")
 	if pm == null:
 		return
-	for f in WATCH:
+	for f: Variant in WATCH:
 		if not f in pm:
 			continue
-		var v = pm.get(f)
+		var v: Variant = pm.get(f)
 		if _flags.get(f) != v:
 			if _flags.has(f):
 				event("STATE", "%s -> %s" % [f, v])

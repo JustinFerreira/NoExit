@@ -27,13 +27,13 @@ func _ready() -> void:
 
 
 func _on_interacted(_body: Variant) -> void:
-	var el = $"../.."
+	var el := $"../.."
 	AudioManager.play_sound(AudioManager.ElevatorDing)
 	AudioManager.play_sound(AudioManager.ElevatorOpenDoor)
 	is_interactable = false
 	$"../../AnimationPlayer".play("Take 001")
 	$"../../ElevatorCollisions/DoorCollision".translate(Vector3(0,3,0))
 	el.up = true
-	var inside_button = $"../../InsideButton/InsideButton"
+	var inside_button := $"../../InsideButton/InsideButton"
 	await ElevatorRide.ride_in(self, el.ride_marker(), $"../../ElevatorCollisions/DoorCollision",
 		$"../../AnimationPlayer", inside_button, inside_button.start_ride)

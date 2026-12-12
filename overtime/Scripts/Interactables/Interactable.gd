@@ -16,7 +16,7 @@ class_name Interactable
 ## This allows for the clicking action the player takes to be sent to a function
 ## that is set up on the child. This is found on the node and can be accessed in
 ## the signals tab to easily establish this function.
-signal interacted(body)
+signal interacted(body: Variant)
 
 ## A separate signal from `interacted` above. `interacted` just means the
 ## player clicked this object - it fires no matter what the object's own
@@ -79,7 +79,7 @@ var _mask_material: ShaderMaterial
 ## Invisible copies of the outlined meshes that OutlineManager draws from.
 var _masks: Array[MeshInstance3D] = []
 
-func _ready():
+func _ready() -> void:
 	# Hook up interacted -> _on_interacted automatically so new objects don't
 	# need it wired in the Signals tab. Skipped if it's already connected
 	# there, so nothing fires twice.
@@ -187,7 +187,7 @@ func _flat_face_of(shape: MeshInstance3D, toward: Vector3) -> MeshInstance3D:
 func get_outline_aabb() -> AABB:
 	var box := AABB()
 	var first := true
-	for m in [mesh] + mesh_list:
+	for m: Variant in [mesh] + mesh_list:
 		if not is_instance_valid(m) or m.mesh == null or not m.is_inside_tree():
 			continue
 		var b: AABB = m.global_transform * m.mesh.get_aabb()
@@ -227,7 +227,7 @@ func _set_near_alpha(alpha: float) -> void:
 ## this function is what is called when clicked by player
 ## it checks if it is interactable if it is then it goes throught
 ## with the _on_interacted function for that object
-func interact(body):
+func interact(body: Variant) -> void:
 	if is_interactable == false:
 		pass
 	else:
@@ -391,7 +391,7 @@ func _exit_tree() -> void:
 
 ## takes in a bool parameter and sets
 ## is_interactable to that
-func toggle_interactable(state: bool):
+func toggle_interactable(state: bool) -> void:
 	is_interactable = state
 
 ## Shared helper for "button" scripts (SimpleCondition, UIConditionItem)

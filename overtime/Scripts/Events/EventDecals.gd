@@ -124,10 +124,10 @@ static func _capsule(u: float, v: float, a: Vector2, b: Vector2, r: float) -> fl
 ## Marks
 ## ---------------------------------------------------------------------
 
-## A mark lying flat on a surface: a quad `size` (width, height) facing out
+## A mark lying flat on a surface (mat carries its texture): a quad `size` (width, height) facing out
 ## along `normal` at `at`, its texture's top towards `up` (any direction
 ## along the surface). Lifted a hair off it.
-static func flat_mark(tex: Texture2D, mat: Material, at: Vector3, normal: Vector3, up: Vector3, size: Vector2) -> MeshInstance3D:
+static func flat_mark(mat: Material, at: Vector3, normal: Vector3, up: Vector3, size: Vector2) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = size
@@ -274,7 +274,7 @@ static func ray_mesh(m: MeshInstance3D, from: Vector3, dir: Vector3) -> Dictiona
 		var a := faces[i]
 		var b := faces[i + 1]
 		var c := faces[i + 2]
-		var p = Geometry3D.ray_intersects_triangle(lf, ld, a, b, c)
+		var p: Variant = Geometry3D.ray_intersects_triangle(lf, ld, a, b, c)
 		if p == null:
 			continue
 		var d: float = lf.distance_to(p)

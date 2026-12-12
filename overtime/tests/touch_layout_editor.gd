@@ -22,7 +22,7 @@ func _check(ok: bool, what: String) -> void:
 ## A finger tap, sent the way the phone sends it: a touch plus the mouse
 ## click Godot makes from it.
 func _tap(at: Vector2) -> void:
-	for pressed in [true, false]:
+	for pressed: Variant in [true, false]:
 		var t := InputEventScreenTouch.new()
 		t.index = 0
 		t.position = _win(at)
@@ -42,7 +42,7 @@ func _button(parent: Node, text: String) -> Button:
 	return null
 
 func _run() -> void:
-	var tc = root.get_node("TouchControls")
+	var tc := root.get_node("TouchControls")
 	var settings: Control = load("res://Menus/SettingsMenu.tscn").instantiate()
 	var menu_layer := CanvasLayer.new()
 	menu_layer.layer = 50

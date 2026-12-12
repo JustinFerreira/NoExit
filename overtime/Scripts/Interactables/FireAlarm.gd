@@ -34,10 +34,10 @@ func _ready() -> void:
 
 func _get_omni_lights() -> Array[OmniLight3D]:
 	if _omni_lights.is_empty():
-		for light_panel_root in PlayerManager.OfficeLights:
+		for light_panel_root: Variant in PlayerManager.OfficeLights:
 			if not is_instance_valid(light_panel_root):
 				continue
-			var omni_light = light_panel_root.find_child("OmniLight3D", true, false)
+			var omni_light: Variant = light_panel_root.find_child("OmniLight3D", true, false)
 			if omni_light is OmniLight3D:
 				_omni_lights.append(omni_light)
 	return _omni_lights

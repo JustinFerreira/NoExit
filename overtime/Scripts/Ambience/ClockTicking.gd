@@ -16,6 +16,6 @@ func _ready() -> void:
 	play()
 
 ## Called when the sound finishes playing
-func _on_finished():
+func _on_finished() -> void:
 	# Immediately restart the sound
 	play()

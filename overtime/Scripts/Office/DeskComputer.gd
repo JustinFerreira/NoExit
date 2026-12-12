@@ -77,7 +77,7 @@ func _view() -> Transform3D:
 
 func _move(from: Transform3D, to: Transform3D) -> void:
 	var tw := create_tween()
-	tw.tween_method(func(k: float): if is_instance_valid(_cam): _cam.global_transform = from.interpolate_with(to, k), 0.0, 1.0, ZOOM_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(k: float) -> void: if is_instance_valid(_cam): _cam.global_transform = from.interpolate_with(to, k), 0.0, 1.0, ZOOM_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 
 func _log_off() -> void:
@@ -143,8 +143,8 @@ func _open_ui() -> void:
 	# icons
 	_email_icon = _icon(screen, Vector2(40, 70), "", Color(0.95, 0.85, 0.35), _open_email)
 	_update_unread()
-	_icon(screen, Vector2(40, 190), "My Documents", Color(0.85, 0.75, 0.45), func(): _popup("Access denied.\nContact your administrator."))
-	_icon(screen, Vector2(40, 310), "Recycle Bin", Color(0.7, 0.75, 0.8), func(): _popup("The Recycle Bin is empty.\nIt was emptied by someone else."))
+	_icon(screen, Vector2(40, 190), "My Documents", Color(0.85, 0.75, 0.45), func() -> void: _popup("Access denied.\nContact your administrator."))
+	_icon(screen, Vector2(40, 310), "Recycle Bin", Color(0.7, 0.75, 0.8), func() -> void: _popup("The Recycle Bin is empty.\nIt was emptied by someone else."))
 	# log off
 	var off := _button("Log off", 18)
 	off.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -174,7 +174,7 @@ func _button(text: String, size: int) -> Button:
 	b.add_theme_font_size_override("font_size", size)
 	b.focus_mode = Control.FOCUS_NONE
 	# dark text on a light key, a blue one under the mouse
-	for state in ["normal", "hover", "pressed"]:
+	for state: Variant in ["normal", "hover", "pressed"]:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = {"normal": Color(0.88, 0.88, 0.86), "hover": Color(0.1, 0.15, 0.45), "pressed": Color(0.05, 0.08, 0.3)}[state]
 		sb.content_margin_left = 8
@@ -239,7 +239,7 @@ func _window(title_text: String, size: Vector2) -> Control:
 	var x := _button("X", 14)
 	x.position = Vector2(size.x - 34, 2)
 	x.size = Vector2(30, 26)
-	x.pressed.connect(func(): if is_instance_valid(win): win.queue_free())
+	x.pressed.connect(func() -> void: if is_instance_valid(win): win.queue_free())
 	bar.add_child(x)
 	_app = win
 	return win

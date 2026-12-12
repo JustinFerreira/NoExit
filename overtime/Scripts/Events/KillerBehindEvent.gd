@@ -32,7 +32,7 @@ func _init() -> void:
 ## and not on the player's screen.
 func _candidates() -> Array:
 	var out := []
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if PlayerManager.no_enemy or PlayerManager.dying or PlayerManager.hiding or not is_instance_valid(p):
 		return out
 	for k in get_tree().get_nodes_in_group("enemy"):

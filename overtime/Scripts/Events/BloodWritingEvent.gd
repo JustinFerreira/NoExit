@@ -68,7 +68,7 @@ func _fire() -> void:
 ## A wall near the player, off their screen: {position, normal} ({} = none).
 ## Flat for MAX_WIDTH across and a good way up (so not a car or a pillar).
 static func find_wall(tree: SceneTree) -> Dictionary:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var cam := VanishWhenUnseen.view_camera(tree)
 	if not is_instance_valid(p) or cam == null:
 		return {}
@@ -98,7 +98,7 @@ static func find_wall(tree: SceneTree) -> Dictionary:
 		var side := n.cross(Vector3.UP).normalized()
 		# the same flat wall across the writing, and up above it
 		var flat := true
-		for o in [side * MAX_WIDTH * 0.55, -side * MAX_WIDTH * 0.55, Vector3.UP * 1.3, Vector3.DOWN * 1.2]:
+		for o: Variant in [side * MAX_WIDTH * 0.55, -side * MAX_WIDTH * 0.55, Vector3.UP * 1.3, Vector3.DOWN * 1.2]:
 			var probe: Vector3 = at + o + n * 0.6
 			var h := _ray(space, probe, probe - n * 1.2, ex)
 			if h.is_empty() or (h.normal as Vector3).dot(n) < 0.95 or absf((h.position - at).dot(n)) > 0.08:
@@ -108,7 +108,7 @@ static func find_wall(tree: SceneTree) -> Dictionary:
 			continue
 		# out of view now - the middle and both ends
 		var seen := false
-		for o in [Vector3.ZERO, side * MAX_WIDTH * 0.5, -side * MAX_WIDTH * 0.5]:
+		for o: Variant in [Vector3.ZERO, side * MAX_WIDTH * 0.5, -side * MAX_WIDTH * 0.5]:
 			if VanishWhenUnseen.can_see(tree, at + o + n * 0.1):
 				seen = true
 				break

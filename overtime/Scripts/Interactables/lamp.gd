@@ -15,7 +15,7 @@ func _ready() -> void:
 	_flicker()
 
 func _flicker() -> void:
-	var material = m_lamp.get_surface_override_material(0)
+	var material := m_lamp.get_surface_override_material(0)
 	while is_inside_tree():
 		# glow follows the previous brightness, like the original flicker
 		var emission_energy := lamp_light.light_energy * 3

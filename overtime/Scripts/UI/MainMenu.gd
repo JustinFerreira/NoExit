@@ -11,6 +11,8 @@ extends CanvasLayer
 func _ready() -> void:
 	RogueRun.quit_run()   # back at the menu: any rogue run is over
 	PlayerManager.MainMenu = true
+	if OS.has_feature("web"):   # quitting a web build leaves a dead page - closing the tab is quitting
+		$MainMenuFirstScreen/MarginContainer/VBoxContainer/QuitBtn.visible = false
 	SettingsManager.MainMenuShader = $Shader
 	if SettingsManager.settings.video.shader:
 		$Shader.visible = true
@@ -34,7 +36,7 @@ func _update_loop_buttons() -> void:
 	var box := $MainMenuSecondScreen/MarginContainer/VBoxContainer
 	var dev: bool = PlayerManager.DevMode
 	box.get_node("Loop1Btn").visible = dev or SettingsManager.Loop0Pass
-	for btn in ["ParkingGarage", "OpeningCutscene", "New_Office", "TestParkingGarage"]:
+	for btn: Variant in ["ParkingGarage", "OpeningCutscene", "New_Office", "TestParkingGarage"]:
 		box.get_node(btn).visible = dev
 
 

@@ -39,11 +39,11 @@ func _process(delta: float) -> void:
 	if host == null or not host.is_inside_tree():
 		return
 	_age += delta
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
 	var now_seen := false
-	for local in points:
+	for local: Variant in points:
 		if can_see(get_tree(), host.global_transform * (local as Vector3), max_range, edge):
 			now_seen = true
 			break
@@ -111,7 +111,7 @@ static func in_line_of_sight(tree: SceneTree, point: Vector3) -> bool:
 ## their eyes). min_off_view: degrees off the camera's facing it must be at
 ## least (0 = anywhere off screen). Vector3.INF = none found.
 static func spot_out_of_view(tree: SceneTree, dist: Vector2, min_off_view: float = 0.0, tries: int = 24, need_line_of_sight: bool = true) -> Vector3:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var cam := view_camera(tree)
 	if not is_instance_valid(p) or cam == null:
 		return Vector3.INF

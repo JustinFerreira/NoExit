@@ -154,7 +154,7 @@ func _build_environment() -> void:
 func _build_lights() -> void:
 	# Extra lights WITHOUT shadows, like the office's many ceiling lights -
 	# turn them on (key 3) to see them fill the shadows back in.
-	for pos in [Vector3(-9, 6, -9), Vector3(9, 6, -9), Vector3(-9, 6, 9), Vector3(9, 6, 9)]:
+	for pos: Variant in [Vector3(-9, 6, -9), Vector3(9, 6, -9), Vector3(-9, 6, 9), Vector3(9, 6, 9)]:
 		var l := OmniLight3D.new()
 		l.position = pos
 		l.omni_range = 16.0
@@ -174,8 +174,8 @@ func _build_room() -> void:
 	# A table (top + legs) - shows shadows falling under things.
 	var table := Vector3(-5, 0, -3)
 	_solid(Vector3(4, 0.2, 2.4), table + Vector3(0, 2.0, 0), Color(0.6, 0.45, 0.3))
-	for x in [-1.8, 1.8]:
-		for z in [-1.0, 1.0]:
+	for x: Variant in [-1.8, 1.8]:
+		for z: Variant in [-1.0, 1.0]:
 			_solid(Vector3(0.2, 2.0, 0.2), table + Vector3(x, 1.0, z), Color(0.4, 0.3, 0.2))
 	_solid(Vector3(0.8, 0.8, 0.8), table + Vector3(-0.8, 2.5, 0), Color(0.8, 0.3, 0.3))   # box on the table
 
@@ -245,7 +245,7 @@ func _update_hud() -> void:
 	if not _hud_visible:
 		return
 	var type_names := ["Omni (bulb, 6 shadow maps)", "Spot (cone, 1 shadow map)", "Directional (sun, 1 shadow map)"]
-	var on_off := func(b): return "ON" if b else "off"
+	var on_off := func(b: Variant) -> Variant: return "ON" if b else "off"
 	_hud.text = "SHADOW LAB\n" + \
 		"1  Shadows ............ %s\n" % on_off.call(shadows_on) + \
 		"2  Light type ......... %s\n" % type_names[light_type] + \

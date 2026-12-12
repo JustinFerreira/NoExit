@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 
 ## A killer coming for the player from out of their view, or null.
 func _chasing_killer() -> Node3D:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or PlayerManager.hiding or PlayerManager.dying or PlayerManager.MinigameMode:
 		return null
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -67,7 +67,7 @@ func _chasing_killer() -> Node3D:
 
 ## A copy of `killer` - only to look at - at the edge of the player's view.
 func _spawn(killer: Node3D) -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or killer.scene_file_path == "":
 		return
@@ -76,7 +76,7 @@ func _spawn(killer: Node3D) -> void:
 		return
 	_body = (load(killer.scene_file_path) as PackedScene).instantiate()
 	_body.set_script(null)   # no AI: just the body
-	for n in ["CollisionShape3D", "NavigationAgent3D", "Killer3DAudio", "VisibilityTimer", "StabbingAnimation", "FadeAnimation", "WalkingAnimation"]:
+	for n: Variant in ["CollisionShape3D", "NavigationAgent3D", "Killer3DAudio", "VisibilityTimer", "StabbingAnimation", "FadeAnimation", "WalkingAnimation"]:
 		var c := _body.get_node_or_null(n)
 		if c:
 			_body.remove_child(c)
@@ -114,7 +114,7 @@ func _edge_spot(cam: Camera3D, p: Node3D) -> Vector3:
 	var half_h := rad_to_deg(atan(tan(deg_to_rad(cam.fov * 0.5)) * aspect))
 	var map := p.get_world_3d().navigation_map
 	var space := p.get_world_3d().direct_space_state
-	for side in ([1.0, -1.0] if randf() < 0.5 else [-1.0, 1.0]):
+	for side: Variant in ([1.0, -1.0] if randf() < 0.5 else [-1.0, 1.0]):
 		for k in 4:
 			var dir := fwd.rotated(Vector3.UP, deg_to_rad((half_h - EDGE_IN) * side))
 			var want: Vector3 = p.global_position + dir * randf_range(DISTANCE.x, DISTANCE.y)
@@ -135,7 +135,7 @@ func _edge_spot(cam: Camera3D, p: Node3D) -> Vector3:
 ## a while.
 func _watch(delta: float) -> void:
 	_alive += delta
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var cam := get_viewport().get_camera_3d()
 	if _fading or not is_instance_valid(p) or cam == null:
 		return

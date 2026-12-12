@@ -5,7 +5,8 @@
 ## - Shows notes on screen:
 ##     * read_note(note)  - a single note, when the player clicks a NoteItem
 ##     * the journal      - J opens a list of every note found so far
-## - Pauses the game while open. Click, J or Esc closes it.
+## - Pauses the game while open. Click, J, Esc or its Close button (for
+##   phones) closes it.
 ## - Which notes were found lives in GameState (has_note / get_found_notes).
 ## - UI is built in code, styled like the dialog box.
 
@@ -165,7 +166,7 @@ func _build_ui() -> void:
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 40)
 	_root.add_child(margin)
 
@@ -232,6 +233,15 @@ func _build_ui() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(_hint)
+	# A button too: on a phone there's no J or Esc key.
+	var close_btn := Button.new()
+	close_btn.text = "Close"
+	close_btn.focus_mode = Control.FOCUS_NONE
+	close_btn.custom_minimum_size = Vector2(96, 36)
+	close_btn.add_theme_font_override("font", font)
+	close_btn.add_theme_font_size_override("font_size", 16)
+	close_btn.pressed.connect(close)
+	footer.add_child(close_btn)
 
 
 func _make_label(text: String, font: Font, color: Color) -> Label:

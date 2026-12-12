@@ -35,7 +35,7 @@ func _fire() -> void:
 		$AudioStreamPlayer3D.play()
 		return
 	var pool := _sounds()
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if pool.is_empty() or not is_instance_valid(p):
 		return
 	EventSounds.play_at(get_tree(), pool.pick_random(), _spot_near(p), 0.0, 40.0, randf_range(0.9, 1.05))
@@ -44,7 +44,7 @@ func _fire() -> void:
 func _sounds() -> Array:
 	var out := []
 	for n in get_tree().current_scene.find_children("*", "AudioStreamPlayer3D", true, false):
-		var owner_ev = n.get_parent()
+		var owner_ev := n.get_parent()
 		if owner_ev and owner_ev.get_script() == get_script() and n.stream and not out.has(n.stream):
 			out.append(n.stream)
 	return out

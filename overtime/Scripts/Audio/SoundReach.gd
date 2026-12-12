@@ -42,7 +42,7 @@ const WALL_CHECK := 6.0
 static func floor_offset_db(world: World3D, from: Vector3, to: Vector3, exclude: Array[RID] = [], feet_y: float = NAN) -> float:
 	var space := world.direct_space_state
 	if is_nan(feet_y):
-		var p = PlayerManager.player
+		var p: Variant = PlayerManager.player
 		feet_y = p.global_position.y if is_instance_valid(p) else to.y - 3.0
 	var src_floor := floor_under(space, from, exclude)
 	if absf(src_floor - feet_y) < SAME_FLOOR:
@@ -85,10 +85,10 @@ static func _clear_rays(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vec
 	var side := (to - from).cross(Vector3.UP)
 	side = side.normalized() if side.length() > 0.001 else Vector3.RIGHT
 	var clear := 0
-	for h in heights:
+	for h: Variant in heights:
 		var start: Vector3 = from + Vector3.UP * h
-		for sx in RAY_SPREAD_X:
-			for sy in RAY_SPREAD_Y:
+		for sx: Variant in RAY_SPREAD_X:
+			for sy: Variant in RAY_SPREAD_Y:
 				var end: Vector3 = to + side * sx + Vector3.UP * sy
 				var q := PhysicsRayQueryParameters3D.create(start, end)
 				q.exclude = exclude
@@ -126,7 +126,7 @@ static func _on_ramp(space: PhysicsDirectSpaceState3D, ears: Vector3, feet_y: fl
 		return true
 	var at: Vector3 = hit.position + Vector3.UP * 1.0
 	var width := 0.0
-	for s in [-1.0, 1.0]:
+	for s: Variant in [-1.0, 1.0]:
 		var wq := PhysicsRayQueryParameters3D.create(at, at + across * s * RAMP_MIN_WIDTH)
 		wq.exclude = exclude
 		wq.collide_with_areas = false
@@ -144,7 +144,7 @@ static func floor_under(space: PhysicsDirectSpaceState3D, p: Vector3, exclude: A
 
 ## Where the player hears from (their camera), or INF if there's no player.
 static func listener() -> Vector3:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if is_instance_valid(p) and p.is_inside_tree() and p.CAMERA:
 		return p.CAMERA.global_position
 	return Vector3.INF
@@ -167,6 +167,16 @@ const ROUTE_MAX := 140.0
 
 static func reach(world: World3D, from: Vector3, to: Vector3, exclude: Array[RID] = []) -> Dictionary:
 	var space := world.direct_space_state
+	# another deck: only what comes through an opening near the listener, as
+	# for every other sound (floor_offset_db) - not across or round the garage
+	# to the floor below
+	var p: Variant = PlayerManager.player
+	var feet_y: float = p.global_position.y if is_instance_valid(p) else to.y - 3.0
+	if absf(floor_under(space, from, exclude) - feet_y) >= SAME_FLOOR:
+		var floor_db := floor_offset_db(world, from, to, exclude, feet_y)
+		if floor_db <= BLOCKED_DB:
+			return {"distance": INF, "db": BLOCKED_DB}
+		return {"distance": from.distance_to(to), "db": floor_db}
 	var total := RAYS_PER_START * 2
 	var clear := _clear_rays(space, from, to, exclude, [0.8, 2.6])
 	if clear > 0:

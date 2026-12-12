@@ -54,7 +54,7 @@ func _ready() -> void:
 		up = false
 
 
-func _on_animation_finished(anim_name: String):
+func _on_animation_finished(anim_name: String) -> void:
 	if anim_name == "Take 001":
 		# arrived by the ride cutscene (control usually came back already, as
 		# the doors opened - see ElevatorRide.arrive_as_doors_open) - hand

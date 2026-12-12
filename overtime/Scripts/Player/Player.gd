@@ -417,8 +417,8 @@ func _physics_process(delta: float) -> void:
 			_cancel_sprint()
 		apply_sprint_speed()
 
-	var input_dir = Input.get_vector("left", "right", "forward", "backward")
-	var direction = (head.global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	var input_dir := Input.get_vector("left", "right", "forward", "backward")
+	var direction := (head.global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	var running := false
 	if direction and PlayerManager.firstdialog == false:
 		velocity.x = direction.x * speed
@@ -445,11 +445,11 @@ func _physics_process(delta: float) -> void:
 		camera.transform.origin = _headbob(t_bob)
 
 	if velocity.length() > 0.1:
-		var horizontal_velocity = Vector3(velocity.x, 0, velocity.z)
+		var horizontal_velocity := Vector3(velocity.x, 0, velocity.z)
 		if horizontal_velocity.length() > 0.1:
-			var forward = -head.global_transform.basis.z
-			var movement_direction = horizontal_velocity.normalized()
-			var angle = forward.signed_angle_to(-movement_direction, Vector3.UP)
+			var forward := -head.global_transform.basis.z
+			var movement_direction := horizontal_velocity.normalized()
+			var angle := forward.signed_angle_to(-movement_direction, Vector3.UP)
 			_arms.rotation.y = angle
 			_body.rotation.y = angle
 
@@ -575,7 +575,7 @@ func _handle_interact_ray() -> void:
 			last_collider = null
 		return
 
-	var collider = _find_interact_target()
+	var collider := _find_interact_target()
 
 	if collider != null:
 		UiManager.set_cursor_hover(true)
@@ -593,8 +593,8 @@ func _handle_interact_ray() -> void:
 			last_collider.hide_outline()
 			last_collider = null
 
-func _headbob(time) -> Vector3:
-	var pos = Vector3.ZERO
+func _headbob(time: Variant) -> Vector3:
+	var pos := Vector3.ZERO
 	pos.y = sin(time * BOB_FREQ) * BOB_AMP
 	#pos.x = cos(time * BOB_FREQ / 2) * BOB_AMP
 	return pos
@@ -629,7 +629,7 @@ func _set_footsteps(on: bool) -> void:
 
 ## Breathing loop speed/volume from fear (the nearest enemy) or from
 ## running (_exertion), whichever is stronger (not in Loop 0).
-func apply_breathing_effects():
+func apply_breathing_effects() -> void:
 	if PlayerManager.Loop0:
 		return
 	_ensure_fear_loops()
@@ -643,7 +643,7 @@ func apply_breathing_effects():
 	AudioManager.set_loop_volume("breathing", vol)
 
 ## Heartbeat loop speed/volume from fear - the nearest enemy (not in Loop 0).
-func apply_heartbeat_effects():
+func apply_heartbeat_effects() -> void:
 	if PlayerManager.Loop0:
 		return
 	# faster (not higher) and only a little louder as fear rises
@@ -651,7 +651,7 @@ func apply_heartbeat_effects():
 	AudioManager.set_loop_volume("heartbeat", PlayerManager.scaredVolume)
 
 ## Sprint key: hold-to-sprint or toggle, depending on the setting.
-func handle_sprint_input():
+func handle_sprint_input() -> void:
 	if PlayerManager.Hold_Shift:
 		is_sprinting = Input.is_action_pressed("sprint")
 	else:
@@ -662,7 +662,7 @@ func handle_sprint_input():
 			PlayerManager.sprint_engaged = is_sprinting
 
 ## Picks this frame's move speed: sprint, walk, crouch or fatigued.
-func apply_sprint_speed():
+func apply_sprint_speed() -> void:
 	if is_fatigued():
 		speed = fatigue_speed
 		AudioManager.set_loop_pitch("step", 1.5)
@@ -748,7 +748,7 @@ func stand_up_for_kill(time: float = 0.5) -> void:
 	var from_head := Vector2(head.position.x, head.position.z)
 	var from_tilt := camera.rotation.z
 	var tw := create_tween()
-	tw.tween_method(func(t: float):
+	tw.tween_method(func(t: float) -> void:
 		_crouch_amount = from_crouch * (1.0 - t)
 		_lean_amount = from_lean * (1.0 - t)
 		_apply_crouch(smoothstep(0.0, 1.0, _crouch_amount))
@@ -946,14 +946,14 @@ func _update_stamina_bar(_delta: float) -> void:
 	UiManager.update_stamina(ratio, is_fatigued(), stamina < max_stamina or is_fatigued(), show_stamina_bar)
 
 ## The world point under the mouse (for dragging objects), or null.
-func get_mouse_world_pos(mouse_pos: Vector2):
-	var space = get_world_3d().direct_space_state
-	var _camera = get_viewport().get_camera_3d()
-	var start = _camera.project_ray_origin(mouse_pos)
-	var end = start + _camera.project_ray_normal(mouse_pos) * 10.0
+func get_mouse_world_pos(mouse_pos: Vector2) -> void:
+	var space := get_world_3d().direct_space_state
+	var _camera := get_viewport().get_camera_3d()
+	var start := _camera.project_ray_origin(mouse_pos)
+	var end := start + _camera.project_ray_normal(mouse_pos) * 10.0
 
-	var params = PhysicsRayQueryParameters3D.create(start, end)
-	var result = space.intersect_ray(params)
+	var params := PhysicsRayQueryParameters3D.create(start, end)
+	var result := space.intersect_ray(params)
 	var target: Node3D = result.collider if result and result.collider and result.collider.is_in_group("grabbable") else null
 	# the battery minigame's hand: touching a wire at all is enough to take it
 	if target == null and PlayerManager.minigameThree:
@@ -1008,7 +1008,7 @@ func _mouse_on_plane(mouse_pos: Vector2, y: float) -> Variant:
 	return Plane(Vector3.UP, y).intersects_ray(cam.project_ray_origin(mouse_pos), cam.project_ray_normal(mouse_pos))
 
 ## Lets go of the object being dragged (gives it its physics back).
-func release_grabbed_object():
+func release_grabbed_object() -> void:
 	if grabbed_object is RigidBody3D:
 		grabbed_object.freeze = false
 	if PlayerManager.PositiveWire == grabbed_object:
@@ -1026,15 +1026,15 @@ func release_grabbed_object():
 ## Free-roam (dev) camera: fly around with the move keys.
 func handle_free_roam_movement(delta: float) -> void:
 	# Get input direction
-	var input_dir = Input.get_vector("left", "right", "forward", "backward")
+	var input_dir := Input.get_vector("left", "right", "forward", "backward")
 
 	# Calculate movement direction based on where FREEROAMHEAD is looking
 	# Using the camera's basis for true first-person direction
-	var forward = FREEROAMCAMERA.global_transform.basis.z  # Forward is -Z in Godot
-	var right = FREEROAMCAMERA.global_transform.basis.x
+	var forward := FREEROAMCAMERA.global_transform.basis.z  # Forward is -Z in Godot
+	var right := FREEROAMCAMERA.global_transform.basis.x
 
 	# Combine input with direction vectors
-	var movement = Vector3.ZERO
+	var movement := Vector3.ZERO
 	movement += forward * input_dir.y  # Forward/backward
 	movement += right * input_dir.x    # Left/right
 
@@ -1049,7 +1049,7 @@ func handle_free_roam_movement(delta: float) -> void:
 		movement = movement.normalized()
 
 	# Apply movement speed
-	var free_roam_speed = 10.0  # Adjust this value as needed
+	var free_roam_speed := 10.0  # Adjust this value as needed
 	movement *= free_roam_speed * delta
 
 	# Move the FREEROAMHEAD node
@@ -1066,7 +1066,7 @@ func handle_free_roam_movement(delta: float) -> void:
 ## Free-roam (dev) camera: mouse look with no up/down limit.
 func handle_free_roam_rotation() -> void:
 	# Get mouse motion
-	var mouse_motion = Input.get_last_mouse_velocity() * 0.01  # Adjust sensitivity
+	var mouse_motion := Input.get_last_mouse_velocity() * 0.01  # Adjust sensitivity
 
 	# Apply rotation to FREEROAMHEAD (Y-axis - left/right)
 	FREEROAMHEAD.rotate_y(-mouse_motion.x * SENSITIVITY)
@@ -1076,7 +1076,7 @@ func handle_free_roam_rotation() -> void:
 	# No clamping for full 360 vertical rotation
 
 ## Switches to the free-roam (dev) camera.
-func enter_free_roam_mode():
+func enter_free_roam_mode() -> void:
 	# Store current transforms before entering free roam
 	pre_free_roam_head_transform = head.global_transform
 	pre_free_roam_camera_transform = camera.global_transform
@@ -1090,7 +1090,7 @@ func enter_free_roam_mode():
 	PlayerManager.FreeRoam = true
 
 ## Back from the free-roam camera to the player.
-func exit_free_roam_mode():
+func exit_free_roam_mode() -> void:
 	# Restore player to pre-free roam position
 	head.global_transform = pre_free_roam_head_transform
 	camera.global_transform = pre_free_roam_camera_transform

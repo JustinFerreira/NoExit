@@ -29,19 +29,19 @@ func _init() -> void:
 
 func _pick_flavour() -> Array:
 	var r := randf()
-	for f in FLAVOURS:
+	for f: Variant in FLAVOURS:
 		r -= f[0]
 		if r <= 0.0:
 			return f
 	return FLAVOURS[0]
 
 func _fire() -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
 	var f := _pick_flavour()
 	var lights := []
-	for light in PlayerManager.ParkingGarageLights:
+	for light: Variant in PlayerManager.ParkingGarageLights:
 		if is_instance_valid(light) and not light.has_meta("broken") \
 				and light.global_position.distance_to(p.global_position) < f[3]:
 			lights.append(light)
@@ -56,7 +56,7 @@ func _fire() -> void:
 	var on := true
 	while Time.get_ticks_msec() < end:
 		on = not on
-		for light in lights:
+		for light: Variant in lights:
 			if is_instance_valid(light) and not light.has_meta("broken"):
 				HelperManager.set_light_panel_lit(light, on if randf() < 0.82 else not on)
 		var wait: float
@@ -70,6 +70,6 @@ func _fire() -> void:
 			EventSounds.play_at(get_tree(), AudioManager.GetSpark(), lights.pick_random().global_position, -12.0, 35.0)
 		await get_tree().create_timer(wait).timeout
 	await get_tree().create_timer(0.15).timeout
-	for light in lights:
+	for light: Variant in lights:
 		if is_instance_valid(light) and not light.has_meta("broken"):
 			HelperManager.set_light_panel_lit(light, true)

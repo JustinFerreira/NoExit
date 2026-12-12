@@ -127,7 +127,7 @@ func _on_interacted(_body: Variant) -> void:
 ## opens. Returns true if it did.
 const CAR_CATCH_RANGE := 9.0
 func _killer_catches() -> bool:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or PlayerManager.dying or not RogueRun.kill_allowed() or PlayerManager.shield_protected():
 		return false
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -137,6 +137,11 @@ func _killer_catches() -> bool:
 			continue   # staggered (a shield, or they broke free): no grab
 		if e.global_position.distance_to(p.global_position) <= CAR_CATCH_RANGE:
 			AudioManager.cancel_loop_sfx()
-			e.kill()
+			# it runs round to them and grabs them there (Enemy.rush_player) -
+			# a kill() from here would slide it straight through the car
+			if e.has_method("rush_player"):
+				e.rush_player()
+			else:
+				e.kill()
 			return true
 	return false

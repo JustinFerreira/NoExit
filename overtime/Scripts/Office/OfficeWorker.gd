@@ -86,21 +86,21 @@ static var _libs := {}         # anim name -> AnimationLibrary (shared)
 ## Builds the model around `root_node` (call before adding this to the
 ## tree): this script goes on its click body, under the root.
 static func make(parent: Node, at: Dictionary, info: Dictionary) -> Node:
-	var root := Node3D.new()
-	root.name = "Worker_%s" % info.name
-	root.add_to_group("office_npc")   # (doors open for them - SwingDoor)
-	root.add_to_group("npc_body")     # (NPCs walk round each other - NpcAvoid)
+	var model_root := Node3D.new()
+	model_root.name = "Worker_%s" % info.name
+	model_root.add_to_group("office_npc")   # (doors open for them - SwingDoor)
+	model_root.add_to_group("npc_body")     # (NPCs walk round each other - NpcAvoid)
 	var npc := NPC_SCENE.instantiate()
 	var sk := npc.get_node("Skeleton3D") as Skeleton3D
 	npc.remove_child(sk)
 	npc.free()
-	root.add_child(sk)
+	model_root.add_child(sk)
 	sk.owner = null
 	var anim := AnimationPlayer.new()
 	anim.name = "Anim"
-	root.add_child(anim)
+	model_root.add_child(anim)
 	anim.root_node = NodePath("..")
-	for k in ANIMS:
+	for k: Variant in ANIMS:
 		anim.add_animation_library(k, _lib(k))
 	var click := StaticBody3D.new()
 	click.name = "Click"
@@ -116,15 +116,15 @@ static func make(parent: Node, at: Dictionary, info: Dictionary) -> Node:
 	click.role = info.role
 	click.tint = info.get("tint", Color.WHITE)
 	click.size_mul = info.get("size", 1.0)
-	click.npc_root = root
+	click.npc_root = model_root
 	click.idle_animation_player = anim
 	click.idle_animation = "idle/mixamo_com"
 	click.walk_animation_player = anim
 	click.walk_animation = "walk/mixamo_com"
 	click.home = at
-	root.add_child(click)
-	parent.add_child(root)
-	root.global_position = at.pos
+	model_root.add_child(click)
+	parent.add_child(model_root)
+	model_root.global_position = at.pos
 	return click
 
 ## One fbx animation as a looping library (made once, shared).
@@ -147,7 +147,7 @@ func _npc_ready() -> void:
 	# their own shirt colour
 	for m in _skeleton.get_children():
 		if m is MeshInstance3D:
-			var mat = m.get_active_material(0)
+			var mat: Variant = m.get_active_material(0)
 			if mat is StandardMaterial3D:
 				var mine: StandardMaterial3D = mat.duplicate()
 				mine.albedo_color = tint
@@ -187,7 +187,7 @@ func _on_npc_animation_finished(anim_name: StringName) -> void:
 	super._on_npc_animation_finished(anim_name)
 
 func _player_height() -> float:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or not is_instance_valid(p.CAMERA):
 		return 0.0
 	return (p.CAMERA.global_position.y - p.global_position.y) * 1.08
@@ -315,12 +315,17 @@ func walk_to(s: Dictionary) -> bool:
 				await get_tree().process_frame
 				continue
 			var want := dir
-			if not final_step and not door.inside:
+			# boxed in a while (someone stood in a narrow way - the janitor
+			# talking, his bucket): walk on through them instead
+			# (never onto their own spot - someone may be stood on it)
+			var through := stuck > STUCK_TIME * 0.5 and not final_step
+			if not final_step and not door.inside and not through:
 				dir = NpcAvoid.steer(root, root.global_position, dir)
 			var next := root.global_position + dir * step
 			# out of anyone standing in the way - on the last step onto a seat
 			# not out of the people sat either side of it
-			next = NpcAvoid.separate(root, next, final_step)
+			if not through:
+				next = NpcAvoid.separate(root, next, final_step)
 			# and never off the walkable floor into a wall (except the last
 			# step onto a chair or couch, which is just off it)
 			if door.inside:
@@ -337,10 +342,12 @@ func walk_to(s: Dictionary) -> bool:
 						dir = want
 			root.global_position = Vector3(next.x, _floor_y(next), next.z)
 			_turn_toward(dir, dt)
-			# not getting any closer (boxed in): move on after a while
-			if dist < best - 0.05:
+			# not getting any closer (boxed in - creeping along someone's edge
+			# counts too): walk through after a while, move on after longer
+			var closer := dist - Vector3(goal.x - next.x, 0.0, goal.z - next.z).length()
+			if dist < best - 0.05 and closer > step * 0.3:
 				best = dist
-				stuck = 0.0
+				stuck = 0.0 if stuck <= STUCK_TIME * 0.5 else stuck
 			else:
 				stuck += dt
 				if stuck > STUCK_TIME:
@@ -392,17 +399,17 @@ func _play(k: String) -> void:
 
 ## One step toward `spot` (beside a doorway, NpcAvoid.door_check), then
 ## stands there facing the doorway (`dir`).
-func _wait_beside(spot: Vector3, dir: Vector3, step: float, dt: float) -> void:
+func _wait_beside(to_spot: Vector3, dir: Vector3, step: float, dt: float) -> void:
 	var here := root.global_position
 	# the way there round any furniture (worked out again if the spot moves)
-	if _wait_for.distance_to(spot) > 0.3:
-		_wait_for = spot
-		_wait_path = NavigationServer3D.map_get_path(root.get_world_3d().navigation_map, here, spot, true)
+	if _wait_for.distance_to(to_spot) > 0.3:
+		_wait_for = to_spot
+		_wait_path = NavigationServer3D.map_get_path(root.get_world_3d().navigation_map, here, to_spot, true)
 	while not _wait_path.is_empty() and Vector2(_wait_path[0].x - here.x, _wait_path[0].z - here.z).length() < 0.3:
 		_wait_path.remove_at(0)
-	var aim := spot if _wait_path.is_empty() else _wait_path[0]
+	var aim := to_spot if _wait_path.is_empty() else _wait_path[0]
 	var to := Vector3(aim.x - here.x, 0.0, aim.z - here.z)
-	if Vector2(spot.x - here.x, spot.z - here.z).length() > 0.15 and to.length() > 0.01:
+	if Vector2(to_spot.x - here.x, to_spot.z - here.z).length() > 0.15 and to.length() > 0.01:
 		var d := to.normalized()
 		var next := NpcAvoid.on_floor(root, NpcAvoid.separate(root, root.global_position + d * minf(step, to.length())))
 		root.global_position = Vector3(next.x, _floor_y(next), next.z)

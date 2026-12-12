@@ -62,7 +62,7 @@ func _process(_delta: float) -> void:
 
 func _exclude() -> Array[RID]:
 	var out: Array[RID] = []
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if is_instance_valid(p):
 		out.append(p.get_rid())
 	var body := get_parent()
@@ -72,7 +72,7 @@ func _exclude() -> Array[RID]:
 		out.append(body.get_rid())
 	return out
 
-func playsound():
+func playsound() -> void:
 	if not is_inside_tree():
 		return
 	if not was_audible:
@@ -143,7 +143,7 @@ func _make_lights() -> void:
 	var half_len: float = (box.size.x if long_x else box.size.z) * 0.5
 	var half_w: float = (box.size.z if long_x else box.size.x) * 0.5
 	var y := box.position.y + box.size.y * 0.38
-	for s in [-1.0, 1.0]:
+	for s: Variant in [-1.0, 1.0]:
 		var at: Vector3 = Vector3(center.x, y, center.z) + side * s * half_w * 0.65
 		var head := SpotLight3D.new()
 		head.light_color = Color(1.0, 0.96, 0.85)

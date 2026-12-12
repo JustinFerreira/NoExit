@@ -15,11 +15,11 @@ func _init() -> void:
 	min_killer_distance = 35.0
 
 func can_fire() -> bool:
-	var el = get_parent()
+	var el: Variant = get_parent()
 	return is_instance_valid(el) and not el.up and not el.inside and not el.get_node("AnimationPlayer").is_playing()
 
 func _fire() -> void:
-	var el = get_parent()
+	var el: Variant = get_parent()
 	var anim: AnimationPlayer = el.get_node("AnimationPlayer")
 	var door: Node3D = el.get_node("ElevatorCollisions/DoorCollision")
 	EventSounds.play_at(get_tree(), AudioManager.ElevatorDing, door.global_position, 0.0, 40.0)

@@ -31,7 +31,7 @@ func can_fire() -> bool:
 
 ## {from, to}: from just off one side of the view to the other side.
 func _find_run() -> Dictionary:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	var cam := VanishWhenUnseen.view_camera(get_tree())
 	if not is_instance_valid(p) or cam == null:
 		return {}

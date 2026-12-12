@@ -149,7 +149,7 @@ func _ready() -> void:
 	_nav.name = "WingNav"
 	add_child(_nav)
 	_build_shell()
-	for r in ROOMS:
+	for r: Variant in ROOMS:
 		_fur = Node3D.new()
 		_fur.name = "Furniture_" + r[0]
 		_nav.add_child(_fur)
@@ -180,7 +180,7 @@ func _spot(kind: String, local: Vector3, face: Vector3, sit := false) -> void:
 ## A free spot of this kind (random), claimed for the asker - or {} if none.
 func claim_spot(kind: String) -> Dictionary:
 	var free: Array = []
-	for s in spots.get(kind, []):
+	for s: Variant in spots.get(kind, []):
 		if not _claimed.has(s):
 			free.append(s)
 	if free.is_empty():
@@ -195,14 +195,14 @@ func free_spot(s: Dictionary) -> void:
 ## How many spots of this kind are free.
 func free_count(kind: String) -> int:
 	var n := 0
-	for s in spots.get(kind, []):
+	for s: Variant in spots.get(kind, []):
 		if not _claimed.has(s):
 			n += 1
 	return n
 
 ## Which room a point is in ("" = the main office).
 func room_at(p: Vector3) -> String:
-	for r in rooms:
+	for r: Variant in rooms:
 		if (rooms[r] as AABB).grow(0.05).has_point(Vector3(p.x, 0.5, p.z)):
 			return r
 	return ""
@@ -258,9 +258,9 @@ func _open_back_wall() -> void:
 		shape.set_faces(keep)
 		cs.shape = shape
 	# the painted doors on that wall
-	var doors := level.get_node_or_null("NavigationRegion3D/EmptyOfficeGreybox/Doors")
-	if doors:
-		for d in doors.find_children("OfficeDoor*", "Node3D", true, false):
+	var room_doors := level.get_node_or_null("NavigationRegion3D/EmptyOfficeGreybox/Doors")
+	if room_doors:
+		for d in room_doors.find_children("OfficeDoor*", "Node3D", true, false):
 			if absf(d.global_position.z - WALL_Z) < 0.3:
 				d.visible = false
 			elif absf(d.global_position.x - OFFICE_X1) < 0.3 and absf(d.global_position.z - MAIL_ROOM[2]) < 1.5:
@@ -275,15 +275,15 @@ func _build_shell() -> void:
 	var wz := WALL_Z - WALL_T * 0.5
 	# the new back wall of the office, with a doorway into every room
 	var cuts: Array = []
-	for r in ROOMS:
+	for r: Variant in ROOMS:
 		cuts.append(r[3])
 	cuts.sort()
 	var x := OFFICE_X0 - WALL_T
-	for c in cuts:
+	for c: Variant in cuts:
 		_wall_x(x, c - DOOR_W * 0.5, wz, 0.0, WALL_H)
 		x = c + DOOR_W * 0.5
 	_wall_x(x, OFFICE_X1 + WALL_T, wz, 0.0, WALL_H)
-	for c in cuts:
+	for c: Variant in cuts:
 		_wall_x(c - DOOR_W * 0.5, c + DOOR_W * 0.5, wz, DOOR_H, WALL_H)
 	# back and side walls of the wing
 	_wall_x(OFFICE_X0 - WALL_T, OFFICE_X1 + WALL_T, _z_back - WALL_T * 0.5, 0.0, ROOM_H + 0.2)
@@ -301,7 +301,7 @@ func _build_shell() -> void:
 		else:
 			_wall_z(wx, _z_back, _z_front, 0.0, ROOM_H)
 	# floor and ceiling per room
-	for r in ROOMS:
+	for r: Variant in ROOMS:
 		var x0: float = r[1]
 		var x1: float = r[2]
 		var floor_mat: Material = _carpet_mat
@@ -720,8 +720,8 @@ func _furnish_meeting_room() -> void:
 	# whiteboard on the back wall, a screen on the side
 	_box(Vector3(2.4, 1.1, 0.04), Vector3(cx, 1.5, 0.03), _mat(Color(0.96, 0.97, 0.98), 0.15), false, "Whiteboard")
 	_box(Vector3(0.04, 0.8, 1.4), Vector3(0.03, 1.5, cz), _mat(Color(0.08, 0.1, 0.14), 0.3), false, "Screen")
-	for sx in [-1.2, -0.4, 0.4, 1.2]:
-		for side in [-1, 1]:
+	for sx: Variant in [-1.2, -0.4, 0.4, 1.2]:
+		for side: Variant in [-1, 1]:
 			var at := Vector3(cx + sx, 0, cz + side * 0.95)
 			var face := Vector3(0, 0, -side)
 			_chair(at, face)
@@ -765,7 +765,7 @@ func _furnish_break_room() -> void:
 	var couch_x := W * 0.5
 	_block(Vector3(2.0, 0.42, 0.75), Vector3(couch_x, 0, 0.42), fabric, true, "CouchSeat")
 	_block(Vector3(2.0, 0.5, 0.2), Vector3(couch_x, 0.42, 0.1), fabric, false, "CouchBack")
-	for side in [-1, 1]:
+	for side: Variant in [-1, 1]:
 		_block(Vector3(0.2, 0.6, 0.75), Vector3(couch_x + side * 1.1, 0, 0.42), fabric, true, "CouchArm")
 	for i in 3:
 		_spot("couch", Vector3(couch_x - 0.65 + i * 0.65, 0, 0.62), Vector3(0, 0, 1), true)
@@ -775,7 +775,7 @@ func _furnish_break_room() -> void:
 	_cyl(0.45, 0.04, tc + Vector3(0, 0.74, 0), _mat(Color(0.85, 0.85, 0.82)), true, "BreakTable")
 	doc_spots.append(_fur.to_global(tc + Vector3(0.1, 0.77, 0.1)))
 	_cyl(0.05, 0.72, tc + Vector3(0, 0.36, 0), _mat(Color(0.15, 0.15, 0.15)), false, "TableLeg")
-	for side in [-1, 1]:
+	for side: Variant in [-1, 1]:
 		var at := tc + Vector3(side * 0.8, 0, 0)
 		_chair(at, Vector3(-side, 0, 0))
 		_spot("break_seat", at, Vector3(-side, 0, 0), true)
@@ -805,7 +805,7 @@ func _light_rooms() -> void:
 	panel_mat.emission_enabled = true
 	panel_mat.emission_texture = LIGHT_TEX
 	panel_mat.emission_energy_multiplier = 0.6
-	for r in rooms:
+	for r: Variant in rooms:
 		var box: AABB = rooms[r]
 		var c := box.get_center()
 		# one panel per 8 m of depth
@@ -849,7 +849,7 @@ func _link_doors() -> void:
 	await HelperManager.nav_map_updated(get_tree(), map)
 	if not is_inside_tree():
 		return
-	for r in ROOMS:
+	for r: Variant in ROOMS:
 		var x: float = r[3]
 		var outside := NavigationServer3D.map_get_closest_point(map, Vector3(x, 0.3, WALL_Z + 2.5))
 		var inside := Vector3(x, FLOOR_Y, _z_front - 1.8)

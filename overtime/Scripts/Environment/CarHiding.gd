@@ -39,7 +39,7 @@ static func attach(level: Node) -> void:
 				cars.append(c)
 	if "player_car" in level and is_instance_valid(level.player_car):
 		cars.append(level.player_car)
-	for c in level.get("cars"):
+	for c: Variant in level.get("cars"):
 		if is_instance_valid(c):
 			cars.append(c)
 	for car in cars:
@@ -49,7 +49,7 @@ static func attach(level: Node) -> void:
 		if box.size == Vector3.ZERO:
 			continue
 		var front: Vector3 = level._front_of(car)
-		for s in [1.0, -1.0]:
+		for s: Variant in [1.0, -1.0]:
 			_make_spot(car, box, front, s)
 
 static func _make_spot(car: Node3D, box: AABB, front: Vector3, s: float) -> void:

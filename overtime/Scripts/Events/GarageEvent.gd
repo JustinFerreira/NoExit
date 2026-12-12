@@ -97,7 +97,7 @@ func _killers_too_close() -> Array:
 	var out := []
 	if min_killer_distance <= 0.0 or PlayerManager.no_enemy:
 		return out
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return out
 	for k in get_tree().get_nodes_in_group("enemy"):
@@ -115,8 +115,8 @@ func killer_far_enough() -> bool:
 		return true
 	if PlayerManager.dying or PlayerManager.hiding:
 		return false
-	var p = PlayerManager.player
-	for k in close:
+	var p: Variant = PlayerManager.player
+	for k: Variant in close:
 		var d: float = k.global_position.distance_to(p.global_position)
 		if d < FOG_HIDE_DISTANCE:
 			return false
@@ -128,8 +128,8 @@ func killer_far_enough() -> bool:
 ## on the nav mesh well past min_killer_distance (and out of view). They walk
 ## back from there as usual - the event gets its moment alone.
 func _send_killers_away() -> void:
-	var p = PlayerManager.player
-	for k in _killers_too_close():
+	var p: Variant = PlayerManager.player
+	for k: Variant in _killers_too_close():
 		var spot := _far_spot(k, p.global_position)
 		if spot == Vector3.INF:
 			continue
@@ -142,7 +142,7 @@ func _send_killers_away() -> void:
 func _far_spot(k: Node3D, from: Vector3) -> Vector3:
 	var map_rid: RID = k.get_world_3d().navigation_map
 	var space := k.get_world_3d().direct_space_state
-	var cam = PlayerManager.player.CAMERA if "CAMERA" in PlayerManager.player else null
+	var cam: Variant = PlayerManager.player.CAMERA if "CAMERA" in PlayerManager.player else null
 	var best := Vector3.INF
 	var best_d := 0.0
 	for i in 40:

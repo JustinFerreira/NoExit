@@ -88,7 +88,7 @@ func _standing_height() -> float:
 
 func _player_height() -> float:
 	# (eye height from the feet, plus the top of the head)
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or not is_instance_valid(p.CAMERA):
 		return 0.0
 	return (p.CAMERA.global_position.y - p.global_position.y) * 1.08

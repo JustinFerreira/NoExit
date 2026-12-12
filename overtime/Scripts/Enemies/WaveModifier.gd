@@ -34,10 +34,10 @@ func _process_modification() -> void:
 	var up_pose := sk.get_bone_pose_rotation(up_i)
 	var fa_pose := sk.get_bone_pose_rotation(fa_i)
 	if _raise_axis == Vector3.ZERO:
-		_raise_axis = _best_axis(sk, up_i, up_pose, h_i, raise, func(p: Vector3): return p.y)
+		_raise_axis = _best_axis(sk, up_i, up_pose, h_i, raise, func(p: Vector3) -> Variant: return p.y)
 		sk.set_bone_pose_rotation(up_i, up_pose * Quaternion(_raise_axis, deg_to_rad(raise)))
 		var side := sk.global_basis.x.normalized()
-		_swing_axis = _best_axis(sk, fa_i, fa_pose, h_i, swing, func(p: Vector3): return absf(p.dot(side)))
+		_swing_axis = _best_axis(sk, fa_i, fa_pose, h_i, swing, func(p: Vector3) -> Variant: return absf(p.dot(side)))
 	_t += get_process_delta_time() if is_inside_tree() else 0.016
 	sk.set_bone_pose_rotation(up_i, up_pose * Quaternion(_raise_axis, deg_to_rad(raise)))
 	sk.set_bone_pose_rotation(fa_i, fa_pose * Quaternion(_swing_axis, deg_to_rad(swing * sin(_t * TAU * speed * 0.5))))
@@ -47,7 +47,7 @@ func _process_modification() -> void:
 func _best_axis(sk: Skeleton3D, bone: int, pose: Quaternion, hand_i: int, degrees: float, score: Callable) -> Vector3:
 	var best := Vector3.RIGHT
 	var best_s := -INF
-	for axis in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
+	for axis: Variant in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
 		sk.set_bone_pose_rotation(bone, pose * Quaternion(axis, deg_to_rad(degrees)))
 		var p: Vector3 = sk.global_transform * sk.get_bone_global_pose(hand_i).origin
 		var s: float = score.call(p - sk.global_position)

@@ -87,7 +87,7 @@ const DEFAULT_SEARCH_TIME := 0.15   # (playtest: 0.6 felt like the game hanging)
 ## 4. BODIES
 ## ---------------------------------------------------------------------
 ## How many dead bodies lie around the garage each load (random in range).
-const BODIES := Vector2i(2, 4)
+const BODIES := Vector2i(0, 2)
 
 
 ## ---------------------------------------------------------------------
@@ -100,7 +100,7 @@ static func roll(table: String) -> Array:
 	if not TABLES.has(table):
 		push_warning("LootSheet: no table called '%s'." % table)
 		return out
-	for line in TABLES[table]:
+	for line: Variant in TABLES[table]:
 		if not ITEMS.has(line.item):
 			push_warning("LootSheet: table '%s' has an item '%s' that isn't in ITEMS." % [table, line.item])
 			continue

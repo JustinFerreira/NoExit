@@ -89,7 +89,7 @@ func start_typewriter_effect(label: RichTextLabel, text: String, identifier: Str
 	is_typing = true
 
 	# Create a new timer for this specific typewriter
-	var _timer = Timer.new()
+	var _timer := Timer.new()
 	_timer.one_shot = true
 	add_child(_timer)
 
@@ -118,8 +118,8 @@ func _on_typewriter_timeout(identifier: String) -> void:
 	if not typewriter_timers.has(identifier):
 		return
 
-	var data = typewriter_timers[identifier]
-	var label = data["label"]
+	var data: Variant = typewriter_timers[identifier]
+	var label: Variant = data["label"]
 
 	if label == null:
 		stop_typewriter_effect(identifier)
@@ -132,9 +132,9 @@ func _on_typewriter_timeout(identifier: String) -> void:
 
 	# Continue if there are more characters to show
 	if label.visible_ratio < 1.0:
-		var remaining_time = typewriter_duration * (1.0 - label.visible_ratio)
-		var characters_remaining = (1.0 - label.visible_ratio) * 100
-		var time_per_character = remaining_time / characters_remaining if characters_remaining > 0 else 0.01
+		var remaining_time: Variant = typewriter_duration * (1.0 - label.visible_ratio)
+		var characters_remaining: Variant = (1.0 - label.visible_ratio) * 100
+		var time_per_character: Variant = remaining_time / characters_remaining if characters_remaining > 0 else 0.01
 
 		data["timer"].start(time_per_character)
 	else:
@@ -155,7 +155,7 @@ func skip_typewriter_effect() -> void:
 ## Stops the typing timer for one dialog label.
 func stop_typewriter_effect(identifier: String) -> void:
 	if typewriter_timers.has(identifier):
-		var data = typewriter_timers[identifier]
+		var data: Variant = typewriter_timers[identifier]
 		if data["timer"] and is_instance_valid(data["timer"]):
 			data["timer"].stop()
 			data["timer"].queue_free()
@@ -169,9 +169,9 @@ func stop_typewriter_effect(identifier: String) -> void:
 ## Shows every dialog that's still typing in full.
 func skip_all_typewriter_effects() -> void:
 	_finish_expand()   # a click while the box is opening opens it fully at once
-	for identifier in active_typewriters.duplicate():
+	for identifier: Variant in active_typewriters.duplicate():
 		if typewriter_timers.has(identifier):
-			var data = typewriter_timers[identifier]
+			var data: Variant = typewriter_timers[identifier]
 			if data["label"]:
 				data["label"].visible_ratio = 1.0
 			stop_typewriter_effect(identifier)
@@ -181,13 +181,13 @@ func skip_all_typewriter_effects() -> void:
 ## This function creates dialog
 ## which appears at the top of the screen
 ## and stays until the player clicks the Interact button
-func player_interact_dialog(text: String):
+func player_interact_dialog(text: String) -> void:
 	PlayerManager.dialoging = true
 	character_panel.visible = false
 	dialog_label.visible = true
 	animation_player.play("reveal")
 
-	var formatted_text = "[color={color}]{text}[/color]".format({
+	var formatted_text := "[color={color}]{text}[/color]".format({
 		"color": "white",
 		"text": text
 	})
@@ -202,7 +202,7 @@ func player_interact_dialog(text: String):
 ## and appears at the top of the screen
 ## this dialog can also be cleared with interaction
 ## this dialog can be modified with colors aswell
-func show_temporary_dialog(text: String, duration: float = 5.0, color: String = "white"):
+func show_temporary_dialog(text: String, duration: float = 5.0, color: String = "white") -> void:
 	# Enable BBCode and set colored text
 	PlayerManager.dialoging = true
 	character_panel.visible = false
@@ -232,13 +232,13 @@ func show_temporary_dialog(text: String, duration: float = 5.0, color: String = 
 ## which appears at the bottom of the screen
 ## in a box
 ## and stays until the player clicks the Interact button
-func player_interact_dialog_pic(text: String):
+func player_interact_dialog_pic(text: String) -> void:
 	PlayerManager.dialoging = true
 	character_panel.visible = true
 	dialog_label.visible = false
 	animation_player.play("reveal")
 
-	var formatted_text = "[color={color}]{text}[/color]".format({
+	var formatted_text := "[color={color}]{text}[/color]".format({
 		"color": "white",
 		"text": text
 	})
@@ -249,19 +249,19 @@ func player_interact_dialog_pic(text: String):
 
 
 ## Character dialog with a hint line, from an interaction.
-func player_interact_dialog_pic_and_hint(characterText: String, hintText: String):
+func player_interact_dialog_pic_and_hint(characterText: String, hintText: String) -> void:
 	PlayerManager.dialoging = true
 	character_panel.visible = true
 	dialog_label.visible = true
 	animation_player.play("reveal")
 
 	# Store the formatted text for both labels
-	var formatted_character_text = "[color={color}]{text}[/color]".format({
+	var formatted_character_text := "[color={color}]{text}[/color]".format({
 		"color": "white",
 		"text": characterText
 	})
 
-	var formatted_hint_text = "[center][color={color}]Hint: {text}[/color][/center]".format({
+	var formatted_hint_text := "[center][color={color}]Hint: {text}[/color][/center]".format({
 		"color": "red",
 		"text": hintText
 	})
@@ -281,7 +281,7 @@ func player_interact_dialog_pic_and_hint(characterText: String, hintText: String
 ## which appears at the bottom of the screen
 ## in a box
 ## it will disapear after a duration
-func show_temporary_dialog_pic(text: String, duration: float = 5.0):
+func show_temporary_dialog_pic(text: String, duration: float = 5.0) -> void:
 	# Enable BBCode and set colored text
 	PlayerManager.dialoging = true
 	character_panel.visible = true
@@ -318,7 +318,7 @@ func show_temporary_dialog_pic(text: String, duration: float = 5.0):
 ## Starts a sequence of dialog which
 ## appears at the bottom of the screen
 ## in a box
-func player_interact_multi_dialog_pic(text_array: Array[String]):
+func player_interact_multi_dialog_pic(text_array: Array[String]) -> void:
 	UiManager.set_cursor_visible(false)
 	PlayerManager.dialoging = true
 	PlayerManager.multiDialog = true
@@ -332,7 +332,7 @@ func player_interact_multi_dialog_pic(text_array: Array[String]):
 	# Show first dialog
 	if current_dialog_array.size() > 0:
 		visible = true
-		var formatted_text = "[color={color}]{text}[/color]".format({
+		var formatted_text := "[color={color}]{text}[/color]".format({
 			"color": "white",
 			"text": current_dialog_array[0]
 		})
@@ -355,7 +355,7 @@ func show_next_dialog() -> bool:
 
 	if current_dialog_index < current_dialog_array.size():
 		# Show next dialog
-		var formatted_text = "[color={color}]{text}[/color]".format({
+		var formatted_text := "[color={color}]{text}[/color]".format({
 			"color": "white",
 			"text": current_dialog_array[current_dialog_index]
 		})
@@ -371,7 +371,7 @@ func show_next_dialog() -> bool:
 ## this is called when a
 ## sequence of dialog reaches
 ## the last part of the sequence
-func end_multi_dialog():
+func end_multi_dialog() -> void:
 	## Clean up and end the multi-dialog sequence.
 	UiManager.set_cursor_visible(true)
 	current_dialog_array = []
@@ -385,7 +385,7 @@ func end_multi_dialog():
 ## _on_timer_timeout
 ## this is called on the finish of
 ## the timer for temporary dialog
-func _on_timer_timeout():
+func _on_timer_timeout() -> void:
 	stop_typewriter_effect(str(dialog_label.get_path()))
 	stop_typewriter_effect("hint")
 	dialog_label.text = ""
@@ -399,7 +399,7 @@ func _on_timer_timeout():
 
 ## _on_animation_finished
 ## called when an animation is complete
-func _on_animation_finished(anim_name: String):
+func _on_animation_finished(anim_name: String) -> void:
 	if anim_name == "reveal":
 		PlayerManager.finishedDialogAnimation = true
 	if anim_name == "hide":

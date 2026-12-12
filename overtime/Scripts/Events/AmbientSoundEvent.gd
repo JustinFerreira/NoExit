@@ -33,7 +33,7 @@ func setup(m: Mode) -> void:
 	min_killer_distance = 30.0 if m == Mode.FOOTSTEPS else 0.0
 
 func _fire() -> void:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
 	var back: Vector3 = p.HEAD.global_basis.z

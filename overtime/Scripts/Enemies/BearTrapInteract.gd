@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 
 ## Is the player still looking at the trap?
 func _aimed_at() -> bool:
-	var p = PlayerManager.player
+	var p: Variant = PlayerManager.player
 	return is_instance_valid(p) and "last_collider" in p and p.last_collider == self
 
 ## Let go too early: the jaws snap back shut and the ring empties.
