@@ -34,7 +34,7 @@ func dance(seconds: float) -> void:
 	# typing one sits next to the skeleton)
 	var player: AnimationPlayer = idle_animation_player if idle_animation_player else root.get_node_or_null("AnimationPlayer")
 	_dance = Dance.start(sk, player)
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout
 	if not is_inside_tree():
 		return
 	Dance.stop(_dance)

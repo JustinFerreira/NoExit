@@ -444,7 +444,9 @@ func _hide_cover() -> void:
 		return
 	if _cover_tween:
 		_cover_tween.kill()
-	_cover_tween = create_tween()
+	# runs while paused too: pausing during a level change left the frozen
+	# picture up, over the pause menu
+	_cover_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_cover_tween.tween_property(_cover_rect, "modulate:a", 0.0, COVER_FADE)
 	_cover_tween.tween_callback(func() -> void:
 		_cover.visible = false

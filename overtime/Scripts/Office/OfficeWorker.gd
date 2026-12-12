@@ -237,11 +237,18 @@ func dance(seconds: float) -> void:
 	if is_dancing() or _skeleton == null:
 		return
 	_dance = Dance.start(_skeleton, _anim)
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout
 	if not is_inside_tree():
 		return
 	Dance.stop(_dance)
 	_dance = {}
+
+## The next frame the game is running: process_frame keeps coming while
+## it's paused, and the walking and waiting below carried on.
+func _next_frame() -> void:
+	await get_tree().process_frame
+	while is_inside_tree() and get_tree().paused:
+		await get_tree().process_frame
 
 ## Walks to a spot ({pos, face, sit}) over the navigation meshes, then
 ## stands / sits there facing its way. False if it couldn't get there.
@@ -282,7 +289,7 @@ func walk_to(s: Dictionary) -> bool:
 					play_idle()
 					if is_talking() and is_instance_valid(PlayerManager.player):
 						face_point(PlayerManager.player.global_position)
-				await get_tree().process_frame
+				await _next_frame()
 				if not is_inside_tree():
 					return false
 			play_walk()
@@ -304,7 +311,7 @@ func walk_to(s: Dictionary) -> bool:
 			if final_step and NpcAvoid.spot_taken(root, goal) and stuck < STUCK_TIME:
 				play_idle()
 				stuck += dt
-				await get_tree().process_frame
+				await _next_frame()
 				continue
 			# a doorway someone's coming through the other way: wait beside it
 			var door := NpcAvoid.door_check(root, root.global_position, goal)
@@ -312,7 +319,7 @@ func walk_to(s: Dictionary) -> bool:
 				_wait_beside(door.spot, dir, step, dt)
 				stuck = 0.0
 				best = INF
-				await get_tree().process_frame
+				await _next_frame()
 				continue
 			var want := dir
 			# boxed in a while (someone stood in a narrow way - the janitor
@@ -352,7 +359,7 @@ func walk_to(s: Dictionary) -> bool:
 				stuck += dt
 				if stuck > STUCK_TIME:
 					break
-			await get_tree().process_frame
+			await _next_frame()
 		if not is_inside_tree() or me != _walk_id:
 			return false
 	if s.has("face"):
@@ -370,7 +377,7 @@ func wait(seconds: float, anim := "") -> void:
 	if anim != "":
 		_play(anim)
 	while t < seconds and is_inside_tree():
-		await get_tree().process_frame
+		await _next_frame()
 		if not is_talking() and not is_dancing():
 			t += get_process_delta_time()
 

@@ -100,13 +100,13 @@ func _start() -> void:
 	_loop()
 
 func _first_errand(w: Node, delay: float) -> void:
-	await get_tree().create_timer(delay).timeout
+	await get_tree().create_timer(delay, false).timeout
 	if is_instance_valid(w) and not w.busy:
 		_errand(w)
 
 func _loop() -> void:
 	while is_inside_tree():
-		await get_tree().create_timer(TICK).timeout
+		await get_tree().create_timer(TICK, false).timeout
 		if not is_inside_tree():
 			return
 		_meeting_in -= TICK
@@ -286,7 +286,7 @@ func _go_to_meeting(w: Node, seat: Dictionary) -> void:
 
 func _run_meeting() -> void:
 	_meeting_on = true
-	await get_tree().create_timer(randf_range(MEETING_TIME.x, MEETING_TIME.y)).timeout
+	await get_tree().create_timer(randf_range(MEETING_TIME.x, MEETING_TIME.y), false).timeout
 	if not is_inside_tree():
 		return
 	if randf() < MESS_CHANCE * 1.5 and not _gather.is_empty() and is_instance_valid(_gather[0]):
@@ -329,7 +329,7 @@ func _blink(light: MeshInstance3D, seconds: float) -> void:
 	var t := 0.0
 	while t < seconds and is_instance_valid(light):
 		light.visible = not light.visible
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 		t += 0.25
 	if is_instance_valid(light):
 		light.visible = true
