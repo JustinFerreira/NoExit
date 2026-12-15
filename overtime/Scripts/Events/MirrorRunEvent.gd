@@ -29,6 +29,7 @@
 extends "res://Scripts/Events/GarageEvent.gd"
 
 const Mirror = preload("res://Scripts/Office/Mirror.gd")
+const MirrorBody = preload("res://Scripts/Player/MirrorBody.gd")
 const VanishWhenUnseen = preload("res://Scripts/Events/VanishWhenUnseen.gd")
 const EventDecals = preload("res://Scripts/Events/EventDecals.gd")
 const EventSounds = preload("res://Scripts/Events/EventSounds.gd")
@@ -80,14 +81,12 @@ func can_fire() -> bool:
 	if PlayerManager.dying or PlayerManager.hiding:
 		return false
 	var p: Variant = PlayerManager.player
-	if not is_instance_valid(p) or p.get_node_or_null("body") == null:
+	if not is_instance_valid(p):
 		return false
 	return EventDecals.parked_cars(get_tree(), p.global_position, Vector2(0.0, 18.0)).size() >= 3
 
 var _holder: Node3D
-var _double: MeshInstance3D
-## The model's resting tilt (the player's body without its turn).
-var _rest := Basis()
+var _double: MirrorBody
 ## [{t, pos}] - where the player has been (newest last).
 var _track := []
 ## pane key -> {mirror, since (time the player looked at it, -1 = not), car}
@@ -140,21 +139,17 @@ func _fire() -> void:
 ## The double
 ## ---------------------------------------------------------------------
 
-## A copy of the player's body model, on the mirrors-only layer.
+## A copy of the player's reflection (MirrorBody), on the mirrors-only layer.
 func _make_double(p: Node3D) -> void:
-	var body := p.get_node("body") as MeshInstance3D
-	_double = MeshInstance3D.new()
+	_double = MirrorBody.new()
 	_double.name = "Double"
-	_double.mesh = body.mesh
-	var mat := (body.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D if body.material_override is StandardMaterial3D else StandardMaterial3D.new()
+	var mat := _double.material.duplicate() as StandardMaterial3D
 	mat.emission_enabled = true
 	mat.emission = GLOW
 	mat.emission_energy_multiplier = GLOW_ENERGY
-	_double.material_override = mat
-	_double.layers = Mirror.REFLECT_BIT
-	_double.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_double.material = mat
 	_holder.add_child(_double)
-	_rest = Basis.from_euler(Vector3(body.rotation.x, 0.0, body.rotation.z)).scaled(body.scale)
+	_double.build(p, Mirror.REFLECT_BIT)
 	# starts a little behind them, facing the way they look
 	var f := _flat(-p.CAMERA.global_basis.z)
 	_place(p.global_position - f * GAP.x, f)
@@ -162,7 +157,7 @@ func _make_double(p: Node3D) -> void:
 
 ## The double standing at `at` (feet), facing `dir`.
 func _place(at: Vector3, dir: Vector3) -> void:
-	_double.global_transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)) * _rest, at)
+	_double.global_transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)), at)
 
 func _head() -> Vector3:
 	return _double.global_position + Vector3.UP * 2.8

@@ -133,4 +133,4 @@ func _on_main_menu_btn_pressed() -> void:
 
 	PlayerManager.ResetPlayer()
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://Menus/MainMenu.tscn")
+	GameState.change_level("res://Menus/MainMenu.tscn")

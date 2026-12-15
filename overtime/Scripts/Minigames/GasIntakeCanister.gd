@@ -12,20 +12,24 @@ extends MeshInstance3D
 ##
 @onready var GasIntakeSweetSpot: MeshInstance3D = $"../GasIntakeSweetSpot"
 @onready var progress_bar: TextureProgressBar = get_node_or_null("../GasIntakeCam/GasIntakeGame/TextureProgressBar")
-var mouse_clicking: Node = null
-var hint_label: Node = null
+## What to do, along the top (made when the minigame first opens).
+var _label: Label = null
 
 var progress_bar_value: float = 0.0
 
 ## Gas Canister movement variables
-var fall_speed: float = 30.5
+var fall_speed: float = 30.0
 
-var lift_speed: float = 30
+var lift_speed: float = 30.0
+
+## it eases into a rise or a fall instead of jerking (units per second, per second)
+var can_accel: float = 110.0
+var _can_speed := 0.0
 
 ## progress variables
 var car_filled: float = 0.0
 
-var fill_speed: float = 0.1
+var fill_speed: float = 0.14
 
 
 ## range of points for gas canister and sweet spot
@@ -36,20 +40,19 @@ var highestPointGasCanister: float = 150.9
 var highestPointSweetSpot: float = 100.6
 
 ## sweet spot movement variables
-var sweet_spot_move_speed: float = 25.5  # Adjust for faster/slower movement
+var sweet_spot_move_speed: float = 18.0  # Adjust for faster/slower movement
 var sweet_spot_direction: float = 1     # 1 for moving up, -1 for moving down
 
 
 func _ready() -> void:
 	_make_target()
-	mouse_clicking = get_node_or_null("../GasIntakeCam/GasIntakeGame/MouseClicking")
-	hint_label = get_node_or_null("../GasIntakeCam/GasIntakeGame/Label")
 
 
 var _was_on := false
 func _process(delta: float) -> void:
 	if not PlayerManager.minigameTwo:
 		_was_on = false
+		_can_speed = 0.0
 	if not PlayerManager.minigameTwo and is_instance_valid(_stream) and _stream.visible:
 		_stream.visible = false
 		if is_instance_valid(_splash):
@@ -66,6 +69,8 @@ func _process(delta: float) -> void:
 
 		if not _was_on:
 			_was_on = true
+			if _label == null:
+				_label = UiManager.minigame_text($"../GasIntakeCam/GasIntakeGame")
 			_refresh_car_rids()   # (a flat tire may have been added since last time)
 		if not _target_fitted:
 			_back_camera_up()
@@ -73,39 +78,32 @@ func _process(delta: float) -> void:
 			_place_can()
 		_move_sweet_spot(delta)
 		_update_stream()
+		var hold := "Hold your finger down" if TouchControls.in_use() else "Hold the mouse button"
+		_label.text = "Pouring in - keep it there" if _on_target else hold + " to lift the can - pour into the target"
 
 		# Fills only while the gas actually pours into the target (the stream
 		# from the spout, falling as it goes, passes through it)
 		if _stream_hits_target():
 			# Per second, scaled so it fills like it did at 60 FPS on any frame rate.
 			car_filled += fill_speed * delta * 60.0
-			progress_bar_value += 0.1 * delta * 60.0
+			progress_bar_value += fill_speed * delta * 60.0
 			progress_bar.value = progress_bar_value
 			AudioManager.play_sound_loop(AudioManager.Glug, "glug")
 			if PlayerManager.minigameTwoPassed:
 				AudioManager.stop_loop("glug")
 		else:
 			AudioManager.stop_loop("glug")
-		## Test if Gas Canister should be rising
-		## checking if actioning is on
-		## checking if it has reached highest point
-		if PlayerManager.actioning == true && self.position.y <= highestPointGasCanister:
-			PlayerManager.Gas_Canister.position.y += lift_speed * delta
-		## Test to see if it should be falling by seeing visibility
-		## and checking if it has reached lowest point
-		## checking if actioing is off
-		if self.visible == true && self.position.y >= lowestPointGasCanister && PlayerManager.actioning == false:
-			self.position.y -= fall_speed * delta
+		# Held: it rises. Let go: it comes down.
+		_can_speed = move_toward(_can_speed, lift_speed if PlayerManager.actioning else -fall_speed, can_accel * delta)
+		var y := position.y + _can_speed * delta
+		position.y = clampf(y, lowestPointGasCanister, highestPointGasCanister)
+		if y < lowestPointGasCanister or y > highestPointGasCanister:
+			_can_speed = 0.0
 
 
 ## this function takes in the parameter value from the progress bar
 ## this then compares the value to pre determined values to have different effects
 func _on_progress_bar_value_changed(value: float) -> void:
-	if value >= 25:
-		if mouse_clicking:
-			mouse_clicking.visible = false
-		if hint_label:
-			hint_label.visible = false
 	if value == 100:
 		if PlayerManager.Enemy:
 			PlayerManager.Enemy.exit_stalking_mode()
@@ -139,8 +137,8 @@ func _on_progress_bar_value_changed(value: float) -> void:
 ## the can with the target, and both pour in. Too high or too low, it carries
 ## over or falls short.
 const POUR_TIME := 0.22          # seconds from the nozzle to the intake, held just right
-const REACH_TIME := Vector2(0.1, 0.36)    # the quickest and slowest the arc gets to the target (in range)
-const LOW_REACH := 0.06          # how far below the target the spout can be and still pour in
+const REACH_TIME := Vector2(0.1, 0.4)    # the quickest and slowest the arc gets to the target (in range)
+const LOW_REACH := 0.18          # how far below the target the spout can be and still pour in
 const POUR_UP := 0.5             # how fast it rises leaving the nozzle
 const POUR_REACH := 0.4          # the can's nozzle is set this far beside the target
 const POUR_GRAVITY := 12.0       # how fast it falls (the garage is ~2x real size)
@@ -660,8 +658,9 @@ func _fit_target_out() -> void:
 ## between its max height and lowest point
 func _move_sweet_spot(delta: float) -> void:
 
-	# Move the sweet spot
-	GasIntakeSweetSpot.position.y += sweet_spot_move_speed * sweet_spot_direction * delta
+	# Move the sweet spot, slowing down as it gets near either end
+	var to_end := minf(GasIntakeSweetSpot.position.y - lowestPointSweetSpot, highestPointSweetSpot - GasIntakeSweetSpot.position.y)
+	GasIntakeSweetSpot.position.y += sweet_spot_move_speed * clampf(to_end / 20.0, 0.3, 1.0) * sweet_spot_direction * delta
 
 	# Reverse direction when hitting boundaries
 	if GasIntakeSweetSpot.position.y >= highestPointSweetSpot:
@@ -704,7 +703,7 @@ func _make_target() -> void:
 	mat.no_depth_test = true
 	mat.render_priority = 10
 	var quad := QuadMesh.new()
-	quad.size = Vector2(2.0, 2.0)   # twice the old box: easier to read (only its height counts)
+	quad.size = Vector2(2.6, 2.6)   # well over the old box: easier to read (only its height counts)
 	spot.mesh = quad
 	spot.material_override = mat
 	_target_mat = mat

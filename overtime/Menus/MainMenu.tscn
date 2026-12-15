@@ -2,9 +2,8 @@
 
 [ext_resource type="Script" path="res://Scripts/UI/MainMenu.gd" id="1_hn4jk"]
 [ext_resource type="PackedScene" uid="uid://bbptuv1do4fe" path="res://Menus/SettingsMenu.tscn" id="2_5eyd3"]
-[ext_resource type="PackedScene" uid="uid://bexynbhcvlv2i" path="res://Levels/Greyboxing/Offices/MainMenuOfficeGreybox.tscn" id="2_i02da"]
+[ext_resource type="PackedScene" path="res://Menus/MenuOffice.tscn" id="2_i02da"]
 [ext_resource type="FontFile" uid="uid://41y7qinwa7cl" path="res://Assets/Fonts/Perfect_DOS_VGA_437.ttf" id="2_pcltc"]
-[ext_resource type="PackedScene" uid="uid://cqbiktwssofkk" path="res://Levels/Greyboxing/Offices/EmptyOfficeGreybox.tscn" id="4_yc7rf"]
 [ext_resource type="Shader" path="res://Assets/Shaders/ps1_post_process.gdshader" id="6_pqrj5"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xva8m"]
@@ -95,13 +94,34 @@ shader = ExtResource("6_pqrj5")
 shader_parameter/viewport_size = Vector2(640, 480)
 shader_parameter/virtual_resolution = Vector2(320, 240)
 
+[sub_resource type="Animation" id="CameraDrift"]
+resource_name = "drift"
+length = 5.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SubViewportContainer/SubViewport/Camera3D:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.06667, 2.03333, 3.03333, 4, 5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.05, 2.15, 2.1), Vector3(0.75, 2.15, 2.1), Vector3(0.9, 3.511, 2.1), Vector3(-0.6047, 3.814, 2.1), Vector3(0.15, 2.3, 1.6), Vector3(-0.05, 2.15, 2.1)]
+}
+
+[sub_resource type="AnimationLibrary" id="CameraLibrary"]
+_data = {
+&"drift": SubResource("CameraDrift")
+}
+
 [node name="MainMenu" type="CanvasLayer"]
 script = ExtResource("1_hn4jk")
 
-[node name="MainMenuOfficeGreybox" parent="." instance=ExtResource("2_i02da")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8691, -10.1122, -11.9224)
+[node name="MenuOffice" parent="." instance=ExtResource("2_i02da")]
 
-[node name="SubViewportContainer" type="SubViewportContainer" parent="MainMenuOfficeGreybox"]
+[node name="SubViewportContainer" type="SubViewportContainer" parent="MenuOffice"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -109,7 +129,7 @@ grow_horizontal = 2
 grow_vertical = 2
 stretch = true
 
-[node name="SubViewport" type="SubViewport" parent="MainMenuOfficeGreybox/SubViewportContainer"]
+[node name="SubViewport" type="SubViewport" parent="MenuOffice/SubViewportContainer"]
 handle_input_locally = false
 msaa_3d = 3
 use_taa = true
@@ -117,8 +137,13 @@ use_debanding = true
 size = Vector2i(640, 480)
 render_target_update_mode = 4
 
-[node name="Camera3D" type="Camera3D" parent="MainMenuOfficeGreybox/SubViewportContainer/SubViewport"]
-transform = Transform3D(0.258387, -0.108337, 0.959948, -0.0156272, 0.993093, 0.116284, -0.965915, -0.0450476, 0.254909, -2.9215, 3.32228, 11.4825)
+[node name="Camera3D" type="Camera3D" parent="MenuOffice/SubViewportContainer/SubViewport"]
+transform = Transform3D(0.984808, -0.0516386, 0.165792, 0, 0.954761, 0.297375, -0.173648, -0.292857, 0.940256, -0.05, 2.15, 2.1)
+
+[node name="CameraDrift" type="AnimationPlayer" parent="MenuOffice"]
+libraries/ = SubResource("CameraLibrary")
+autoplay = &"drift"
+speed_scale = 0.2
 
 [node name="BackGround" type="Node3D" parent="."]
 
@@ -146,7 +171,7 @@ layout_mode = 2
 [node name="GameTitle" type="Label" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 45
 text = "END SHIFT"
@@ -155,11 +180,11 @@ text = "END SHIFT"
 layout_mode = 2
 theme_override_constants/margin_top = 30
 
-[node name="NewGameBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
+[node name="PlayBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -173,26 +198,13 @@ theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
 theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
-text = "New Game"
-
-[node name="RogueBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
-layout_mode = 2
-size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
-theme_override_fonts/font = ExtResource("2_pcltc")
-theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
-text = "Rogue Mode"
+text = "Play"
 
 [node name="StartBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -212,7 +224,7 @@ text = "Loop Select"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -232,7 +244,7 @@ text = "Settings"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -273,7 +285,7 @@ layout_mode = 2
 [node name="GameTitle" type="Label" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 45
 text = "END SHIFT"
@@ -286,7 +298,7 @@ theme_override_constants/margin_top = 30
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -310,7 +322,7 @@ theme_override_constants/margin_top = 20
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -330,7 +342,7 @@ text = "Loop 0"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -350,7 +362,7 @@ text = "Loop 1"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -370,7 +382,7 @@ text = "Parking Garage"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -390,7 +402,7 @@ text = "Opening Cutscene"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -410,7 +422,7 @@ text = "New_Office"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -430,7 +442,7 @@ text = "Test Parking Garage"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -454,7 +466,7 @@ theme_override_constants/h_separation = 24
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -474,7 +486,7 @@ text = "Fitted Office"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -494,7 +506,7 @@ text = "Fitted Garage"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -514,7 +526,7 @@ text = "Model Lineup"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -534,7 +546,7 @@ text = "Shadow Lab"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -554,7 +566,7 @@ text = "Office Shadows"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -574,7 +586,7 @@ text = "Real Size"
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
-theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.02, 0.02, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
 theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
@@ -599,10 +611,6 @@ speed_scale = 0.2
 [node name="SettingsMenu" parent="." instance=ExtResource("2_5eyd3")]
 visible = false
 
-[node name="EmptyOfficeGreybox" parent="." instance=ExtResource("4_yc7rf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8669, -10.1064, -11.9154)
-visible = false
-
 [node name="FadeColorRect" type="ColorRect" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
@@ -620,8 +628,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[connection signal="pressed" from="MainMenuFirstScreen/MarginContainer/VBoxContainer/NewGameBtn" to="." method="_on_new_game_btn_pressed"]
-[connection signal="pressed" from="MainMenuFirstScreen/MarginContainer/VBoxContainer/RogueBtn" to="." method="_on_rogue_btn_pressed"]
+[connection signal="pressed" from="MainMenuFirstScreen/MarginContainer/VBoxContainer/PlayBtn" to="." method="_on_play_btn_pressed"]
 [connection signal="pressed" from="MainMenuFirstScreen/MarginContainer/VBoxContainer/StartBtn" to="." method="_on_start_btn_pressed"]
 [connection signal="pressed" from="MainMenuFirstScreen/MarginContainer/VBoxContainer/SettingsBtn" to="." method="_on_settings_btn_pressed"]
 [connection signal="pressed" from="MainMenuFirstScreen/MarginContainer/VBoxContainer/QuitBtn" to="." method="_on_quit_btn_pressed"]

@@ -1212,7 +1212,7 @@ sight_fov_degrees = 60.0
 sight_height_offset = 1.88318
 can_kill_player = true
 face_height = 1.99396
-kill_look_down_degrees = 12.0
+kill_look_down_degrees = 0.0
 kill_distance = 1.7
 game_over_delay = 2.0
 

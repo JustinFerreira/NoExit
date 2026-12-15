@@ -10,7 +10,7 @@
 ##   real doorway into each room - placed clear of the corner cubicles,
 ##   the plants, the fire alarm and the corkboards on that wall.
 ## - Sized for the office: the level is built about UNIT (1.8) times real
-##   size (the player stands 3.3 m tall), so the rooms are office height
+##   size (the player stands 3.1 units tall), so the rooms are office height
 ##   with big doorways, and the furniture is laid out in real metres inside
 ##   a pivot per room scaled by UNIT (_furnish_*: x 0..W left to right, z
 ##   0..D from the back wall towards the office, W/D the room's size in
@@ -35,7 +35,7 @@
 
 extends Node3D
 
-## How many level units make a real metre (the player is 3.3 tall here).
+## How many level units make a real metre (the player is 3.1 tall here: 1.73 m).
 const UNIT := 1.8
 ## The office's back wall (its inside face) and the new rooms behind it.
 const WALL_Z := -24.67

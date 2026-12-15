@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://Scripts/Levels/ParkingGarage.gd" id="1_sgk3y"]
 [ext_resource type="Script" path="res://Scripts/Events/fog_killer_eyes.gd" id="2_t2ubr"]
 [ext_resource type="Script" path="res://Scripts/Levels/MarkingUnwrappedParkingGarage.gd" id="3_u0wie"]
-[ext_resource type="Texture2D" path="res://Levels/Greyboxing/Textures/garage_floor_darker.png" id="4_mhty6"]
+[ext_resource type="Texture2D" path="res://Levels/Greyboxing/Textures/garage_floor.png" id="4_mhty6"]
 [ext_resource type="ArrayMesh" path="res://Levels/Greyboxing/Models/ParkingGarageMesh.obj" id="5_sk3we"]
 [ext_resource type="ArrayMesh" uid="uid://jx6q3wt6ssnh" path="res://Assets/Environments/Garage/GaragePole/M_GaragePole.obj" id="9_8iqor"]
 [ext_resource type="ArrayMesh" uid="uid://b58ss2yuhoohr" path="res://Assets/Environments/Garage/ParkingDrum/M_ParkingDrum_Unwrapped.obj" id="13_p28el"]
@@ -170,10 +170,7 @@
 [ext_resource type="AudioStream" path="res://Assets/Audio/SFX/old-maruti-car-unlock-sound-keyless-entry-beep-327691.mp3" id="181_ev8kn"]
 [ext_resource type="Script" path="res://Scripts/Minigames/CarKeyNoise.gd" id="182_3gv2l"]
 [ext_resource type="Script" path="res://Scripts/Minigames/HotWireGame.gd" id="183_glne7"]
-[ext_resource type="FontFile" path="res://Assets/Fonts/Perfect_DOS_VGA_437.ttf" id="184_nthl8"]
 [ext_resource type="Texture2D" path="res://Assets/UI/gas_meter.png" id="185_ykp3p"]
-[ext_resource type="Texture2D" path="res://Assets/UI/LMB_icon.png" id="186_cjs5g"]
-[ext_resource type="ArrayMesh" path="res://Assets/Characters/Killer/Models/M_KillerPrimitive.obj" id="187_kugk8"]
 [ext_resource type="Texture2D" path="res://Assets/Environments/Garage/GasCanister/Textures/M_GasCanister_Unwrapped_BaseColor.png" id="188_osal6"]
 [ext_resource type="Texture2D" path="res://Assets/Environments/Garage/GasCanister/Textures/M_GasCanister_Unwrapped_Metalic_and_Rougness.png" id="189_ox61d"]
 [ext_resource type="Texture2D" path="res://Assets/Environments/Garage/GasCanister/Textures/M_GasCanister_Unwrapped_Normal.png" id="190_d5nah"]
@@ -268,6 +265,7 @@ agent_radius = 0.6
 agent_max_climb = 0.25
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_js0h3"]
+albedo_color = Color(0.75, 0.75, 0.75, 1)
 albedo_texture = ExtResource("4_mhty6")
 uv1_scale = Vector3(300, 300, 300)
 texture_filter = 0
@@ -522,11 +520,13 @@ size = Vector2(114.7, 20)
 size = Vector2(114.7, 20)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0wgu5"]
+albedo_color = Color(0.75, 0.75, 0.75, 1)
 albedo_texture = ExtResource("4_mhty6")
 uv1_scale = Vector3(1, 48, 3.225)
 texture_filter = 0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qxpgm"]
+albedo_color = Color(0.75, 0.75, 0.75, 1)
 albedo_texture = ExtResource("4_mhty6")
 uv1_scale = Vector3(1, 12, 0.5)
 texture_filter = 0
@@ -1408,6 +1408,7 @@ texture_filter = 0
 size = Vector2(2, 4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aq4bi"]
+albedo_color = Color(0.75, 0.75, 0.75, 1)
 albedo_texture = ExtResource("4_mhty6")
 uv1_scale = Vector3(0.25, 2, 0.25)
 texture_filter = 0
@@ -1925,42 +1926,6 @@ _data = {
 "GasCap": SubResource("Animation_5wi3a"),
 "GasCapClose": SubResource("Animation_mr2rp"),
 "RESET": SubResource("Animation_qqahc")
-}
-
-[sub_resource type="Animation" id="Animation_sseij"]
-resource_name = "MouseClicking"
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:frame")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.5),
-"transitions": PackedFloat32Array(1, 1),
-"update": 1,
-"values": [0, 1]
-}
-
-[sub_resource type="Animation" id="Animation_j10hk"]
-length = 0.001
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:frame")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 1,
-"values": [0]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_t71il"]
-_data = {
-"MouseClicking": SubResource("Animation_sseij"),
-"RESET": SubResource("Animation_j10hk")
 }
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_avy10"]
@@ -3044,8 +3009,22 @@ points = PackedVector3Array(106.383, 74.4235, 88.877, 106.383, 58.765, 88.877, 4
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_irxsv"]
 points = PackedVector3Array(106.383, 74.4235, 88.877, 106.383, 58.765, 88.877, 43.7, 74.4235, -224.486, 77.1575, 7.7253, -207.651, -50.3145, -3.91766, 253.413, -89.494, 3.9238, -177.413, -57.694, 106.789, 45.8139, 82.859, -3.91766, 245.608, -18.9419, 58.765, 253.413, -73.7975, 74.4235, -208.779, 59.885, 107.579, -114.083, -105.17, 74.4235, 88.877, -89.494, -3.91766, 229.901, 75.0315, 58.765, 237.754, 58.7475, 106.642, 45.7303, -52.7925, 108.63, -124.074, -81.646, 50.948, 245.608, 75.0315, 74.4235, -208.779, -78.065, 21.2997, -221.425, 77.278, 0.3355, -83.7815, -2.79061, 113.462, 11.6225, 78.871, 21.4935, -220.184, -50.3145, 74.4235, -224.486, 82.859, 50.948, 245.608, -76.065, 0.3355, -83.7815, 31.6016, 113.889, -78.0015, 33.9441, 14.2975, 255.55, -68.64, 7.7253, -214.96, -73.7975, 58.765, 237.754, 37.4068, 105.597, 58.505, -58.9785, 107.847, -114.809, -36.991, 113.48, -70.473)
 
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_dim"]
+sky_top_color = Color(1, 0.97, 0.9, 1)
+sky_horizon_color = Color(0.55, 0.55, 0.55, 1)
+ground_bottom_color = Color(0.5, 0.5, 0.5, 1)
+ground_horizon_color = Color(0.45, 0.45, 0.45, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="Sky_dim"]
+sky_material = SubResource("ProceduralSkyMaterial_dim")
+radiance_size = 1
+
 [sub_resource type="Environment" id="Environment_jukwc"]
 background_mode = 1
+sky = SubResource("Sky_dim")
+ambient_light_source = 3
+reflected_light_source = 2
 volumetric_fog_enabled = true
 volumetric_fog_density = 0.0891
 
@@ -3357,6 +3336,7 @@ shader_parameter/snap_enabled = true
 shader_parameter/snap_resolution = 200.0
 shader_parameter/affine_weight = 0.1
 shader_parameter/albedo_texture = ExtResource("256_xn281")
+shader_parameter/brightness = 0.4
 
 [sub_resource type="Animation" id="Animation_i5qio"]
 resource_name = "death"
@@ -4230,53 +4210,6 @@ points = PackedVector3Array(-1.21711, -20.1399, -2.28435, 1.21711, 20.1399, 2.28
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_64vtp"]
 points = PackedVector3Array(-1.21711, -20.1399, -2.28435, 1.21711, 20.1399, 2.28435, 1.21711, -20.1399, 2.28435, 1.21711, 20.1399, -2.28435, -1.21711, 20.1399, 2.28435, 1.21711, -20.1399, -2.28435, -1.21711, -20.1399, 2.28435, -1.21711, 20.1399, -2.28435)
-
-[sub_resource type="BoxMesh" id="BoxMesh_287rd"]
-size = Vector3(4.03887, 77.6138, 88.0483)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_s72b0"]
-points = PackedVector3Array(-2.01943, -38.8069, -44.0242, 2.01943, 38.8069, 44.0242, 2.01943, -38.8069, 44.0242, 2.01943, 38.8069, -44.0242, -2.01943, 38.8069, 44.0242, 2.01943, -38.8069, -44.0242, -2.01943, -38.8069, 44.0242, -2.01943, 38.8069, -44.0242)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_syma3"]
-points = PackedVector3Array(-2.01943, -38.8069, -44.0242, 2.01943, 38.8069, 44.0242, 2.01943, -38.8069, 44.0242, 2.01943, 38.8069, -44.0242, -2.01943, 38.8069, 44.0242, 2.01943, -38.8069, -44.0242, -2.01943, -38.8069, 44.0242, -2.01943, 38.8069, -44.0242)
-
-[sub_resource type="BoxMesh" id="BoxMesh_tyadr"]
-size = Vector3(4.03887, 77.6138, 88.2192)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_w68oa"]
-points = PackedVector3Array(-2.01943, -38.8069, -44.1096, 2.01943, 38.8069, 44.1096, 2.01943, -38.8069, 44.1096, 2.01943, 38.8069, -44.1096, -2.01943, 38.8069, 44.1096, 2.01943, -38.8069, -44.1096, -2.01943, -38.8069, 44.1096, -2.01943, 38.8069, -44.1096)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_c6tpk"]
-points = PackedVector3Array(-2.01943, -38.8069, -44.1096, 2.01943, 38.8069, 44.1096, 2.01943, -38.8069, 44.1096, 2.01943, 38.8069, -44.1096, -2.01943, 38.8069, 44.1096, 2.01943, -38.8069, -44.1096, -2.01943, -38.8069, 44.1096, -2.01943, 38.8069, -44.1096)
-
-[sub_resource type="BoxMesh" id="BoxMesh_l6swp"]
-size = Vector3(4.03887, 77.6138, 102.212)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_4paot"]
-points = PackedVector3Array(-2.01943, -38.8069, -51.106, 2.01943, 38.8069, 51.106, 2.01943, -38.8069, 51.106, 2.01943, 38.8069, -51.106, -2.01943, 38.8069, 51.106, 2.01943, -38.8069, -51.106, -2.01943, -38.8069, 51.106, -2.01943, 38.8069, -51.106)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_tg4im"]
-points = PackedVector3Array(-2.01943, -38.8069, -51.106, 2.01943, 38.8069, 51.106, 2.01943, -38.8069, 51.106, 2.01943, 38.8069, -51.106, -2.01943, 38.8069, 51.106, 2.01943, -38.8069, -51.106, -2.01943, -38.8069, 51.106, -2.01943, 38.8069, -51.106)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dsjr8"]
-albedo_color = Color(1, 1, 1, 0)
-
-[sub_resource type="BoxMesh" id="BoxMesh_176gl"]
-size = Vector3(4.03887, 77.6138, 102.212)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_cvby3"]
-points = PackedVector3Array(-2.01943, -38.8069, -51.106, 2.01943, 38.8069, 51.106, 2.01943, -38.8069, 51.106, 2.01943, 38.8069, -51.106, -2.01943, 38.8069, 51.106, 2.01943, -38.8069, -51.106, -2.01943, -38.8069, 51.106, -2.01943, 38.8069, -51.106)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_2xksj"]
-points = PackedVector3Array(-2.01943, -38.8069, -51.106, 2.01943, 38.8069, 51.106, 2.01943, -38.8069, 51.106, 2.01943, 38.8069, -51.106, -2.01943, 38.8069, 51.106, 2.01943, -38.8069, -51.106, -2.01943, -38.8069, 51.106, -2.01943, 38.8069, -51.106)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qcvoy"]
-albedo_color = Color(0.6, 0.0156863, 0.0156863, 1)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_jto68"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5xoof"]
-albedo_color = Color(0, 0, 0, 1)
 
 [sub_resource type="Animation" id="Animation_4m0ge"]
 resource_name = "PositiveBatteryFlash"
@@ -34761,18 +34694,6 @@ grow_vertical = 2
 mouse_filter = 1
 script = ExtResource("183_glne7")
 
-[node name="CenterContainer" type="CenterContainer" parent="NavigationRegion3D/Car/Head/Car_Cam/Minigame"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Button" type="Button" parent="NavigationRegion3D/Car/Head/Car_Cam/Minigame/CenterContainer"]
-layout_mode = 2
-text = "HOT WIRE CONFIRM"
-
 [node name="HoodCam" type="Camera3D" parent="NavigationRegion3D/Car"]
 transform = Transform3D(1, 2.98024e-08, -1.49011e-08, 7.66302e-09, 0.229522, 0.973303, 3.24269e-08, -0.973303, 0.229522, -36.2005, 93.6456, 174.394)
 
@@ -34783,19 +34704,6 @@ anchors_preset = 0
 offset_right = 435.0
 offset_bottom = 40.0
 mouse_filter = 2
-
-[node name="Label" type="Label" parent="NavigationRegion3D/Car/HoodCam/HoodGame"]
-layout_mode = 0
-offset_left = 5.0
-offset_top = 27.0
-offset_right = 1101.0
-offset_bottom = 153.0
-scale = Vector2(0.56, 1.00639)
-theme_override_fonts/font = ExtResource("184_nthl8")
-theme_override_font_sizes/font_size = 25
-text = "* Click then drag flashing wire to flashing red
-* Avoid bright white on battery
-* Press ESC to leave minigame with progress intact"
 
 [node name="WheelCam" type="Camera3D" parent="NavigationRegion3D/Car"]
 transform = Transform3D(0.0100878, 0, 0.999949, 0, 1, 0, -0.999949, 0, 0.0100878, 152.461, 10.8967, 146.987)
@@ -34825,40 +34733,6 @@ fill_mode = 3
 texture_under = ExtResource("185_ykp3p")
 texture_progress = ExtResource("185_ykp3p")
 tint_progress = Color(0.491, 1.09497e-06, 3.36915e-07, 1)
-
-[node name="CenterContainer" type="CenterContainer" parent="NavigationRegion3D/Car/GasIntakeCam/GasIntakeGame"]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -270.0
-offset_right = 270.0
-offset_bottom = 66.0
-grow_horizontal = 2
-
-[node name="Label" type="Label" parent="NavigationRegion3D/Car/GasIntakeCam/GasIntakeGame/CenterContainer"]
-layout_mode = 2
-theme_override_fonts/font = ExtResource("184_nthl8")
-theme_override_font_sizes/font_size = 20
-text = "Hold LMB to raise gas canister
-*Align gas canister with red cube*
-Press ESC to leave minigame with progress intact"
-horizontal_alignment = 1
-
-[node name="MouseClicking" type="Sprite2D" parent="NavigationRegion3D/Car/GasIntakeCam/GasIntakeGame/CenterContainer"]
-texture_filter = 1
-position = Vector2(266, 104)
-texture = ExtResource("186_cjs5g")
-hframes = 2
-
-[node name="MouseClickingAnimationPlayer" type="AnimationPlayer" parent="NavigationRegion3D/Car/GasIntakeCam/GasIntakeGame/CenterContainer/MouseClicking"]
-libraries = {
-"": SubResource("AnimationLibrary_t71il")
-}
-
-[node name="MKillerPrimitive" type="MeshInstance3D" parent="NavigationRegion3D/Car/GasIntakeCam/GasIntakeGame/CenterContainer/MouseClicking"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 145.876, 163.489, 264.387)
-mesh = ExtResource("187_kugk8")
 
 [node name="GasIntakeSweetSpot" type="MeshInstance3D" parent="NavigationRegion3D/Car"]
 transform = Transform3D(1.03919e-08, -4.20935, 0.294741, -1.64169e-07, -0.266453, -4.65625, 3.76326, -1.72816e-14, -2.03938e-07, 85.4225, 49.8965, -164.015)
@@ -47989,79 +47863,6 @@ shape = SubResource("ConvexPolygonShape3D_drw5c")
 [node name="CollisionShape3D2" type="CollisionShape3D" parent="Battery/ResetZone4/Area3D"]
 shape = SubResource("ConvexPolygonShape3D_64vtp")
 
-[node name="ResetZoneOutOfBounds" type="StaticBody3D" parent="Battery" groups=["battery_minigame", "resetzone"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.7773, 18.7721, 0)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Battery/ResetZoneOutOfBounds"]
-transparency = 1.0
-mesh = SubResource("BoxMesh_287rd")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Battery/ResetZoneOutOfBounds"]
-shape = SubResource("ConvexPolygonShape3D_s72b0")
-
-[node name="Area3D" type="Area3D" parent="Battery/ResetZoneOutOfBounds"]
-
-[node name="CollisionShape3D2" type="CollisionShape3D" parent="Battery/ResetZoneOutOfBounds/Area3D"]
-shape = SubResource("ConvexPolygonShape3D_syma3")
-
-[node name="ResetZoneOutOfBounds2" type="StaticBody3D" parent="Battery" groups=["battery_minigame", "resetzone"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.362, 18.7721, 0)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Battery/ResetZoneOutOfBounds2"]
-transparency = 1.0
-mesh = SubResource("BoxMesh_tyadr")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Battery/ResetZoneOutOfBounds2"]
-shape = SubResource("ConvexPolygonShape3D_w68oa")
-
-[node name="Area3D" type="Area3D" parent="Battery/ResetZoneOutOfBounds2"]
-
-[node name="CollisionShape3D2" type="CollisionShape3D" parent="Battery/ResetZoneOutOfBounds2/Area3D"]
-shape = SubResource("ConvexPolygonShape3D_c6tpk")
-
-[node name="ResetZoneOutOfBounds3" type="StaticBody3D" parent="Battery" groups=["battery_minigame", "resetzone"]]
-transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0.388008, 18.7721, 26.6708)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Battery/ResetZoneOutOfBounds3"]
-transparency = 1.0
-mesh = SubResource("BoxMesh_l6swp")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Battery/ResetZoneOutOfBounds3"]
-shape = SubResource("ConvexPolygonShape3D_4paot")
-
-[node name="Area3D" type="Area3D" parent="Battery/ResetZoneOutOfBounds3"]
-
-[node name="CollisionShape3D2" type="CollisionShape3D" parent="Battery/ResetZoneOutOfBounds3/Area3D"]
-shape = SubResource("ConvexPolygonShape3D_tg4im")
-
-[node name="ResetZoneOutOfBounds4" type="StaticBody3D" parent="Battery" groups=["battery_minigame", "resetzone"]]
-transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0.388008, 18.7721, -24.0159)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Battery/ResetZoneOutOfBounds4"]
-material_override = SubResource("StandardMaterial3D_dsjr8")
-transparency = 1.0
-mesh = SubResource("BoxMesh_176gl")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Battery/ResetZoneOutOfBounds4"]
-shape = SubResource("ConvexPolygonShape3D_cvby3")
-
-[node name="Area3D" type="Area3D" parent="Battery/ResetZoneOutOfBounds4"]
-
-[node name="CollisionShape3D2" type="CollisionShape3D" parent="Battery/ResetZoneOutOfBounds4/Area3D"]
-shape = SubResource("ConvexPolygonShape3D_2xksj")
-
-[node name="PositiveConnection" type="MeshInstance3D" parent="Battery"]
-transform = Transform3D(-0.0397369, 14.2944, 0, -3.67796, -0.154438, 0, 0, 0, 3.75527, -22, 21.3161, 4.20564)
-visible = false
-material_override = SubResource("StandardMaterial3D_qcvoy")
-mesh = SubResource("CylinderMesh_jto68")
-
-[node name="NegativeConnection" type="MeshInstance3D" parent="Battery"]
-transform = Transform3D(-0.0397369, 14.2944, 0, -3.67796, -0.154438, 0, 0, 0, 3.75527, 22.5949, 20.976, 4.03853)
-visible = false
-material_override = SubResource("StandardMaterial3D_5xoof")
-mesh = SubResource("CylinderMesh_jto68")
-
 [node name="PositiveBatteryFlashAnimationPlayer" type="AnimationPlayer" parent="Battery"]
 libraries = {
 "": SubResource("AnimationLibrary_swrr2")
@@ -48078,7 +47879,7 @@ light_energy = 10.43
 spot_range = 2687.69
 
 [node name="WireNegative" type="StaticBody3D" parent="." groups=["battery_minigame", "grabbable"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5721, 1.94619, 18.0499)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5721, 1.94619, 18.2899)
 script = ExtResource("273_1rmvj")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="WireNegative"]
@@ -48107,7 +47908,7 @@ libraries = {
 }
 
 [node name="WirePositive" type="StaticBody3D" parent="." groups=["battery_minigame", "grabbable"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.5861, 1.92341, 18.1386)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.5861, 1.92341, 18.3786)
 axis_lock_linear_y = true
 axis_lock_angular_y = true
 script = ExtResource("274_k0l1a")
@@ -49263,7 +49064,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.06, 10.375, 45.12)
 [connection signal="interacted" from="NavigationRegion3D/Car/Hood/Hood" to="NavigationRegion3D/Car/Hood/Hood" method="_on_interacted"]
 [connection signal="interacted" from="NavigationRegion3D/Car/GasCap/GasCap" to="NavigationRegion3D/Car/GasCap/GasCap" method="_on_interacted"]
 [connection signal="interacted" from="NavigationRegion3D/Car/SteeringWheel/SteeringWheel" to="NavigationRegion3D/Car/SteeringWheel/SteeringWheel" method="_on_interacted"]
-[connection signal="pressed" from="NavigationRegion3D/Car/Head/Car_Cam/Minigame/CenterContainer/Button" to="NavigationRegion3D/Car/Head/Car_Cam/Minigame" method="_on_button_pressed"]
 [connection signal="value_changed" from="NavigationRegion3D/Car/GasIntakeCam/GasIntakeGame/TextureProgressBar" to="NavigationRegion3D/Car/GasIntakeCanister" method="_on_progress_bar_value_changed"]
 [connection signal="area_entered" from="NavigationRegion3D/BearTraps/BearTrap/Area3D" to="NavigationRegion3D/BearTraps/BearTrap" method="_on_area_3d_area_entered"]
 [connection signal="interacted" from="NavigationRegion3D/BearTraps/BearTrap/StaticBody3D" to="NavigationRegion3D/BearTraps/BearTrap/StaticBody3D" method="_on_interacted"]

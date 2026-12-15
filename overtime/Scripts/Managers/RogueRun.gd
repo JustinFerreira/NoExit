@@ -22,7 +22,6 @@ signal run_ended(rounds_survived: int)
 
 const OFFICE := "res://Levels/Fitted/Office_Fitted.tscn"
 const GARAGE := "res://Levels/Fitted/ParkingGarage_Fitted.tscn"
-const SAVE_PATH := "user://rogue.cfg"
 
 ## Car problems.
 const GAS := "gas"
@@ -169,7 +168,7 @@ var best_rounds := 0
 var tire_fixed := false
 
 func _ready() -> void:
-	_load_best()
+	load_profile()
 
 ## ---------------------------------------------------------------------
 ## Run flow
@@ -187,6 +186,21 @@ func start_run() -> void:
 	office_data = {}          # a new office staff, no requests yet
 	_begin_round()
 
+## Carries on with a saved run (SaveManager): the same round and problems and
+## everything they had; the enemies are rolled again.
+func resume_run(run: Dictionary) -> void:
+	active = true
+	_last_lineup = ""
+	EventDirector.new_run()
+	round_number = int(run.get("round", 1))
+	office_data = run.get("office_data", {}).duplicate(true)
+	_begin_round(run.level, run)
+
+## This round as it's saved (see resume_run).
+func run_state() -> Dictionary:
+	return {"round": round_number, "problems": problems.duplicate(), "tire_fixed": tire_fixed,
+			"grabs": grabs_this_round, "blackout": blackout, "office_data": office_data.duplicate(true)}
+
 ## Dev (Enemies page): a line-up of its own - [{kind, speed, starer}] - used
 ## instead of the rolled one at the next round start (or every round).
 var dev_plan: Array = []
@@ -197,6 +211,7 @@ var dev_plan_every_round := false
 ## problems, enemies and rules are rolled as for that round. In the office,
 ## or straight into the garage.
 func dev_jump_to_round(n: int, to_garage: bool = false) -> void:
+	SaveManager.saving = false
 	if not active:
 		active = true
 		_last_lineup = ""
@@ -220,6 +235,10 @@ func complete_round() -> void:
 
 ## The player died: the run is over. Returns how many rounds they survived.
 func end_run() -> int:
+	SaveManager.forget_run()
+	return _stop_run()
+
+func _stop_run() -> int:
 	GameLog.event("ROUND", "run over at round %d" % round_number)
 	var survived := maxi(round_number - 1, 0)
 	_save_best(survived)
@@ -227,12 +246,12 @@ func end_run() -> int:
 	run_ended.emit(survived)
 	return survived
 
-## Leaves rogue mode (back to the main menu).
+## Leaves rogue mode (back to the main menu). The saved run stays.
 func quit_run() -> void:
 	if active:
-		end_run()
+		_stop_run()
 
-func _begin_round(level: String = OFFICE) -> void:
+func _begin_round(level: String = OFFICE, saved: Dictionary = {}) -> void:
 	GameLog.event("ROUND", "round %d begins (%s)" % [round_number, level.get_file()])
 	problems = roll_problems(round_number)
 	tire_fixed = not problems.has(TIRE)
@@ -262,7 +281,16 @@ func _begin_round(level: String = OFFICE) -> void:
 		illusions = dev_illusions
 		if not dev_plan_every_round:
 			dev_plan = []
+	if not saved.is_empty():
+		problems.assign(saved.get("problems", problems))
+		tire_fixed = bool(saved.get("tire_fixed", not problems.has(TIRE)))
+		grabs_this_round = int(saved.get("grabs", 0))
+		blackout = bool(saved.get("blackout", blackout))
+		SaveManager.restore(saved)
 	round_started.emit(round_number, problems)
+	if not saved.is_empty():
+		SaveManager.open(saved)
+		return
 	GameState.change_level(level)   # the office wakes the player up at their desk
 
 ## Picks this round's problems: 1 in round 1, up to all 3 from round 5.
@@ -565,14 +593,14 @@ func _make_flat_tire(garage: Node) -> void:
 	car.add_child(flat)
 
 ## ---------------------------------------------------------------------
-## Profile (saved between sessions): best run, unlocks
+## Profile (saved between sessions, in the time card being played - see
+## SaveManager): best run, unlocks
 ## ---------------------------------------------------------------------
 
-func _load_best() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) == OK:
-		best_rounds = int(cfg.get_value("rogue", "best_rounds", 0))
-		has_flashlight = bool(cfg.get_value("unlocks", "flashlight", false))
+func load_profile() -> void:
+	var profile := SaveManager.rogue_profile()
+	best_rounds = int(profile.get("best_rounds", 0))
+	has_flashlight = bool(profile.get("flashlight", false))
 
 func _save_best(rounds_survived: int) -> void:
 	if rounds_survived <= best_rounds:
@@ -581,10 +609,7 @@ func _save_best(rounds_survived: int) -> void:
 	_save_profile()
 
 func _save_profile() -> void:
-	var cfg := ConfigFile.new()
-	cfg.set_value("rogue", "best_rounds", best_rounds)
-	cfg.set_value("unlocks", "flashlight", has_flashlight)
-	cfg.save(SAVE_PATH)
+	SaveManager.save_rogue_profile(best_rounds, has_flashlight)
 
 ## ---------------------------------------------------------------------
 ## Flashlight and blackouts

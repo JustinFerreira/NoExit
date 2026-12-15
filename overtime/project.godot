@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Overtime"
 run/main_scene="res://Menus/SplashScreen.tscn"
-config/features=PackedStringArray("4.7", "Forward Plus")
+config/features=PackedStringArray("4.8", "Forward Plus")
 run/flush_stdout_on_print=true
 boot_splash/image="res://Assets/Logos/GTFO.png"
 config/icon="res://Assets/Logos/GTFO.png"
@@ -30,6 +30,7 @@ CameraManager="*res://Scripts/Managers/CameraManager.gd"
 UiManager="*res://Scripts/Managers/UIManager.gd"
 EventManager="*res://Scripts/Managers/EventManager.gd"
 HelperManager="*res://Scripts/Managers/HelperManager.gd"
+SaveManager="*res://Scripts/Managers/SaveManager.gd"
 RogueRun="*res://Scripts/Managers/RogueRun.gd"
 ControlsManager="*res://Scripts/Managers/ControlsManager.gd"
 TouchControls="*res://Scripts/UI/TouchControls.gd"

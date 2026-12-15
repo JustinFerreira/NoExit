@@ -3,13 +3,12 @@
 ## Last updated 8/17/26 by Justin Ferreira
 ## Condition UI Panel Script
 ## - Minimal, reusable popup for a "click this button to confirm"
-##   interaction - the same shape as the Hot Wire minigame's button, but
-##   generic so it isn't tied to that one minigame. Put this script on
+##   interaction. Put this script on
 ##   any Control that has a Button somewhere inside it, assign
 ##   confirm_button in the Inspector, and call open()/close() from
 ##   whatever triggers it (see UIConditionItem, which does this for you).
 ## - Starts hidden and handles the mouse-visible / mouse-captured swap
-##   itself, same as HotWireGame already does for the steering wheel.
+##   itself.
 
 extends Control
 class_name ConditionUIPanel

@@ -1,5 +1,6 @@
 [gd_scene load_steps=987 format=4]
 
+[ext_resource type="PackedScene" path="res://Assets/Environments/Office/TimePunch/TimeClock.tscn" id="timeclock"]
 [ext_resource type="Script" path="res://Scripts/Levels/Office.gd" id="1_xmx28"]
 [ext_resource type="Script" path="res://Scripts/Levels/MarkingEmptyOfficeGreybox.gd" id="2_rpoce"]
 [ext_resource type="ArrayMesh" path="res://Levels/Greyboxing/Models/OfficeMesh.obj" id="3_v5f0c"]
@@ -5266,8 +5267,25 @@ albedo_color = Color(0.6, 0.0156863, 0.0156863, 1)
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_yojrg"]
 points = PackedVector3Array(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, 0.5, -0.5, 0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5, -0.5, -0.5, -0.5, -0.5, 0.5, -0.5, 0.5, -0.5)
 
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_dim"]
+sky_top_color = Color(0.5, 0.5, 0.52, 1)
+sky_horizon_color = Color(0.5, 0.5, 0.52, 1)
+ground_bottom_color = Color(0.3, 0.3, 0.31, 1)
+ground_horizon_color = Color(0.3, 0.3, 0.31, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="Sky_dim"]
+sky_material = SubResource("ProceduralSkyMaterial_dim")
+radiance_size = 1
+
 [sub_resource type="Environment" id="Environment_x47e5"]
 background_mode = 1
+background_energy_multiplier = 0.3
+sky = SubResource("Sky_dim")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_white = 6.0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mf55r"]
 
@@ -35053,7 +35071,7 @@ libraries = {
 }
 
 [node name="Mug1A" type="Node3D" parent="NavigationRegion3D/Cubicle"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.366101, 1.26954, -0.399028)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1.26954, -0.06)
 
 [node name="Mug1A" type="MeshInstance3D" parent="NavigationRegion3D/Cubicle/Mug1A"]
 transform = Transform3D(0.0192008, 0, 0, 0, 0.0192008, 0, 0, 0, 0.0192008, -1.3411e-07, 0.0011481, -5.15059e-05)
@@ -35388,6 +35406,9 @@ libraries = {
 
 [node name="Player" parent="." instance=ExtResource("player_scene")]
 transform = Transform3D(-0.606127, 0, -0.795364, 0, 1, 0, 0.795364, 0, -0.606127, -1.15136, 0.0424516, 16.5229)
+
+[node name="TimeClock" parent="." instance=ExtResource("timeclock")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -39.3, 2.4, 3.6)
 
 [node name="Elevator" type="Node3D" parent="."]
 transform = Transform3D(-7.89454e-08, 0, 1.80606, 0, 1.80606, 0, -1.80606, 0, -7.89454e-08, -41.9768, 0, 8.311)

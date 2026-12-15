@@ -127,6 +127,8 @@ var _safe_poll := 0.0
 ## Safari only gives env(safe-area-inset-*) to the top page, so it's read
 ## there (the site page is the same origin) and cut down to the part that
 ## overlaps the game's iframe. Fractions of the game's size, "l,t,r,b".
+## Only while the game fills the screen: in the page, scrolling would slide
+## the UI around (tests/safe_area.mjs).
 const SAFE_AREA_JS := """(function(){try{
 var top=window,frame=null;
 try{if(window.parent!==window&&window.frameElement){top=window.parent;frame=window.frameElement;}}catch(e){}
@@ -137,7 +139,9 @@ var L=parseFloat(cs.paddingLeft)||0,T=parseFloat(cs.paddingTop)||0,R=parseFloat(
 p.remove();var W=top.innerWidth,H=top.innerHeight;
 var r=frame?frame.getBoundingClientRect():{left:0,top:0,right:W,bottom:H};
 var fw=Math.max(r.right-r.left,1),fh=Math.max(r.bottom-r.top,1);
-L=Math.max(0,L-r.left);T=Math.max(0,T-r.top);R=Math.max(0,R-(W-r.right));B=Math.max(0,B-(H-r.bottom));
+if(!((r.left<2&&r.right>W-2)||(r.top<2&&r.bottom>H-2)))return '0,0,0,0';
+function over(n,gap){return Math.max(0,n-Math.max(0,gap));}
+L=over(L,r.left);T=over(T,r.top);R=over(R,W-r.right);B=over(B,H-r.bottom);
 return [L/fw,T/fh,R/fw,B/fh].join(',');}catch(e){return '';}})()"""
 
 
@@ -269,6 +273,23 @@ func _keep_mouse() -> void:
 		want = Input.MOUSE_MODE_VISIBLE
 	if want != -1 and Input.mouse_mode != want:
 		Input.mouse_mode = want
+
+## Browsers only hand over the mouse right after a click or key press, so
+## asking for it when a level has finished loading can be refused - and Esc or
+## leaving full screen takes it back. The pointer then stayed on screen and
+## turning stopped at the edge: ask again on the next click or key.
+func _input(event: InputEvent) -> void:
+	if not OS.has_feature("web") or not event.is_pressed() or event.is_echo():
+		return
+	if not (event is InputEventMouseButton or event is InputEventKey) or event.is_action("ui_cancel"):
+		return
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and wants_mouse():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+## Walking around, with nothing on screen that needs the pointer.
+func wants_mouse() -> bool:
+	return is_instance_valid(PlayerManager.player) and not any_screen_open() and not get_tree().paused \
+		and not PlayerManager.MinigameMode and not GameState.is_changing_level() and not TouchControls.in_use()
 
 func _open_line() -> void:
 	line_open = true
@@ -459,7 +480,8 @@ func _restore_game_state() -> void:
 	if _saved.is_empty():
 		return
 	get_tree().paused = _saved.paused
-	Input.set_mouse_mode(_saved.mouse)
+	# (on the web the browser may have let go of the mouse before the screen opened)
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED if OS.has_feature("web") and wants_mouse() else _saved.mouse)
 	_hud.visible = true
 	_apply_cursor()
 	if is_instance_valid(PlayerManager.player):
@@ -587,6 +609,29 @@ func show_panel(id: String, visible: bool) -> void:
 	var p := get_panel(id)
 	if p:
 		p.visible = visible
+
+## A minigame's words, the same in all of them: what to do in red along the
+## top, how to stop small along the bottom. Returns the top label.
+func minigame_text(parent: Node, text: String = "") -> Label:
+	var top := Label.new()
+	top.text = text
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_top = 24
+	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.add_theme_color_override("font_color", ACCENT_TEXT)
+	top.add_theme_color_override("font_outline_color", Color.BLACK)
+	top.add_theme_constant_override("outline_size", 6)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(top)
+	var tip := Label.new()
+	tip.text = "X - stop" if TouchControls.in_use() else "Esc - stop"
+	tip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	tip.offset_top = -40
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip.add_theme_font_size_override("font_size", 12)
+	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(tip)
+	return top
 
 ## ---------------------------------------------------------------------
 ## HUD: inventory + stamina (built here so they share the game's look)

@@ -17,6 +17,8 @@ class_name TollBooth
 ## Where the player stands after going in / coming out through the door.
 @export var inside_spot := Vector3(-40.0, 12.0, -93.0)
 @export var outside_spot := Vector3(-175.0, 0.0, -93.0)
+## The room inside, wall to wall (is_inside).
+@export var room := AABB(Vector3(-80.0, -20.0, -254.0), Vector3(162.0, 260.0, 301.0))
 ## Spots on the floor inside for placing items.
 @export var hub_spots: Array[Vector3] = [
 	Vector3(40.0, 12.0, -230.0), Vector3(-40.0, 12.0, -230.0),
@@ -43,8 +45,15 @@ func hub_points() -> Array[Vector3]:
 
 ## True if a world position is inside the booth (between its walls).
 func is_inside(world_pos: Vector3) -> bool:
-	var local := global_transform.affine_inverse() * world_pos
-	return local.x > door_center.x + door_size.x * 0.5
+	return room.has_point(global_transform.affine_inverse() * world_pos)
+
+## Where someone coming out of the door stands, dropped onto the ground there.
+func outside_point(ignore: Array[RID] = []) -> Vector3:
+	var p := global_transform * outside_spot
+	var up := global_basis.y * 80.0
+	var query := PhysicsRayQueryParameters3D.create(p + up, p - up, 0xFFFFFFFF, ignore)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.position if hit else p
 
 ## Moves a floor spot inside the booth just far enough from its walls that
 ## something `radius` metres across (from its middle) fits without poking

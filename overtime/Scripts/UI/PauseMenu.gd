@@ -111,7 +111,7 @@ func _on_restart_btn_pressed() -> void:
 
 	resume()
 	PlayerManager.ResetPlayer()
-	get_tree().reload_current_scene()
+	GameState.change_level(get_tree().current_scene.scene_file_path)
 
 
 func _on_quit_btn_pressed() -> void:
@@ -132,7 +132,7 @@ func _on_main_menu_btn_pressed() -> void:
 	AudioManager.play_sound(AudioManager.GetKeyPress())
 
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://Menus/MainMenu.tscn")
+	GameState.change_level("res://Menus/MainMenu.tscn")
 
 
 func _on_disable_killer_btn_toggled(toggled_on: bool) -> void:

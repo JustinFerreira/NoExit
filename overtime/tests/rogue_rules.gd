@@ -71,4 +71,4 @@ func _run() -> void:
 	pm.health = pm.MAX_HEALTH
 	if _failed == 0:
 		print("rogue rules: all passed")
-	quit(1 if _failed > 0 else 0)
+	root.get_node("GameState").quit_game(1 if _failed > 0 else 0)

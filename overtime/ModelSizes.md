@@ -1,7 +1,7 @@
 # Model sizes (true exported size)
 
 Every model now imports at scale 1 with no node scaling, so what you see in the game is exactly the size in the file (1 file unit = 1 game unit).
-For reference, the player is 3.3 units tall.
+For reference, the player is 3.11 units tall (5'8", 1.73 m, at 1.8 units to a metre), eyes at 2.92. `Player_RealSize.tscn` is the same person in metres: 1.73 tall, eyes at 1.62.
 
 "Was shown at" is how much the game used to shrink or enlarge the model to make it look right. That is roughly the factor the model is off by.
 Rows with more than one value were placed at different sizes in different spots.

@@ -27,6 +27,11 @@ func _on_interacted(_body: Variant) -> void:
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.2)
 	await tw.finished
+	if not is_instance_valid(player) or PlayerManager.dying:
+		# caught on the way through: the enemy has them now
+		fade.get_parent().queue_free()
+		_busy = false
+		return
 	player.global_position = target
 	player.velocity = Vector3.ZERO
 	if away.length_squared() > 0.0001 and player.has_method("set_look_yaw"):

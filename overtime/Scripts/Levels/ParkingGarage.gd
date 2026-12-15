@@ -21,6 +21,16 @@ extends Node3D
 ## stands in for it (see _follow_plain_fog), matched by eye to the desktop look.
 ## Fog remover density -> [fog starts (m), solid by (m), grey]
 const PLAIN_FOG := {-8.0: [12.0, 45.0, 0.25], 1.0: [0.0, 7.0, 0.42], 8.0: [0.0, 1.5, 0.27]}
+
+## The dim, unseen sky (Environment) that shows up the floor and the metal in
+## the garage goes with the ceiling lights: with none lit within LIT_RANGE
+## (a flicker, a blackout) only GLOW_DARK of it is left.
+const LIT_RANGE := 25.0
+const LIT_HEIGHT := 6.0
+const GLOW_DARK := 0.05
+## (the phone/web renderer shows the same sky a lot brighter)
+const GLOW_PLAIN := 0.45
+var _glow := 1.0
 var _plain_fog: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
 
@@ -50,7 +60,15 @@ func _ready() -> void:
 	load("res://Scripts/Environment/SecurityCamera.gd").attach(self)
 	if RogueRun.active:
 		RogueRun.setup_garage(self)
-func _process(_delta: float) -> void:
+	_hide_far_objects()
+
+## Skips drawing what the fog hides anyway.
+func _hide_far_objects() -> void:
+	var fog_end: float = PLAIN_FOG[-8.0][1] if _plain_fog else $WorldEnvironment.environment.volumetric_fog_length
+	load("res://Scripts/Environment/FarObjects.gd").attach.call_deferred(self, fog_end)
+
+func _process(delta: float) -> void:
+	_follow_lights(delta)
 	if fog_remover:
 		# Get the camera's forward direction but flatten it to ignore vertical tilt
 		var camera_forward: Variant = -target.CAMERA.global_transform.basis.z
@@ -74,6 +92,17 @@ func _process(_delta: float) -> void:
 		return
 	get_tree().call_group("enemy" , "target_position" , target.global_transform.origin)
 
+func _follow_lights(delta: float) -> void:
+	var goal := GLOW_DARK
+	for panel: Node3D in PlayerManager.ParkingGarageLights:
+		var away := panel.global_position - target.global_position
+		if absf(away.y) < LIT_HEIGHT and Vector2(away.x, away.z).length() < LIT_RANGE and panel.get_node("OmniLight3D").visible:
+			goal = 1.0
+			break
+	_glow = move_toward(_glow, goal, delta * 10.0)
+	# (the background's energy: the phone/web renderer ignores the ambient's)
+	$WorldEnvironment.environment.background_energy_multiplier = _glow * (GLOW_PLAIN if _plain_fog else 1.0)
+
 ## Sets the plain fog to look like the fog remover's density does on desktop,
 ## so HelperManager.fade_fog_density fades it too.
 func _follow_plain_fog(density: float) -> void:
@@ -84,9 +113,10 @@ func _follow_plain_fog(density: float) -> void:
 	var env: Environment = $WorldEnvironment.environment
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_sky_affect = 0.0 # Godot 4.8 fogs the sky light too, which left the garage near black
 	env.fog_depth_begin = lerpf(PLAIN_FOG[from][0], PLAIN_FOG[to][0], t)
 	env.fog_depth_end = lerpf(PLAIN_FOG[from][1], PLAIN_FOG[to][1], t)
-	env.fog_light_color = Color.WHITE * lerpf(PLAIN_FOG[from][2], PLAIN_FOG[to][2], t)
+	env.fog_light_color = Color.WHITE * lerpf(PLAIN_FOG[from][2], PLAIN_FOG[to][2], t) * _glow
 
 ## Swaps the player's car with a random car in the garage - any parked car
 ## (under "Cars") or one of the `cars` stand-ins - so the car is somewhere

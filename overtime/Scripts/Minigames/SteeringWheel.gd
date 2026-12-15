@@ -29,7 +29,8 @@ func _on_interacted(_body: Variant) -> void:
 	if PlayerManager.minigameOnePassed && PlayerManager.minigameTwoPassed && PlayerManager.minigameThreePassed:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		AudioManager.play_sound(AudioManager.CarStart)
-		get_tree().change_scene_to_file("res://Menus/MainMenu.tscn")
+		SaveManager.finish_story()
+		GameState.change_level("res://Menus/MainMenu.tscn")
 	elif PlayerManager.minigameOnePassed and not PlayerManager.minigameTwoPassed and not PlayerManager.minigameThreePassed:
 		PlayerManager.CharacterDialog(EventManager.need_battery_and_gas)
 		AudioManager.play_sound(AudioManager.Thud4)

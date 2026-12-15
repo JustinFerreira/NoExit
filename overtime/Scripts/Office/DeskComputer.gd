@@ -2,11 +2,13 @@
 ## Overtime Studios
 ## Desk Computer
 ## - The computer on the player's desk (rogue office - OfficeJobs puts this
-##   on it). Click it: the view moves in to its screen (a camera of its own,
-##   ZOOM_TIME) and the desktop opens - "OVERTIME OS": an Email icon (the
-##   inbox: click a message to read it, "< Inbox" to go back, "X" to close
-##   the app) and a couple that don't do much. "Log off" (or Esc / right
-##   click) and the view comes back.
+##   on it). Its desktop - "OVERTIME OS" - is drawn on the monitor's own glass
+##   (a SubViewport on a quad, GLASS below), also seen from across the room.
+##   Click it: the view moves in until the monitor fills it (a camera of its
+##   own, ZOOM_TIME) and clicks and touches go to what's on the glass: an
+##   Email icon (the inbox: click a message to read it, "< Inbox" to go back,
+##   "X" to close the app) and a couple that don't do much. "Log off" (or Esc
+##   / right click) and the view comes back.
 ## - The emails are EMAILS below.
 ## - Read ones stay read for the run (RogueRun.office_data["read_mail"]).
 
@@ -14,10 +16,13 @@ extends Interactable
 
 ## Seconds the view takes to move in / out.
 const ZOOM_TIME := 0.7
-## How far in front of the screen the view stops (level units), and how
-## far up the computer's box the screen's middle is (0-1).
-const VIEW_DISTANCE := 1.05
-const SCREEN_HEIGHT := 0.62
+## The glass of the monitor in the computer model's own units: its top left,
+## top right and bottom left corners as you face it.
+const GLASS := [Vector3(-21.727, 61.143, -1.4476), Vector3(21.724, 61.143, -1.4476), Vector3(-21.727, 28.435, 1.99)]
+## The desktop's size in pixels, and how much of the view's height it fills
+## zoomed in (the game's view is 480 high: this way its text is about 1:1).
+const SCREEN_SIZE := Vector2i(528, 400)
+const SCREEN_FILL := 400.0 / 480.0
 ## Which way the screen faces (world) - towards the player's chair.
 const SCREEN_FACING := Vector3(-1, 0, 0)
 const FONT := preload("res://Assets/Fonts/Perfect_DOS_VGA_437.ttf")
@@ -34,10 +39,16 @@ const EMAILS := [
 var _busy := false
 var _cam: Camera3D
 var _home := Transform3D()
-var _ui: CanvasLayer
+var _keys: Node
+var _glass: MeshInstance3D
+var _screen: SubViewport
 var _desktop: Control
 var _app: Control
 var _email_icon: Label
+
+func _ready() -> void:
+	super._ready()
+	_build_screen()
 
 ## ---------------------------------------------------------------------
 ## In and out
@@ -47,7 +58,7 @@ func _on_interacted(_body: Variant) -> void:
 	if _busy or UiManager.any_screen_open() or not is_instance_valid(PlayerManager.player):
 		return
 	# only from in front of the screen (not through the cubicle behind it)
-	var screen := _view().origin - SCREEN_FACING * VIEW_DISTANCE
+	var screen := _glass.global_position
 	var to_player: Vector3 = PlayerManager.player.global_position - screen
 	to_player.y = 0.0
 	if to_player.dot(SCREEN_FACING) < 0.2:
@@ -66,14 +77,18 @@ func _on_interacted(_body: Variant) -> void:
 	_cam.global_transform = _home
 	_cam.current = true
 	await _move(_home, _view())
-	_open_ui()
+	UiManager.open_screen("computer", false, true)
+	_screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_keys = _Input.new()
+	_keys.on_exit = _log_off
+	_keys.pass_on = _pass_on
+	add_child(_keys)
 
 func _view() -> Transform3D:
-	var m := get_parent() as MeshInstance3D
-	var box: AABB = m.global_transform * m.get_aabb() if m else AABB(global_position, Vector3.ONE)
-	var screen := Vector3(box.get_center().x, box.position.y + box.size.y * SCREEN_HEIGHT, box.get_center().z)
-	var eye := screen + SCREEN_FACING * VIEW_DISTANCE
-	return Transform3D(Basis.looking_at(screen - eye, Vector3.UP), eye)
+	var up := _glass.global_basis.y
+	var away := up.length() / SCREEN_FILL * 0.5 / tan(deg_to_rad(_cam.fov * 0.5))
+	var facing := _glass.global_basis.z.normalized()
+	return Transform3D(Basis.looking_at(-facing, up), _glass.global_position + facing * away)
 
 func _move(from: Transform3D, to: Transform3D) -> void:
 	var tw := create_tween()
@@ -81,10 +96,13 @@ func _move(from: Transform3D, to: Transform3D) -> void:
 	await tw.finished
 
 func _log_off() -> void:
-	if _ui == null:
+	if _keys == null:
 		return
-	_ui.queue_free()
-	_ui = null
+	_keys.queue_free()
+	_keys = null
+	if is_instance_valid(_app):
+		_app.free()
+	_screen.render_target_update_mode = SubViewport.UPDATE_ONCE
 	UiManager.close_screen("computer")
 	await _move(_cam.global_transform, PlayerManager.player.CAMERA.global_transform if is_instance_valid(PlayerManager.player) else _home)
 	if is_instance_valid(PlayerManager.player):
@@ -104,51 +122,50 @@ func _read() -> Array:
 		d["read_mail"] = []
 	return d.read_mail
 
-func _open_ui() -> void:
-	UiManager.open_screen("computer", false, true)
-	_ui = CanvasLayer.new()
-	_ui.layer = 45
-	add_child(_ui)
-	var keys := _KeyCatcher.new()
-	keys.on_exit = _log_off
-	_ui.add_child(keys)
-	# the monitor's bezel round the screen
-	var bezel := ColorRect.new()
-	bezel.color = Color(0.08, 0.08, 0.09)
-	bezel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_ui.add_child(bezel)
+func _build_screen() -> void:
+	_screen = SubViewport.new()
+	_screen.size = SCREEN_SIZE
+	_screen.disable_3d = true
+	_screen.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(_screen)
+	# a unit quad stretched over the glass, just in front of it
+	_glass = MeshInstance3D.new()
+	_glass.mesh = QuadMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = _screen.get_texture()
+	_glass.material_override = mat
+	_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var model := get_parent() as MeshInstance3D
+	var right: Vector3 = GLASS[1] - GLASS[0]
+	var up: Vector3 = GLASS[0] - GLASS[2]
+	var out := right.cross(up).normalized()
+	model.add_child.call_deferred(_glass)
+	_glass.transform = Transform3D(Basis(right, up, out), (GLASS[1] + GLASS[2]) * 0.5 + out * 0.2)
 	var screen := ColorRect.new()
 	screen.color = Color(0.0, 0.38, 0.42)
-	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen.offset_left = 60
-	screen.offset_top = 40
-	screen.offset_right = -60
-	screen.offset_bottom = -40
-	bezel.add_child(screen)
+	screen.size = SCREEN_SIZE
+	_screen.add_child(screen)
 	_desktop = screen
 	# top bar
 	var bar := ColorRect.new()
 	bar.color = Color(0.75, 0.75, 0.72)
-	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	bar.custom_minimum_size = Vector2(0, 34)
-	bar.size.y = 34
+	bar.size = Vector2(SCREEN_SIZE.x, 34)
 	screen.add_child(bar)
 	var title := _label("OVERTIME OS 3.1   -   Workstation 0451", 18, Color(0.1, 0.1, 0.1))
 	title.position = Vector2(12, 6)
 	bar.add_child(title)
 	var clock := _label("11:47 PM", 18, Color(0.1, 0.1, 0.1))
-	clock.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	clock.position = Vector2(-120, 6)
+	clock.position = Vector2(SCREEN_SIZE.x - 100, 6)
 	bar.add_child(clock)
 	# icons
-	_email_icon = _icon(screen, Vector2(40, 70), "", Color(0.95, 0.85, 0.35), _open_email)
+	_email_icon = _icon(screen, Vector2(40, 60), "", Color(0.95, 0.85, 0.35), _open_email)
 	_update_unread()
-	_icon(screen, Vector2(40, 190), "My Documents", Color(0.85, 0.75, 0.45), func() -> void: _popup("Access denied.\nContact your administrator."))
-	_icon(screen, Vector2(40, 310), "Recycle Bin", Color(0.7, 0.75, 0.8), func() -> void: _popup("The Recycle Bin is empty.\nIt was emptied by someone else."))
+	_icon(screen, Vector2(40, 170), "My Documents", Color(0.85, 0.75, 0.45), func() -> void: _popup("Access denied.\nContact your administrator."))
+	_icon(screen, Vector2(40, 280), "Recycle Bin", Color(0.7, 0.75, 0.8), func() -> void: _popup("The Recycle Bin is empty.\nIt was emptied by someone else."))
 	# log off
 	var off := _button("Log off", 18)
-	off.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	off.position = Vector2(-140, -54)
+	off.position = Vector2(SCREEN_SIZE) - Vector2(140, 54)
 	off.size = Vector2(120, 36)
 	off.pressed.connect(_log_off)
 	screen.add_child(off)
@@ -157,11 +174,7 @@ func _label(text: String, size: int, col: Color) -> Label:
 	var l := Label.new()
 	# (this font draws the line break of an empty line as a symbol - give
 	# empty lines a space)
-	l.text = text.replace("
-
-", "
- 
-")
+	l.text = text.replace("\n\n", "\n \n")
 	l.add_theme_font_override("font", FONT)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
@@ -215,6 +228,14 @@ func _icon(parent: Control, at: Vector2, text: String, col: Color, action: Calla
 	box.add_child(l)
 	box.pressed.connect(action)
 	return l
+
+## A click, touch or mouse move on the view, handed to the glass under it.
+func _pass_on(event: InputEvent) -> void:
+	var b := _glass.global_transform
+	var from := _cam.unproject_position(b * Vector3(-0.5, 0.5, 0))
+	var to := _cam.unproject_position(b * Vector3(0.5, -0.5, 0))
+	var k := Vector2(SCREEN_SIZE) / (to - from)
+	_screen.push_input(event.xformed_by(Transform2D(0.0, k, 0.0, -from * k)), true)
 
 ## An app window's size: most of the screen, whatever the resolution.
 func _app_size() -> Vector2:
@@ -288,13 +309,16 @@ func _open_message(i: int) -> void:
 	body.custom_minimum_size = Vector2(scroll.size.x - 18, 0)
 	scroll.add_child(body)
 
-## Esc / right click: log off.
-class _KeyCatcher extends Node:
+## Esc / right click: log off. Anything else with a place on the view goes to
+## the glass.
+class _Input extends Node:
 	var on_exit: Callable
+	var pass_on: Callable
 	func _input(event: InputEvent) -> void:
-		var esc: bool = event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE
+		var esc: bool = event.is_action_pressed("ui_cancel")   # Esc, or the phone's exit button
 		var rmb: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT
 		if esc or rmb:
 			get_viewport().set_input_as_handled()
-			if on_exit.is_valid():
-				on_exit.call()
+			on_exit.call()
+		elif event is InputEventMouse or event is InputEventScreenTouch or event is InputEventScreenDrag:
+			pass_on.call(event)

@@ -131,7 +131,7 @@ func _process(_delta: float) -> void:
 	var menu := not game and not _editing and get_tree().paused \
 		and is_instance_valid(PlayerManager.player) and not PlayerManager.dying
 	var shown := _editing or (_wanted() and (game or menu))
-	var solo := menu or (game and PlayerManager.MinigameMode)
+	var solo := menu or (game and (PlayerManager.MinigameMode or UiManager.top_screen() == "computer"))
 	if menu != _menu_mode or solo != _solo:
 		_menu_mode = menu
 		_solo = solo
@@ -575,7 +575,9 @@ func _edit_input(event: InputEvent) -> void:
 		_pos[_drag_id] = p
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
-		get_viewport().set_input_as_handled()
+		# Godot 4.8 buttons take the touch itself, not the mouse made from it
+		if not (_drag_id == "" and _edit_row.get_global_rect().has_point(event.position)):
+			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		_stop_edit()
 		get_viewport().set_input_as_handled()

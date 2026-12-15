@@ -1,5 +1,6 @@
 [gd_scene load_steps=988 format=4]
 
+[ext_resource type="PackedScene" path="res://Assets/Environments/Office/TimePunch/TimeClock.tscn" id="timeclock"]
 [ext_resource type="Script" path="res://Scripts/Levels/Office.gd" id="1_xmx28"]
 [ext_resource type="Script" path="res://Scripts/Levels/MarkingEmptyOfficeGreybox.gd" id="2_rpoce"]
 [ext_resource type="ArrayMesh" path="res://Levels/Greyboxing/Models/OfficeMesh.obj" id="3_v5f0c"]
@@ -35054,7 +35055,7 @@ libraries = {
 }
 
 [node name="Mug1A" type="Node3D" parent="NavigationRegion3D/Cubicle"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.366101, 1.26954, -0.399028)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1.26954, -0.06)
 
 [node name="Mug1A" type="MeshInstance3D" parent="NavigationRegion3D/Cubicle/Mug1A"]
 transform = Transform3D(0.0192008, 0, 0, 0, 0.0192008, 0, 0, 0, 0.0192008, -1.3411e-07, 0.0011481, -5.15059e-05)
@@ -35389,6 +35390,9 @@ libraries = {
 
 [node name="Player" parent="." instance=ExtResource("player_scene")]
 transform = Transform3D(-0.606127, 0, -0.795364, 0, 1, 0, 0.795364, 0, -0.606127, -1.15136, 0.0424516, 16.5229)
+
+[node name="TimeClock" parent="." instance=ExtResource("timeclock")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -39.3, 2.4, 3.6)
 
 [node name="Elevator" type="Node3D" parent="."]
 transform = Transform3D(-7.89454e-08, 0, 1.80606, 0, 1.80606, 0, -1.80606, 0, -7.89454e-08, -41.9768, 0, 8.311)

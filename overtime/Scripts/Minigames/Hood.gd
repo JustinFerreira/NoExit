@@ -62,7 +62,11 @@ func _on_interacted(_body: Variant) -> void:
 	if not PlayerManager.Loop0:
 		AnimationManager.HoodCollision.disabled = true
 		AnimationManager.CarCollision.disabled = true
-		UiManager.register_panel("hood", $"../../HoodCam/HoodGame")
+		var panel: Control = $"../../HoodCam/HoodGame"
+		if panel.get_child_count() == 0:
+			panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			UiManager.minigame_text(panel, "Drag the flashing wire to the flashing red spot - keep off the white")
+		UiManager.register_panel("hood", panel)
 		UiManager.show_panel("hood", true)
 		PlayerManager.minigameThree = true
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)

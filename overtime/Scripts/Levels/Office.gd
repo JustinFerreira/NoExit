@@ -17,9 +17,14 @@ const ElevatorRide = preload("res://Scripts/Elevator/ElevatorRide.gd")
 func _ready() -> void:
 	# the bins under the desks can be searched (coins, stamina charges, notes)
 	load("res://Scripts/Loot/LootSpots.gd").attach_bins(self)
+	load("res://Scripts/Ambience/MugSteam.gd").attach(self)
+	load("res://Scripts/Environment/FarObjects.gd").attach.call_deferred(self)
 	# rogue mode: the extra rooms behind the back wall and the people in them
 	if RogueRun.active:
 		_add_office_life()
+	if SaveManager.resume_at_clock:
+		_resume_at_clock()
+		return
 	if RogueRun.active and not EventManager.Comingfromelevator:
 		_setup_rogue_round()   # a new round (riding back up mid-round arrives by elevator as usual)
 		return
@@ -79,6 +84,32 @@ func _ready() -> void:
 			await GameState.level_changed
 		animation_player.play("WakingUp")
 
+## Loading a game saved at the time clock: standing in front of it, with the
+## office as it was (SaveManager put everything else back).
+func _resume_at_clock() -> void:
+	PlayerManager.player = $Player
+	$TimeClock.stand_here($Player)
+	player_camera.current = true
+	animation_player.play("blackoff")
+	PlayerManager.no_enemy = true
+	PlayerManager.Office = true
+	PlayerManager.ParkingGarage = false
+	PlayerManager.talkToJanitor = SaveManager.janitor_done
+	PlayerManager.startMultiDialog = false
+	AudioManager.play_music(AudioManager.OfficeWhiteNoise)
+	AudioManager.OfficeMusicOn = true
+	if RogueRun.active:
+		_clear_story_items()
+		if not EventManager.CameFromGarage:
+			RogueRun.setup_office(self)
+
+## Rogue mode has no story items on the desk.
+func _clear_story_items() -> void:
+	for item: Variant in ["Box", "CarKeys"]:
+		var node := player_cubicle.get_node_or_null(item)
+		if node:
+			node.queue_free()
+
 ## Rogue mode: the new rooms (OfficeWing.gd), the office going about its
 ## day - workers, their errands, messes, wanted items and the shop
 ## (OfficeLife.gd) - and the office jobs and stations: mail, copies,
@@ -118,10 +149,7 @@ func _setup_rogue_round() -> void:
 	PlayerManager.player = $Player
 	$Player.position = Vector3(-1.151, 0, 16.523)
 	$Player.get_node("Head").get_node("Camera3D").rotation.x = deg_to_rad(-20.0)
-	for item: Variant in ["Box", "CarKeys"]:
-		var node := player_cubicle.get_node_or_null(item)
-		if node:
-			node.queue_free()
+	_clear_story_items()
 	PlayerManager.no_enemy = true
 	PlayerManager.Office = true
 	PlayerManager.ParkingGarage = false

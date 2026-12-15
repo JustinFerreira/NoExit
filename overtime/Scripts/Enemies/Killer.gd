@@ -78,7 +78,7 @@ func _enemy_ready() -> void:
 func _enemy_physics(delta: float) -> void:
 	if PlayerManager.teleportEnemy && teleports:
 		if PlayerManager.Loop0:
-			find_teleport_target("NearCarTeleport")
+			_come_up_behind()
 		else:
 			find_teleport_target("FarTeleport")
 		PlayerManager.teleportEnemy = false
@@ -315,6 +315,38 @@ func find_teleport_target(targetname: String) -> void:
 	for target: Variant in teleports:
 		if target.name == targetname:
 			global_position = target.global_position
+
+## How far behind the player it appears for Loop 0's kill at the hood.
+const BEHIND_PLAYER := 7.0
+
+## Loop 0, the hood's open: appears on open floor a few steps behind the
+## player (whatever spot the car got) and walks right up - no hanging back,
+## they can't move until it has them.
+func _come_up_behind() -> void:
+	follow_distance_enabled = false
+	var me: Vector3 = PlayerManager.player.global_position
+	var away: Vector3 = (me - PlayerManager.Hood.global_position) * Vector3(1, 0, 1)
+	away = away.normalized() if away.length() > 0.1 else Vector3.BACK
+	var map := get_world_3d().navigation_map
+	var start := NavigationServer3D.map_get_closest_point(map, me)
+	var best := start
+	var best_off := INF
+	# straight behind first, then round to the sides: the first that's a short
+	# walk away, or else the nearest to one
+	for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, PI]:
+		var at := NavigationServer3D.map_get_closest_point(map, me + away.rotated(Vector3.UP, turn) * BEHIND_PLAYER)
+		var path := NavigationServer3D.map_get_path(map, at, start, true)
+		var walk := 0.0
+		for i in range(1, path.size()):
+			walk += path[i].distance_to(path[i - 1])
+		var off := absf(walk - BEHIND_PLAYER)
+		if path.size() > 1 and off < best_off:
+			best = at
+			best_off = off
+			if off < 1.5:
+				break
+	global_position = best
+	velocity = Vector3.ZERO
 
 ## Turn the killer to face the player before the view turns to it.
 func _before_kill_turn() -> void:

@@ -238,7 +238,7 @@ func _process(_delta: float) -> void:
 		mouse = get_viewport().get_mouse_position()
 		# battery minigame: the wire slides into the hand's grip (its middle in
 		# the palm) instead of hanging where it was caught
-		if PlayerManager.minigameThree:
+		if WireHand.playing():
 			_grab_offset = _grab_offset.lerp(Vector3.ZERO, clampf(_delta * 20.0, 0.0, 1.0))
 		grabbed_object.global_position = get_grab_position()
 	# battery minigame: the 3D hand in place of the mouse pointer
@@ -291,7 +291,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if PlayerManager.multiDialog || PlayerManager.examining:
 			return
 		if PlayerManager.MinigameMode == true:
-			if PlayerManager.minigameThree == true:
+			if WireHand.playing():
 				mouse = event.position
 			return
 		_turn(event.relative)
@@ -322,9 +322,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not DIALOG.is_typing and PlayerManager.firstdialog:
 				PlayerManager.player.DIALOG.get_node("MouseClicking").visible = false
 				PlayerManager.player.DIALOG.get_node("MouseClicking").get_node("MouseClickingAnimationPlayer").stop()
-		if grabbed_object == null && PlayerManager.minigameThree == true && event.is_action_released("Interact") == false && event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if grabbed_object == null && WireHand.playing() && event.is_action_released("Interact") == false && event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 				get_mouse_world_pos(mouse)
-		elif grabbed_object != null && PlayerManager.minigameThree == true && event.is_action_released("Interact") == false && event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		elif grabbed_object != null && WireHand.playing() && event.is_action_released("Interact") == false && event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 				release_grabbed_object()
 	if event.is_action_pressed("ui_cancel"):
 		if PlayerManager.minigameOne:
@@ -342,22 +342,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			PlayerManager.gasIntakeSweetSpot.visible = false
 			PlayerManager.MiniGameModeOff()
 		elif PlayerManager.minigameThree:
-			AnimationManager.HoodCollision.call_deferred("set_disabled", false)
-			AnimationManager.CarCollision.call_deferred("set_disabled", false)
-			PlayerManager.minigameThree = false
-			grabbed_object = null
-			CAMERA.current = true
-			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-			UiManager.show_panel("hood", false)
-			AnimationManager.HideResetZones()
-			AnimationManager.PositiveBatteryFlash.visible = false
-			AnimationManager.NegativeBatteryFlash.visible = false
-			if not PlayerManager.PositiveConnected:
-				AnimationManager.WirePositiveFlash.visible = true
-			if not PlayerManager.NegativeConnected:
-				AnimationManager.WireNegativeFlash.visible = true
-			PlayerManager.HideDialog()
-			PlayerManager. MiniGameModeOff()
+			PlayerManager.leave_battery_game()
 		else:
 			if PlayerManager.DevMode:
 				$DevPauseMenu.pause()
@@ -956,7 +941,7 @@ func get_mouse_world_pos(mouse_pos: Vector2) -> void:
 	var result := space.intersect_ray(params)
 	var target: Node3D = result.collider if result and result.collider and result.collider.is_in_group("grabbable") else null
 	# the battery minigame's hand: touching a wire at all is enough to take it
-	if target == null and PlayerManager.minigameThree:
+	if target == null and WireHand.playing():
 		target = WireHand.wire_touched(_camera, mouse_pos)
 
 	if target:

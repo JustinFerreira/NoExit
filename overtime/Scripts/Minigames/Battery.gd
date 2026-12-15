@@ -11,6 +11,9 @@
 
 extends MeshInstance3D
 
+## How big the spots to avoid are, next to how they're modelled.
+const ZONE_SIZE := 0.7
+
 
 func _ready() -> void:
 	#set up flashing for positive and negative zone of battery
@@ -18,12 +21,19 @@ func _ready() -> void:
 	AnimationManager.PositiveBatteryResetZone = $PositiveBattery/MeshInstance3D
 	AnimationManager.NegativeBatteryResetZone = $NegativeBattery/MeshInstance3D
 	AnimationManager.ResetZones.clear()
+	var faint := StandardMaterial3D.new()
+	faint.albedo_color = Color(1, 1, 1, 0.45)
+	faint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	faint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for Resetzone in get_tree().get_nodes_in_group("resetzone"):
 		AnimationManager.ResetZones.append(Resetzone)
+		# smaller than they're modelled, for wider gaps to steer the wires through
+		Resetzone.scale *= ZONE_SIZE
+		Resetzone.get_node("MeshInstance3D").material_override = faint
+	AnimationManager.PositiveBatteryResetZone.material_override = faint
+	AnimationManager.NegativeBatteryResetZone.material_override = faint
 
 
-	AnimationManager.PositiveConnection = $PositiveConnection
-	AnimationManager.NegativeConnection = $NegativeConnection
 	AnimationManager.PositiveBatteryFlash = $PositiveBattery/PositiveBatteryFlash
 	AnimationManager.NegativeBatteryFlash = $NegativeBattery/NegativeBatteryFlash
 	AnimationManager.loop_animation($PositiveBatteryFlashAnimationPlayer, "PositiveBatteryFlash")

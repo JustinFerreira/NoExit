@@ -3,7 +3,7 @@
 ## Last updated 1/20/26 by Justin Ferreira
 ## ElevatorButton Script
 ## - This script is for the button outside of the elevator
-## it opens the doors for the elevator and during Loop1
+## it calls the elevator (lights up, a short wait, ding, doors) and during Loop1
 ## give a hint for tutorial
 
 extends Interactable
@@ -39,22 +39,26 @@ func _on_interacted(_body: Variant) -> void:
 			UiManager.set_cursor_visible(false)
 			return
 		clickedrecent = true
-		EventManager.ElevatorDoorOpen = true
-		door_collision.translate(Vector3(0,3,0))
-		AudioManager.play_sound(AudioManager.ElevatorDing)
-		AudioManager.play_sound(AudioManager.ElevatorOpenDoor)
-		if PlayerManager.Loop0 and not EventManager.CameFromGarage and not messageplayed:
-			if PlayerManager.Hold_Shift:
-				PlayerManager.Hint(EventManager.elevator_hint_1)
-				messageplayed = true
-			else:
-				PlayerManager.Hint(EventManager.elevator_hint_2)
-				messageplayed = true
-		AnimationManager.ElevatorDoorButtonAnimationPlayer.play("Take 001")
+		ElevatorRide.press_call_button(mesh)
 		_ride_cutscene()
 	elif not PlayerManager.has_item("Car Keys"):
 		PlayerManager.CharacterDialog(EventManager.elevator_no_keys)
 
+
+## The elevator has come: ding, doors open.
+func _open_doors() -> void:
+	EventManager.ElevatorDoorOpen = true
+	door_collision.translate(Vector3(0,3,0))
+	AudioManager.play_sound(AudioManager.ElevatorDing)
+	AudioManager.play_sound(AudioManager.ElevatorOpenDoor)
+	if PlayerManager.Loop0 and not EventManager.CameFromGarage and not messageplayed:
+		if PlayerManager.Hold_Shift:
+			PlayerManager.Hint(EventManager.elevator_hint_1)
+			messageplayed = true
+		else:
+			PlayerManager.Hint(EventManager.elevator_hint_2)
+			messageplayed = true
+	AnimationManager.ElevatorDoorButtonAnimationPlayer.play("Take 001")
 
 ## The ride down, as a cutscene (see ElevatorRide): the player walks in, presses
 ## the panel and rides down. The garage elevator they arrive in ends it.
@@ -62,6 +66,9 @@ func _ride_cutscene() -> void:
 	var spawn := get_tree().current_scene.get_node_or_null("ElevatorSpawn") as Node3D
 	var panel := get_node_or_null("../InsideButtons")
 	if spawn == null or panel == null:
-		return   # no marker to walk to: the player walks in and clicks themselves
+		# no marker to walk to: the player walks in and clicks themselves
+		await get_tree().create_timer(ElevatorRide.CALL_WAIT, false).timeout
+		_open_doors()
+		return
 	await ElevatorRide.ride_in(self, spawn.global_transform, $"../ElevatorCollisions/DoorCollision",
-		AnimationManager.ElevatorDoorButtonAnimationPlayer, panel, panel.start_ride)
+		AnimationManager.ElevatorDoorButtonAnimationPlayer, panel, panel.start_ride, _open_doors)

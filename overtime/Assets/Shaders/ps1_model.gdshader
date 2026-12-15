@@ -3,8 +3,7 @@ shader_type spatial;
 render_mode blend_mix,
 	cull_disabled,
 	depth_prepass_alpha,
-	specular_disabled,
-	vertex_lighting;
+	specular_disabled;   // (not vertex_lighting: the office lights never reach it, the janitor came out black)
 
 uniform sampler2D albedo_texture: source_color, filter_nearest;
 uniform vec2 texture_tile = vec2(1,1);

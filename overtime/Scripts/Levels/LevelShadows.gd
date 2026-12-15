@@ -23,7 +23,7 @@ extends Node
 
 @export_group("Distance")
 ## Shadows start fading out this far from the camera (in game units; the
-## player is 3.3 tall)...
+## player is 3.1 tall)...
 @export var shadow_fade_begin: float = 18.0
 ## ...and are gone this much farther on.
 @export var shadow_fade_length: float = 8.0

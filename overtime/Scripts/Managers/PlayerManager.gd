@@ -600,15 +600,31 @@ func MiniGameModeOff() -> void:
 	MinigameMode = false
 	UiManager.set_cursor_visible(true)
 
+## Out of the battery minigame with nothing won (Esc, or caught by an enemy):
+## a wire already on its terminal stays there.
+func leave_battery_game() -> void:
+	AnimationManager.HoodCollision.call_deferred("set_disabled", false)
+	AnimationManager.CarCollision.call_deferred("set_disabled", false)
+	minigameThree = false
+	player.grabbed_object = null
+	player.CAMERA.current = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	UiManager.show_panel("hood", false)
+	AnimationManager.HideResetZones()
+	AnimationManager.PositiveBatteryFlash.visible = false
+	AnimationManager.NegativeBatteryFlash.visible = false
+	if not PositiveConnected:
+		AnimationManager.WirePositiveFlash.visible = true
+	if not NegativeConnected:
+		AnimationManager.WireNegativeFlash.visible = true
+	HideDialog()
+	MiniGameModeOff()
+
 ## This is for the Battery Mini Game
 ## this is to see if the player has won also
 ## sets up net steps of minigame
 func TestConnection() -> void:
 	AnimationManager.HideResetZones()
-	if PositiveConnected:
-		AnimationManager.PositiveConnection.visible = true
-	if NegativeConnected:
-		AnimationManager.NegativeConnection.visible = true
 	if PositiveConnected && NegativeConnected:
 		if Enemy && Enemy.stalking_mode:
 			Enemy.exit_stalking_mode()

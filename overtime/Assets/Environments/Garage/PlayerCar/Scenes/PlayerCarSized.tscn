@@ -20,13 +20,10 @@
 [ext_resource type="Material" uid="uid://by51qtnhyba6q" path="res://Assets/Materials/Tire.tres" id="15_rbyfn"]
 [ext_resource type="ArrayMesh" uid="uid://ck1w537dq7hes" path="res://Assets/Environments/Garage/Cars/M_SpareTire_Unwrapped.obj" id="16_lukmh"]
 [ext_resource type="Script" path="res://Scripts/Minigames/HotWireGame.gd" id="17_4rwam"]
-[ext_resource type="FontFile" uid="uid://41y7qinwa7cl" path="res://Assets/Fonts/Perfect_DOS_VGA_437.ttf" id="18_w3f54"]
-[ext_resource type="Texture2D" uid="uid://b8lpi3qwwdkek" path="res://Assets/UI/LMB_icon.png" id="19_ekjm7"]
 [ext_resource type="AudioStream" uid="uid://talggt083dq8" path="res://Assets/Audio/SFX/old-maruti-car-unlock-sound-keyless-entry-beep-327691.mp3" id="20_8bh84"]
 [ext_resource type="Script" path="res://Scripts/Minigames/CarKeyNoise.gd" id="21_delra"]
 [ext_resource type="Texture2D" uid="uid://s6l2xtthrhqh" path="res://Assets/UI/gas_meter.png" id="24_hjdpm"]
 [ext_resource type="Texture2D" uid="uid://ddmplpodjmab2" path="res://Assets/Environments/Garage/GasCanister/Textures/M_GasCanister_Unwrapped_BaseColor.png" id="25_jkl06"]
-[ext_resource type="ArrayMesh" uid="uid://b32ujyosirafk" path="res://Assets/Characters/Killer/Models/M_KillerPrimitive.obj" id="26_qapd7"]
 [ext_resource type="Texture2D" uid="uid://d3ro2o2m8re01" path="res://Assets/Environments/Garage/GasCanister/Textures/M_GasCanister_Unwrapped_Metalic_and_Rougness.png" id="26_t1aiq"]
 [ext_resource type="Texture2D" uid="uid://c7kadnkgs7vd" path="res://Assets/Environments/Garage/GasCanister/Textures/M_GasCanister_Unwrapped_Normal.png" id="27_y5w2q"]
 [ext_resource type="ArrayMesh" uid="uid://dbycyrk8r50pw" path="res://Assets/Environments/Garage/GasCanister/M_GasCanister_Alternate.obj" id="28_7tpjn"]
@@ -400,42 +397,6 @@ _data = {
 "RESET": SubResource("Animation_qqahc")
 }
 
-[sub_resource type="Animation" id="Animation_sseij"]
-resource_name = "MouseClicking"
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:frame")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.5),
-"transitions": PackedFloat32Array(1, 1),
-"update": 1,
-"values": [0, 1]
-}
-
-[sub_resource type="Animation" id="Animation_j10hk"]
-length = 0.001
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:frame")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 1,
-"values": [0]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_t71il"]
-_data = {
-"MouseClicking": SubResource("Animation_sseij"),
-"RESET": SubResource("Animation_j10hk")
-}
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_avy10"]
 albedo_color = Color(0.6, 0.0156863, 0.0156863, 1)
 
@@ -609,18 +570,6 @@ grow_vertical = 2
 mouse_filter = 1
 script = ExtResource("17_4rwam")
 
-[node name="CenterContainer" type="CenterContainer" parent="Head/Car_Cam/Minigame"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Button" type="Button" parent="Head/Car_Cam/Minigame/CenterContainer"]
-layout_mode = 2
-text = "HOT WIRE CONFIRM"
-
 [node name="HoodCam" type="Camera3D" parent="."]
 transform = Transform3D(1, 2.98024e-08, -1.49011e-08, 7.66302e-09, 0.229522, 0.973303, 3.24269e-08, -0.973303, 0.229522, -1810.03, 4682.28, 8719.7)
 far = 200000.0
@@ -632,19 +581,6 @@ anchors_preset = 0
 offset_right = 435.0
 offset_bottom = 40.0
 mouse_filter = 2
-
-[node name="Label" type="Label" parent="HoodCam/HoodGame"]
-layout_mode = 0
-offset_left = 5.0
-offset_top = 27.0
-offset_right = 1101.0
-offset_bottom = 153.0
-scale = Vector2(0.56, 1.00639)
-theme_override_fonts/font = ExtResource("18_w3f54")
-theme_override_font_sizes/font_size = 25
-text = "* Click then drag flashing wire to flashing red
-* Avoid bright white on battery
-* Press ESC to leave minigame with progress intact"
 
 [node name="WheelCam" type="Camera3D" parent="."]
 transform = Transform3D(0.0100878, 0, 0.999949, 0, 1, 0, -0.999949, 0, 0.0100878, 7623.05, 544.835, 7349.35)
@@ -677,40 +613,6 @@ texture_under = ExtResource("24_hjdpm")
 texture_progress = ExtResource("24_hjdpm")
 tint_progress = Color(0.491, 1.09497e-06, 3.36915e-07, 1)
 
-[node name="CenterContainer" type="CenterContainer" parent="GasIntakeCam/GasIntakeGame"]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -270.0
-offset_right = 270.0
-offset_bottom = 66.0
-grow_horizontal = 2
-
-[node name="Label" type="Label" parent="GasIntakeCam/GasIntakeGame/CenterContainer"]
-layout_mode = 2
-theme_override_fonts/font = ExtResource("18_w3f54")
-theme_override_font_sizes/font_size = 20
-text = "Hold LMB to raise gas canister
-*Align gas canister with red cube*
-Press ESC to leave minigame with progress intact"
-horizontal_alignment = 1
-
-[node name="MouseClicking" type="Sprite2D" parent="GasIntakeCam/GasIntakeGame/CenterContainer"]
-texture_filter = 1
-position = Vector2(266, 104)
-texture = ExtResource("19_ekjm7")
-hframes = 2
-
-[node name="MouseClickingAnimationPlayer" type="AnimationPlayer" parent="GasIntakeCam/GasIntakeGame/CenterContainer/MouseClicking"]
-libraries = {
-"": SubResource("AnimationLibrary_t71il")
-}
-
-[node name="MKillerPrimitive" type="MeshInstance3D" parent="GasIntakeCam/GasIntakeGame/CenterContainer/MouseClicking"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7293.8, 8174.45, 13219.3)
-mesh = ExtResource("26_qapd7")
-
 [node name="GasIntakeSweetSpot" type="MeshInstance3D" parent="."]
 transform = Transform3D(2.76141e-09, -0.998003, 0.0631738, -4.36241e-08, -0.0631738, -0.998003, 1, -1.09502e-14, -4.37115e-08, 4271.13, 2494.82, -8200.75)
 visible = false
@@ -729,5 +631,4 @@ script = ExtResource("29_0ihrx")
 [connection signal="interacted" from="Hood/Hood" to="Hood/Hood" method="_on_interacted"]
 [connection signal="interacted" from="GasCap/GasCap" to="GasCap/GasCap" method="_on_interacted"]
 [connection signal="interacted" from="SteeringWheel/SteeringWheel" to="SteeringWheel/SteeringWheel" method="_on_interacted"]
-[connection signal="pressed" from="Head/Car_Cam/Minigame/CenterContainer/Button" to="Head/Car_Cam/Minigame" method="_on_button_pressed"]
 [connection signal="value_changed" from="GasIntakeCam/GasIntakeGame/TextureProgressBar" to="GasIntakeCanister" method="_on_progress_bar_value_changed"]

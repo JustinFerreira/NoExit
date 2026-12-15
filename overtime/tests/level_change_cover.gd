@@ -43,4 +43,4 @@ func _run() -> void:
 		await create_timer(5.0).timeout
 		_check(not pm.cutscene, "control never came back (paused: %s)" % pausing)
 	print("level change cover: %s" % ("%d FAILED" % _failed if _failed else "all passed"))
-	quit(1 if _failed else 0)
+	root.get_node("GameState").quit_game(1 if _failed else 0)

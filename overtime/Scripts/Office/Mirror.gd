@@ -10,8 +10,8 @@
 ##   the node so +Z points out into the room).
 ## - Only renders while the player is within RANGE and the glass is on
 ##   screen (VisibleOnScreenNotifier3D) - otherwise it keeps its last picture.
-## - The player has no body in first person (Player.tscn's "body" mesh is
-##   hidden), so while a mirror is drawing, the body is shown on
+## - The player has no body in first person, so the first mirror to draw
+##   gives them one (MirrorBody.gd: arms, idle and walking) on
 ##   REFLECT_LAYER, which only mirror cameras draw - you see yourself in it
 ##   and nowhere else. Anything else put on REFLECT_LAYER shows up only in
 ##   mirrors too (for "something's behind you in the mirror" events).
@@ -36,6 +36,7 @@ const GLASS_BIT := 1 << (GLASS_LAYER - 1)
 const OUTLINE_BITS := (1 << 18) | (1 << 19)
 ## Only draws while the player's camera is this close (units).
 const RANGE := 28.0
+const MirrorBody := preload("res://Scripts/Player/MirrorBody.gd")
 const GLASS_SHADER := preload("res://Scripts/Office/MirrorGlass.gdshader")
 
 ## Glass size in this node's own units.
@@ -177,15 +178,18 @@ func _set_on(on: bool) -> void:
 	_drawing = max(_drawing + (1 if on else -1), 0)
 	_show_body(_drawing > 0)
 
-## The player's body model (hidden in first person) on the reflection layer.
+## The player's reflection (built the first time; stopped while no mirror draws).
 static func _show_body(shown: bool) -> void:
 	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
-	var body := p.get_node_or_null("body") as GeometryInstance3D
+	var body := p.get_node_or_null("MirrorBody") as Node3D
 	if body == null:
-		return
-	if shown:
-		body.layers = REFLECT_BIT
-		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not shown:
+			return
+		body = MirrorBody.new()
+		body.name = "MirrorBody"
+		p.add_child(body)
+		body.build(p, REFLECT_BIT)
 	body.visible = shown
+	body.process_mode = Node.PROCESS_MODE_INHERIT if shown else Node.PROCESS_MODE_DISABLED

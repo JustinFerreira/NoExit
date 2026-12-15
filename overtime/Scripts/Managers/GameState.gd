@@ -304,7 +304,7 @@ func change_level(path: String, spawn: String = "", keep_facing_from: Node3D = n
 				if not is_nan(top):
 					_carry.floor_offset = player.global_position.y - top
 	leaving_level.emit()
-	_staged_change(path)
+	_staged_change(path, keep_facing_from != null)
 
 ## ---------------------------------------------------------------------
 ## Changing level in stages
@@ -330,6 +330,8 @@ const SMOOTH_FRAME := 0.1
 const REVEAL_MAX := 6.0
 const COVER_FADE := 0.3
 const COVER_LAYER := 120
+## Seconds an elevator ride may stay frozen before it says "Loading...".
+const RIDE_WORDS_AFTER := 1.5
 signal level_changed
 var _changing := false
 var _cover: CanvasLayer
@@ -340,14 +342,14 @@ var _cover_tween: Tween
 func is_changing_level() -> bool:
 	return _changing
 
-func _staged_change(path: String) -> void:
+func _staged_change(path: String, riding: bool) -> void:
 	if _changing:
 		return
 	_changing = true
 	var tree := get_tree()
 	var t0 := Time.get_ticks_msec()
 	GameLog.event("SCENE", "change level -> %s (spawn %s)" % [path, _pending_spawn])
-	_show_cover()
+	_show_cover(riding)
 	await tree.process_frame
 	# 2. the old level goes, all of it, before anything new is loaded
 	tree.unload_current_scene()
@@ -396,6 +398,10 @@ func _staged_change(path: String) -> void:
 ## fails, a plain load. Slow loads are logged (every SLOW_LOAD_LOG seconds).
 const SLOW_LOAD_LOG := 8.0
 func _load_in_background(path: String) -> PackedScene:
+	# the tests' --headless renderer keeps its meshes in a list with no lock (the
+	# real renderers lock theirs): loading on threads crashed about 1 run in 100
+	if DisplayServer.get_name() == "headless":
+		return ResourceLoader.load(path, "PackedScene") as PackedScene
 	if ResourceLoader.load_threaded_request(path, "PackedScene", true) != OK:
 		GameLog.event("SCENE", "background load wouldn't start - loading directly")
 		return ResourceLoader.load(path, "PackedScene") as PackedScene
@@ -418,7 +424,7 @@ func _load_in_background(path: String) -> PackedScene:
 	return null
 
 ## Freezes the screen on the frame showing now (over everything).
-func _show_cover() -> void:
+func _show_cover(riding := false) -> void:
 	if _cover == null:
 		_cover = CanvasLayer.new()
 		_cover.name = "LevelChangeCover"
@@ -438,6 +444,24 @@ func _show_cover() -> void:
 	_cover_rect.modulate = Color.WHITE if img else Color.BLACK
 	_cover_rect.self_modulate = Color.WHITE
 	_cover.visible = true
+	# an elevator ride carries on as one shot: words only if it hangs
+	if riding:
+		await get_tree().create_timer(RIDE_WORDS_AFTER).timeout
+		if not _changing:
+			return
+	_cover_rect.add_child(loading_label())
+
+## "Loading..." across the bottom of the screen.
+static func loading_label() -> Label:
+	var l := Label.new()
+	l.text = "Loading..."
+	l.add_theme_font_override("font", load("res://Assets/Fonts/Perfect_DOS_VGA_437.ttf"))
+	l.add_theme_font_size_override("font_size", 32)
+	l.add_theme_constant_override("outline_size", 8)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 20)
+	return l
 
 func _hide_cover() -> void:
 	if _cover == null:
@@ -450,6 +474,8 @@ func _hide_cover() -> void:
 	_cover_tween.tween_property(_cover_rect, "modulate:a", 0.0, COVER_FADE)
 	_cover_tween.tween_callback(func() -> void:
 		_cover.visible = false
+		for c in _cover_rect.get_children():
+			c.queue_free()
 		_cover_rect.texture = null)
 
 ## ---------------------------------------------------------------------
@@ -490,7 +516,18 @@ func quit_game(exit_code: int = 0) -> void:
 	for i in CLEAR_FRAMES:
 		await tree.process_frame
 	await tree.physics_frame
+	_keep_scripts("res://Scripts/")
 	tree.quit(exit_code)
+
+## Holds on to every loaded script for good. Godot 4.7 clears them one by one
+## on the way out, and one freed along with the script before it leaves it
+## reading freed memory: now and then that crashed the game as it closed.
+func _keep_scripts(dir: String) -> void:
+	for f in ResourceLoader.list_directory(dir):
+		if f.ends_with("/"):
+			_keep_scripts(dir + f)
+		elif f.ends_with(".gd") and ResourceLoader.has_cached(dir + f):
+			ResourceLoader.get_cached_ref(dir + f).reference()
 
 ## Rests a character on the floor below it exactly as its own physics would
 ## (for when its physics is paused): the same move_and_slide step, floor

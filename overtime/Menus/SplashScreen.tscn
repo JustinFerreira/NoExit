@@ -314,7 +314,6 @@ layout_mode = 2
 
 [node name="MarginContainer" type="MarginContainer" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/margin_left = 45
 theme_override_constants/margin_bottom = 300
 
 [node name="Label" type="Label" parent="CenterContainer/VBoxContainer/MarginContainer"]
@@ -354,7 +353,8 @@ layout_mode = 2
 [node name="OverTimeStudiosLogo" type="Sprite2D" parent="CenterContainer2/Control"]
 modulate = Color(1, 1, 1, 0)
 texture_filter = 1
-position = Vector2(-38, -126)
+top_level = true
+position = Vector2(320, 260)
 texture = ExtResource("7_uc7fo")
 hframes = 9
 script = ExtResource("7_vtpsg")

@@ -833,11 +833,12 @@ func kill() -> void:
 		PlayerManager.Gas_Canister.visible = false
 		PlayerManager.gasIntakeSweetSpot.visible = false
 	if PlayerManager.minigameThree:
-		UiManager.show_panel("hood", false)
+		PlayerManager.leave_battery_game()
 	if PlayerManager.player and PlayerManager.player.CAMERA:
 		PlayerManager.player.CAMERA.current = true
 		PlayerManager.MiniGameModeOff()
 		UiManager.set_cursor_visible(false)
+		await _pull_out_of_booth()
 		_before_kill_turn()
 		# same framing every time: player standing straight, enemy at kill_distance
 		var p: Node3D = PlayerManager.player
@@ -969,6 +970,33 @@ func _pull_out_of_car() -> void:
 	p.AREA3D.monitoring = true
 	p.AREA3D.monitorable = true
 
+## Caught in the toll booth (through its wall or window - enemies can't get
+## in, and there's no room for a kill): this enemy is at the door and yanks the
+## player out through it, so the rest plays outside.
+const BOOTH_PULL_TIME := 0.5
+
+func _pull_out_of_booth() -> void:
+	var p: Node3D = PlayerManager.player
+	var booth := get_tree().get_first_node_in_group("toll_booth") as TollBooth
+	if booth == null or not booth.is_inside(p.global_position):
+		return
+	GameLog.event("ENEMY", "%s pulls the player out of the toll booth" % name)
+	var out := booth.outside_point([get_rid(), p.get_rid()])
+	var away := out - booth.global_transform * booth.door_center
+	away.y = 0.0
+	away = away.normalized()
+	add_collision_exception_with(p)
+	velocity = Vector3.ZERO
+	global_position = out + away * maxf(_current_kill_distance() * global_basis.get_scale().y, 0.6)
+	face_direction(-away)
+	AudioManager.play_sound(AudioManager.CarDoorOpen)
+	# to the door first, then out: straight there would go through the wall
+	var tw := create_tween()
+	tw.tween_property(p, "global_position", booth.global_transform * booth.inside_spot, BOOTH_PULL_TIME * 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(p.HEAD, "rotation:y", HelperManager.find_shortest_y_rotation(p.HEAD.rotation.y, atan2(-away.x, -away.z)), BOOTH_PULL_TIME * 0.5)
+	tw.tween_property(p, "global_position", out, BOOTH_PULL_TIME * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
 ## How far in front of the player this kill happens. Override for kills that
 ## need another distance (Killer's crush).
 func _current_kill_distance() -> float:
@@ -1059,6 +1087,10 @@ func _room_toward(p: Node3D, dir: Vector3, limit: float) -> float:
 ## scale), else face_height. Killer keeps face_height (its kills are framed
 ## around it).
 func _face_offset() -> float:
+	return _head_offset().y
+
+## Where its head is from its feet (world axes): the head bone, else face_height up.
+func _head_offset() -> Vector3:
 	for sk in find_children("*", "Skeleton3D", true, false):
 		if not sk.is_visible_in_tree():
 			continue
@@ -1067,8 +1099,8 @@ func _face_offset() -> float:
 			bone = sk.find_bone("mixamorig_Head")
 		if bone >= 0:
 			var head_pos: Vector3 = sk.global_transform * sk.get_bone_global_pose(bone).origin
-			return head_pos.y - global_position.y
-	return face_height * global_basis.get_scale().y
+			return head_pos - global_position
+	return Vector3.UP * face_height * global_basis.get_scale().y
 
 ## Held still by a cutscene (PlayerManager.cutscene). Default: nothing.
 func _cutscene_pose() -> void:
@@ -1094,8 +1126,10 @@ func _play_kill() -> void:
 		var eye := cam.global_position
 		var flat := eye - global_position
 		flat.y = 0.0
-		# stop with its face filling the view (closer and the camera ends up inside it)
-		var lunge_to := global_position + flat.normalized() * maxf(flat.length() - 1.3, 0.0)
+		# stop with its face filling the view (closer and the camera ends up inside
+		# it) - further back for one that leans forward, its face ahead of its feet
+		var stop := maxf(1.3, _head_offset().dot(flat.normalized()) + 0.8)
+		var lunge_to := global_position + flat.normalized() * maxf(flat.length() - stop, 0.0)
 		# a shorter enemy leaps up to eye level (looking down on it up close
 		# you'd only see the top of its head) and the view levels out onto it
 		lunge_to.y += maxf(eye.y - (global_position.y + _face_offset()), 0.0)

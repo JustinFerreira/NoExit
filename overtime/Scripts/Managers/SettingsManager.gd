@@ -27,7 +27,6 @@ const TABS: Array[String] = ["VOLUME", "VISUAL", "GAME"]
 ##   _slider(key, tab, label, default, min, max, suffix)
 ##   _toggle(key, tab, label, default)
 ##   _option(key, tab, label, default_index, [choices])
-## Add `dev_only = true` with _dev() to hide it from players.
 ## ---------------------------------------------------------------------
 var DEFS: Array[Dictionary] = [
 	_slider("audio/master_volume", "VOLUME", "Master Volume", 100, 0, 100, "%"),
@@ -53,7 +52,7 @@ var DEFS: Array[Dictionary] = [
 	_option("game/dialog_speed", "GAME", "Text Speed", 1, ["Slow", "Normal", "Fast", "Very Fast"]),
 	_toggle("game/expanding_dialog", "GAME", "Expanding Text Box", true),
 	_toggle("game/debug_log", "GAME", "Debug Log (for bug reports)", true),
-	_dev(_toggle("game/dev_mode", "GAME", "Dev Mode", false)),
+	_toggle("game/dev_mode", "GAME", "Dev Mode", false),
 
 	# On-screen controls for phones and tablets (TouchControls), and stick look
 	# speeds (ControlsManager), on the GAME tab for now. The key/button rows there come from
@@ -146,7 +145,7 @@ func set_value(key: String, value: Variant) -> void:
 func get_defs_for_tab(tab: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for def in DEFS:
-		if def.tab == tab and (not def.dev_only or OS.is_debug_build()):
+		if def.tab == tab:
 			result.append(def)
 	return result
 
@@ -278,18 +277,14 @@ func _apply(key: String, player: Variant = null) -> void:
 
 static func _slider(key: String, tab: String, label: String, default: float, min_v: float, max_v: float, suffix: String) -> Dictionary:
 	return {key = key, tab = tab, label = label, type = Type.SLIDER, default = default,
-		min = min_v, max = max_v, suffix = suffix, dev_only = false}
+		min = min_v, max = max_v, suffix = suffix}
 
 static func _toggle(key: String, tab: String, label: String, default: bool) -> Dictionary:
-	return {key = key, tab = tab, label = label, type = Type.TOGGLE, default = default, dev_only = false}
+	return {key = key, tab = tab, label = label, type = Type.TOGGLE, default = default}
 
 static func _option(key: String, tab: String, label: String, default: int, choices: Array) -> Dictionary:
 	return {key = key, tab = tab, label = label, type = Type.OPTION, default = default,
-		choices = choices, dev_only = false}
-
-static func _dev(def: Dictionary) -> Dictionary:
-	def.dev_only = true
-	return def
+		choices = choices}
 
 ## Makes a loaded/assigned value the right type and in range.
 func _clean(def: Dictionary, value: Variant) -> Variant:

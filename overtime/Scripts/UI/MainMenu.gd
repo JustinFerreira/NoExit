@@ -1,15 +1,18 @@
 ## No Exit
 ## Overtime Studios
 ## Main Menu
-## - The main menu: new game, rogue mode, continue, Loop Select (unlocked loops, all of
+## - The main menu: play (the save slots - TimeCards.gd), Loop Select (unlocked loops, all of
 ##   them in dev mode), the review levels, settings and quit.
 
 extends CanvasLayer
 
+const TimeCards := preload("res://Scripts/UI/TimeCards.gd")
+
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 
 func _ready() -> void:
-	RogueRun.quit_run()   # back at the menu: any rogue run is over
+	RogueRun.quit_run()   # back at the menu: any rogue run is over (its save stays)
+	SaveManager.saving = false   # until a game is started from a time card
 	PlayerManager.MainMenu = true
 	if OS.has_feature("web"):   # quitting a web build leaves a dead page - closing the tab is quitting
 		$MainMenuFirstScreen/MarginContainer/VBoxContainer/QuitBtn.visible = false
@@ -71,7 +74,7 @@ func _on_loop_1_btn_pressed() -> void:
 	PlayerManager.OpeningCutscene = false
 	PlayerManager.Loop0 = false
 	PlayerManager.Loop1 = true
-	get_tree().change_scene_to_file("res://Levels/Fitted/Office_Fitted.tscn")
+	GameState.change_level("res://Levels/Fitted/Office_Fitted.tscn")
 	PlayerManager.MainMenu = false
 
 
@@ -91,7 +94,7 @@ func _on_textured_parking_garage_pressed() -> void:
 	AudioManager.cancel_music()
 	PlayerManager.InAnimation = false
 	PlayerManager.firstdialog = false
-	get_tree().change_scene_to_file("res://Levels/Fitted/ParkingGarage_Fitted.tscn")
+	GameState.change_level("res://Levels/Fitted/ParkingGarage_Fitted.tscn")
 	PlayerManager.MainMenu = false
 
 func _on_loop_0_pressed() -> void:
@@ -109,12 +112,12 @@ func _on_loop_0_pressed() -> void:
 		PlayerManager.OpeningCutscene = false
 		PlayerManager.Loop0 = true
 		PlayerManager.Loop1 = false
-		get_tree().change_scene_to_file("res://Levels/Fitted/Office_Fitted.tscn")
+		GameState.change_level("res://Levels/Fitted/Office_Fitted.tscn")
 		PlayerManager.MainMenu = false
 		AudioManager.cancel_music()
 		return
 	AudioManager.cancel_music()
-	get_tree().change_scene_to_file("res://Levels/OpeningCutscene.tscn")
+	GameState.change_level("res://Levels/OpeningCutscene.tscn")
 	PlayerManager.MainMenu = false
 
 func _on_opening_cutscene_pressed() -> void:
@@ -126,7 +129,7 @@ func _on_opening_cutscene_pressed() -> void:
 	PlayerManager.Loop0 = false
 	PlayerManager.Loop1 = false
 	AudioManager.cancel_music()
-	get_tree().change_scene_to_file("res://Levels/OpeningCutscene.tscn")
+	GameState.change_level("res://Levels/OpeningCutscene.tscn")
 
 
 func _on_new_office_pressed() -> void:
@@ -134,10 +137,34 @@ func _on_new_office_pressed() -> void:
 	AudioManager.play_sound(AudioManager.GetKeyPress())
 
 	AudioManager.cancel_music()
-	get_tree().change_scene_to_file("res://Levels/Greyboxing/Offices/New_Office.tscn")
+	GameState.change_level("res://Levels/Greyboxing/Offices/New_Office.tscn")
 	PlayerManager.MainMenu = false
 	PlayerManager.firstdialog = false
 
+
+## Play: pick a save slot, to carry on or start over.
+func _on_play_btn_pressed() -> void:
+	AudioManager.play_sound(AudioManager.GetKeyPress())
+	var cards: Control = TimeCards.menu()
+	add_child(cards)
+	move_child(cards, $SettingsMenu.get_index())   # under the fade and the screen shader
+	$MainMenuFirstScreen.visible = false
+	cards.closed.connect(func() -> void:
+		cards.queue_free()
+		$MainMenuFirstScreen.visible = true)
+	cards.story_started.connect(func(n: int) -> void:
+		SaveManager.use_slot(n)
+		_on_new_game_btn_pressed())
+	cards.rogue_started.connect(func(n: int) -> void:
+		SaveManager.use_slot(n)
+		AudioManager.cancel_music()
+		RogueRun.start_run())
+	cards.story_continued.connect(func(n: int) -> void:
+		AudioManager.cancel_music()
+		SaveManager.continue_story(n))
+	cards.rogue_continued.connect(func(n: int) -> void:
+		AudioManager.cancel_music()
+		SaveManager.continue_rogue(n))
 
 func _on_new_game_btn_pressed() -> void:
 	SettingsManager.Loop0Pass = false
@@ -156,12 +183,12 @@ func _on_new_game_btn_pressed() -> void:
 		PlayerManager.OpeningCutscene = false
 		PlayerManager.Loop0 = true
 		PlayerManager.Loop1 = false
-		get_tree().change_scene_to_file("res://Levels/Fitted/Office_Fitted.tscn")
+		GameState.change_level("res://Levels/Fitted/Office_Fitted.tscn")
 		PlayerManager.MainMenu = false
 		AudioManager.cancel_music()
 		return
 	AudioManager.cancel_music()
-	get_tree().change_scene_to_file("res://Levels/OpeningCutscene.tscn")
+	GameState.change_level("res://Levels/OpeningCutscene.tscn")
 	PlayerManager.MainMenu = false
 
 
@@ -170,7 +197,7 @@ func _on_test_parking_garage_pressed() -> void:
 	AudioManager.play_sound(AudioManager.GetKeyPress())
 
 	AudioManager.cancel_music()
-	get_tree().change_scene_to_file("res://Levels/Dev/TestParkingGarage.tscn")
+	GameState.change_level("res://Levels/Dev/TestParkingGarage.tscn")
 	PlayerManager.MainMenu = false
 	PlayerManager.firstdialog = false
 
@@ -180,7 +207,7 @@ func _on_level_designing_pressed() -> void:
 	AudioManager.play_sound(AudioManager.GetKeyPress())
 
 	AudioManager.cancel_music()
-	get_tree().change_scene_to_file("res://Levels/Dev/LevelDesigning.tscn")
+	GameState.change_level("res://Levels/Dev/LevelDesigning.tscn")
 	PlayerManager.MainMenu = false
 	PlayerManager.firstdialog = false
 
@@ -193,7 +220,7 @@ func _on_fitted_office_pressed() -> void:
 	PlayerManager.OpeningCutscene = false
 	PlayerManager.Loop0 = true
 	PlayerManager.Loop1 = false
-	get_tree().change_scene_to_file("res://Levels/Fitted/Office_Fitted.tscn")
+	GameState.change_level("res://Levels/Fitted/Office_Fitted.tscn")
 	PlayerManager.MainMenu = false
 
 
@@ -202,7 +229,7 @@ func _on_fitted_garage_pressed() -> void:
 	AudioManager.cancel_music()
 	PlayerManager.InAnimation = false
 	PlayerManager.firstdialog = false
-	get_tree().change_scene_to_file("res://Levels/Fitted/ParkingGarage_Fitted.tscn")
+	GameState.change_level("res://Levels/Fitted/ParkingGarage_Fitted.tscn")
 	PlayerManager.MainMenu = false
 
 
@@ -211,7 +238,7 @@ func _on_model_lineup_pressed() -> void:
 	AudioManager.cancel_music()
 	PlayerManager.InAnimation = false
 	PlayerManager.firstdialog = false
-	get_tree().change_scene_to_file("res://Levels/Review/ModelLineup.tscn")
+	GameState.change_level("res://Levels/Review/ModelLineup.tscn")
 	PlayerManager.MainMenu = false
 
 
@@ -220,7 +247,7 @@ func _on_shadow_lab_pressed() -> void:
 	AudioManager.cancel_music()
 	PlayerManager.InAnimation = false
 	PlayerManager.firstdialog = false
-	get_tree().change_scene_to_file("res://Levels/Review/ShadowLab.tscn")
+	GameState.change_level("res://Levels/Review/ShadowLab.tscn")
 	PlayerManager.MainMenu = false
 
 
@@ -230,7 +257,7 @@ func _on_shadow_office_pressed() -> void:
 	PlayerManager.OpeningCutscene = false
 	PlayerManager.Loop0 = true
 	PlayerManager.Loop1 = false
-	get_tree().change_scene_to_file("res://Levels/Fitted/Office_Shadows.tscn")
+	GameState.change_level("res://Levels/Fitted/Office_Shadows.tscn")
 	PlayerManager.MainMenu = false
 
 
@@ -242,7 +269,7 @@ func _on_real_size_pressed() -> void:
 	PlayerManager.Loop0 = false
 	PlayerManager.Loop1 = false
 	PlayerManager.firstdialog = false
-	get_tree().change_scene_to_file("res://Levels/Review/RealSizeLevel.tscn")
+	GameState.change_level("res://Levels/Review/RealSizeLevel.tscn")
 	PlayerManager.MainMenu = false
 
 
@@ -254,11 +281,5 @@ func _on_interactable_test_pressed() -> void:
 	PlayerManager.Loop0 = false
 	PlayerManager.Loop1 = false
 	PlayerManager.firstdialog = false
-	get_tree().change_scene_to_file("res://Levels/Review/InteractableTest.tscn")
+	GameState.change_level("res://Levels/Review/InteractableTest.tscn")
 	PlayerManager.MainMenu = false
-
-## Rogue mode: a run of rounds - fix the car, survive, repeat (see RogueRun).
-func _on_rogue_btn_pressed() -> void:
-	AudioManager.play_sound(AudioManager.GetKeyPress())
-	AudioManager.cancel_music()
-	RogueRun.start_run()

@@ -20,9 +20,6 @@ func _ready() -> void:
 	# Taking animation player for opening and closing animations
 	AnimationManager.GasCapAnimationPlayer = $"../../GasCapAnimationPlayer"
 
-	# Mouse clicking aniamtion setting for UI
-	AnimationManager.loop_animation($"../../GasIntakeCam/GasIntakeGame/CenterContainer/MouseClicking/MouseClickingAnimationPlayer", "MouseClicking")
-
 	# Turn off interactablity until player has gas canister
 	is_interactable = false
 

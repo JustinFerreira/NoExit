@@ -3,8 +3,8 @@
 ## Elevator Ride
 ## - Getting into an elevator, as a cutscene (both the office one going down
 ##   and the garage ones going up): the view turns to the doors straight away
-##   and the player steps up in front of them while they open, walks in once
-##   they're OPEN_ENOUGH, turns to the inside button and presses it, then
+##   and the player steps up in front of them, waits CALL_WAIT for the
+##   elevator to come, walks in once the doors are OPEN_ENOUGH, turns to the inside button and presses it, then
 ##   steps back into the elevator turning to face the doors as they close. Always ending at the
 ##   same spot (STEP_BACK behind the elevator's spawn marker, facing out), so
 ##   the elevator at the other end - same marker, same facing - picks up from
@@ -15,6 +15,7 @@
 
 ## (Not a class_name - used via preload, so it works before the editor rescans.)
 
+const CALL_CLICK := preload("res://Assets/Audio/SFX/Microwave/MicrowaveButton1.mp3")
 const WALK_SPEED := 3.2      # m/s
 const TURN_TIME := 0.45
 ## How far back from the spawn marker the player ends up (towards the back
@@ -26,17 +27,41 @@ const OUTSIDE_MIN := 1.4
 const OUTSIDE_MAX := 1.6
 ## How far the doors' opening animation gets (0-1) before walking in.
 const OPEN_ENOUGH := 0.6
+## How long the elevator takes to come: from the button being pressed (it lights
+## up, see press_call_button) to the ding and the doors opening.
+const CALL_WAIT := 2.5
 ## Longest a ride cutscene may last before control comes back regardless.
 const MAX_SECONDS := 45.0
+
+## The outside button's press: a click, and the button stays lit until the
+## elevator comes. `shape` is the box the button is outlined with.
+static func press_call_button(shape: MeshInstance3D) -> void:
+	AudioManager.play_sound(CALL_CLICK, -4.0, 0.8)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.no_depth_test = true   # the box sits inside the button
+	glow.albedo_color = Color(0.9, 0.35, 0.05)
+	var lit := MeshInstance3D.new()
+	lit.mesh = shape.mesh
+	lit.material_override = glow
+	lit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# flat on the box's front (+Z, out of the wall): its depth showed from the side
+	lit.scale = Vector3(0.7, 0.7, 0.02)
+	lit.position.z = 0.5
+	shape.add_child(lit)
+	shape.get_tree().create_timer(CALL_WAIT, false).timeout.connect(lit.queue_free)
 
 ## Runs the walk-in. `by` owns the tweens (the button that started it);
 ## `marker` is where to stand, -Z facing out through the doors; `door` is the
 ## door's collision (to find the doorway); `doors_anim` is opening the doors
 ## (walked in once it's OPEN_ENOUGH); `button` is looked at while `press` is called.
-static func ride_in(by: Node, marker: Transform3D, door: Node3D, doors_anim: AnimationPlayer, button: Node3D, press: Callable) -> void:
+## `open` (outside buttons) opens the doors, CALL_WAIT after this is called.
+static func ride_in(by: Node, marker: Transform3D, door: Node3D, doors_anim: AnimationPlayer, button: Node3D, press: Callable, open := Callable()) -> void:
 	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p):
 		return
+	var coming := by.get_tree().create_timer(CALL_WAIT, false)
 	PlayerManager.set_cutscene(true, MAX_SECONDS)
 	if is_instance_valid(p.last_collider):
 		p.last_collider.hide_outline()
@@ -63,11 +88,15 @@ static func ride_in(by: Node, marker: Transform3D, door: Node3D, doors_anim: Ani
 		# OUTSIDE_MAX - anyone already that close just lines up)
 		var outside := stand + out * (to_door + clampf(along - to_door, OUTSIDE_MIN, OUTSIDE_MAX))
 		await walk_to(by, body, outside, doorway)
-		# and in as soon as they're open enough to fit through
-		if doors_anim and doors_anim.is_playing():
-			var length := doors_anim.current_animation_length
-			while doors_anim.is_playing() and doors_anim.current_animation_position < length * OPEN_ENOUGH:
-				await by.get_tree().process_frame
+	if open.is_valid():
+		if coming.time_left > 0.0:
+			await coming.timeout
+		open.call()
+	# and in as soon as they're open enough to fit through
+	if doors_anim and doors_anim.is_playing():
+		var length := doors_anim.current_animation_length
+		while doors_anim.is_playing() and doors_anim.current_animation_position < length * OPEN_ENOUGH:
+			await by.get_tree().process_frame
 	await walk_to(by, body, stand)
 	GameState.settle_on_floor(body)   # rest on the cabin floor like physics would
 	# turn to the button and press it

@@ -239,8 +239,10 @@ func _process(delta: float) -> void:
 	if camera:
 		camera.cull_mask = (camera.cull_mask | COMPOSITE_BIT) & ~MASK_BIT
 	# No outlines at all while playing a minigame - the car's other minigames
-	# (hood, door, gas cap...) would otherwise glow round the edges of it.
-	var on := any_visible and camera != null and not PlayerManager.MinigameMode
+	# (hood, door, gas cap...) would otherwise glow round the edges of it. Nor
+	# in the opening, where nobody is playing yet.
+	var on := any_visible and camera != null and not PlayerManager.MinigameMode and not PlayerManager.OpeningCutscene \
+		and UiManager.top_screen() != "computer"
 	_composite.visible = on
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 	if not on:

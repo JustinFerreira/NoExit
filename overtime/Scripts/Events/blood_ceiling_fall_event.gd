@@ -3,12 +3,19 @@
 ## Falling Body Event (LEGENDARY - once per playthrough, see GarageEvent)
 ## - When the director allows it as the player walks in: blood sprays from
 ##   the ceiling and a second later a body drops from it and plays its
-##   "death" animation, landing in the pool of blood. When the animation ends
-##   the blood clears and the body stops colliding.
+##   "death" animation. A puddle spreads on the floor under it while the blood
+##   pours. When the animation ends the blood stops and the body stops
+##   colliding; body and puddle stay.
 
 extends "res://Scripts/Events/GarageEvent.gd"
 
+const EventDecals = preload("res://Scripts/Events/EventDecals.gd")
+
 const FALL_DELAY := 1.0
+## Puddle size (units) as the first blood lands and fully spread.
+const PUDDLE_SIZE := Vector2(0.5, 6.0)
+## (Unshaded - the garage is too dark to see a shaded puddle.)
+const BLOOD := Color(0.4, 0.015, 0.015, 0.95)
 
 @onready var blood_splatter := $BloodSplatter/blood
 @onready var blood_floor := $BloodFloor
@@ -33,7 +40,20 @@ func _ready() -> void:
 func _fire() -> void:
 	blood_splatter.emitting = true
 	blood_floor.visible = true
+	_spread_puddle()
 	get_tree().create_timer(FALL_DELAY).timeout.connect(_start_fall)
+
+## A flat mark just above the floor (a Decal node or the splatter's floor
+## spots wouldn't show on the web / phone renderer).
+func _spread_puddle() -> void:
+	var at := blood_floor.global_position as Vector3
+	at.y = _floor_and_ceiling().x
+	var puddle := EventDecals.flat_mark(EventDecals.mark_material(EventDecals.puddle(), BLOOD, true), Vector3.ZERO, Vector3.UP, Vector3.FORWARD, Vector2.ONE)
+	add_child(puddle)
+	puddle.global_position = at + Vector3.UP * 0.02
+	puddle.scale = Vector3.ONE * PUDDLE_SIZE.x
+	var time: float = FALL_DELAY + animation_player.get_animation("death").length
+	puddle.create_tween().tween_property(puddle, "scale", Vector3.ONE * PUDDLE_SIZE.y, time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 
 ## The drop: not left to the physics (the body is a scaled RigidBody3D and
 ## used to fall straight through the floor - and it started up inside the

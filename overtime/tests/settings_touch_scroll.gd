@@ -89,4 +89,4 @@ func _run() -> void:
 		_check(false, "found a checkbox on screen")
 
 	print("settings touch scroll: %s" % ("all passed" if _failed == 0 else "%d failed" % _failed))
-	quit(1 if _failed else 0)
+	root.get_node("GameState").quit_game(1 if _failed else 0)

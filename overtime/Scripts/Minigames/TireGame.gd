@@ -159,21 +159,7 @@ func _make_ui() -> void:
 	_overlay.draw.connect(_draw_overlay)
 	_overlay.gui_input.connect(_on_gui_input)
 	_ui.add_child(_overlay)
-	_label = Label.new()
-	_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_label.offset_top = 24
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.add_theme_color_override("font_color", UiManager.ACCENT_TEXT)
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(_label)
-	var tip := Label.new()
-	tip.text = "Esc - stop"
-	tip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	tip.offset_top = -40
-	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tip.add_theme_font_size_override("font_size", 12)
-	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(tip)
+	_label = UiManager.minigame_text(_ui)
 
 ## ---------------------------------------------------------------------
 ## Input
@@ -389,12 +375,15 @@ func _restore() -> void:
 
 func _update_text() -> void:
 	_outline_current_nut()
+	var touch: bool = TouchControls.in_use()
+	var click := "Tap" if touch else "Click"
+	var pointer := "your finger" if touch else "the mouse"
 	match step:
-		Step.JACK: _label.text = "Pump the jack - click! (%d / %d)" % [_pumps, _pumps_needed]
-		Step.LOOSEN: _label.text = "Loosen the lug nuts - circle the mouse anti-clockwise (%d / 4)" % _nut
-		Step.PULL_FLAT: _label.text = "Click to pull the flat off"
-		Step.FIT_SPARE: _label.text = "Click to fit the spare"
-		Step.TIGHTEN: _label.text = "Tighten the lug nuts - circle the mouse clockwise (%d / 4)" % _nut
+		Step.JACK: _label.text = "Pump the jack - %s! (%d / %d)" % [click.to_lower(), _pumps, _pumps_needed]
+		Step.LOOSEN: _label.text = "Loosen the lug nuts - circle %s anti-clockwise (%d / 4)" % [pointer, _nut]
+		Step.PULL_FLAT: _label.text = click + " to pull the flat off"
+		Step.FIT_SPARE: _label.text = click + " to fit the spare"
+		Step.TIGHTEN: _label.text = "Tighten the lug nuts - circle %s clockwise (%d / 4)" % [pointer, _nut]
 		Step.DONE: _label.text = "Done - lowering the jack"
 
 ## Only the nut to turn right now is outlined (none while jacking, pulling the

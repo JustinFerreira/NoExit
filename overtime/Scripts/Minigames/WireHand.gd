@@ -1,7 +1,7 @@
 ## No Exit
 ## Overtime Studios
 ## Wire Hand
-## - In the battery minigame the mouse pointer is hidden and the player's own
+## - In the battery and hot-wire minigames the mouse pointer is hidden and the player's own
 ##   hand reaches in instead: it follows the mouse over the battery, opens up
 ##   when it touches a wire (a click then takes it - it doesn't have to be
 ##   right on it), closes round the wire while it's dragged (the wire stays
@@ -11,7 +11,7 @@
 ##                        joint fingers, thumb and a sleeved forearm
 ##     model            - the player's arm model (ArmMenu), fingers curled from
 ##                        its bones, curling round the wire as it holds it
-## - Made by Player while minigameThree is on (WireHand.update()).
+## - Made by Player while one of them is on (WireHand.update()).
 
 extends Node3D
 
@@ -47,7 +47,7 @@ var _plane_y := 0.0
 ## Called every frame by Player: makes / moves / removes the hand (and
 ## remakes it if the dev toggle switched hands).
 static func update(player: Node) -> void:
-	var on: bool = PlayerManager.minigameThree and not PlayerManager.dying
+	var on: bool = playing() and not PlayerManager.dying
 	if is_instance_valid(_hand) and (not on or _hand._model != use_model):
 		_hand.name = "WireHandGone"
 		_hand.queue_free()
@@ -111,7 +111,8 @@ func _follow(player: Node) -> void:
 		if across.dot(fwd) < 0.0:
 			across = -across
 		if across.length() > 0.01:
-			fwd = across
+			# (only part of the way, or the arm would lie over the other wires)
+			fwd = fwd.lerp(across, 0.35).normalized()
 		_fit_grip(w[4], w[2])   # round its widest side
 		_place(fwd, _cursor_on(cam, mouse, w[0].y), _hold_grip)
 		_go_pose("grip", _grip_curl)
@@ -141,8 +142,18 @@ func _place(fwd: Vector3, at: Vector3, grip: Vector3) -> void:
 	global_basis = Basis(right, Vector3.UP, -fwd).scaled(Vector3.ONE * _scale)
 	global_position = at - global_basis * grip
 
+## A minigame with wires to drag is on: the battery's or the hot-wire's.
+static func playing() -> bool:
+	return PlayerManager.minigameThree or PlayerManager.minigameOne
+
+## The wires in it.
+static func wires() -> Array:
+	if PlayerManager.minigameOne:
+		return PlayerManager.get_tree().get_nodes_in_group("hotwire")
+	return [PlayerManager.PositiveWire, PlayerManager.NegativeWire]
+
 func _wires_height() -> float:
-	for w: Variant in [PlayerManager.PositiveWire, PlayerManager.NegativeWire]:
+	for w: Variant in wires():
 		if is_instance_valid(w) and w.visible:
 			return w.global_position.y
 	return global_position.y
@@ -186,7 +197,7 @@ static func wire_shape(wire: Node3D) -> Array:
 static func wire_touched(cam: Camera3D, mouse: Vector2) -> Node3D:
 	var best: Node3D = null
 	var best_d := INF
-	for w: Variant in [PlayerManager.PositiveWire, PlayerManager.NegativeWire]:
+	for w: Variant in wires():
 		if not is_instance_valid(w) or not w.is_visible_in_tree() or not w.is_in_group("grabbable"):
 			continue
 		var s := wire_shape(w)

@@ -51,8 +51,6 @@ var CarHead: Node3D
 var CarEntering: bool = true
 
 
-var PositiveConnection: MeshInstance3D
-var NegativeConnection: MeshInstance3D
 
 ## Reset Zones
 

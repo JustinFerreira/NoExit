@@ -152,4 +152,4 @@ func _run() -> void:
 	_check(tc._center(tc._element("pause")).is_equal_approx(pause_before), "no notch: the buttons go back")
 
 	print("touch controls: %s" % ("all passed" if _failed == 0 else "%d failed" % _failed))
-	quit(1 if _failed else 0)
+	root.get_node("GameState").quit_game(1 if _failed else 0)
