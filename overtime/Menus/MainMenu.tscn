@@ -1,33 +1,32 @@
-[gd_scene load_steps=22 format=3 uid="uid://vh5m0r3xogr1"]
+[gd_scene format=3 uid="uid://vh5m0r3xogr1"]
 
-[ext_resource type="Script" path="res://Scripts/UI/MainMenu.gd" id="1_hn4jk"]
+[ext_resource type="Script" uid="uid://dy4nhxenhkhvc" path="res://Scripts/UI/MainMenu.gd" id="1_hn4jk"]
 [ext_resource type="PackedScene" uid="uid://bbptuv1do4fe" path="res://Menus/SettingsMenu.tscn" id="2_5eyd3"]
-[ext_resource type="PackedScene" uid="uid://bexynbhcvlv2i" path="res://Levels/Greyboxing/Offices/MainMenuOfficeGreybox.tscn" id="2_i02da"]
+[ext_resource type="PackedScene" uid="uid://laxrd22okuab" path="res://Levels/Fitted/MainMenuOffice.tscn" id="2_5ncg0"]
 [ext_resource type="FontFile" uid="uid://41y7qinwa7cl" path="res://Assets/Fonts/Perfect_DOS_VGA_437.ttf" id="2_pcltc"]
-[ext_resource type="PackedScene" uid="uid://cqbiktwssofkk" path="res://Levels/Greyboxing/Offices/EmptyOfficeGreybox.tscn" id="4_yc7rf"]
-[ext_resource type="Shader" path="res://Assets/Shaders/ps1_post_process.gdshader" id="6_pqrj5"]
+[ext_resource type="Shader" uid="uid://c7iybsy21u2on" path="res://Assets/Shaders/ps1_post_process.gdshader" id="6_pqrj5"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xva8m"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wc08n"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ogt36"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_urixd"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dw7fr"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_repn0"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_p22on"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4aa3f"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qt4op"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_8magn"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_jpmis"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_8magn"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qt4op"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4aa3f"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_p22on"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_repn0"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dw7fr"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_urixd"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ogt36"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wc08n"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xva8m"]
 
 [sub_resource type="Animation" id="Animation_50vmk"]
 resource_name = "FadeIn"
@@ -86,8 +85,8 @@ tracks/1/keys = {
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_4lbyd"]
 _data = {
-"FadeIn": SubResource("Animation_50vmk"),
-"RESET": SubResource("Animation_i7tmh")
+&"FadeIn": SubResource("Animation_50vmk"),
+&"RESET": SubResource("Animation_i7tmh")
 }
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_maxuh"]
@@ -95,13 +94,12 @@ shader = ExtResource("6_pqrj5")
 shader_parameter/viewport_size = Vector2(640, 480)
 shader_parameter/virtual_resolution = Vector2(320, 240)
 
-[node name="MainMenu" type="CanvasLayer"]
+[node name="MainMenu" type="CanvasLayer" unique_id=1835909649]
 script = ExtResource("1_hn4jk")
 
-[node name="MainMenuOfficeGreybox" parent="." instance=ExtResource("2_i02da")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8691, -10.1122, -11.9224)
+[node name="MainMenuOffice" parent="." unique_id=1861171868 instance=ExtResource("2_5ncg0")]
 
-[node name="SubViewportContainer" type="SubViewportContainer" parent="MainMenuOfficeGreybox"]
+[node name="SubViewportContainer" type="SubViewportContainer" parent="MainMenuOffice" unique_id=1004341993]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -109,7 +107,7 @@ grow_horizontal = 2
 grow_vertical = 2
 stretch = true
 
-[node name="SubViewport" type="SubViewport" parent="MainMenuOfficeGreybox/SubViewportContainer"]
+[node name="SubViewport" type="SubViewport" parent="MainMenuOffice/SubViewportContainer" unique_id=337173533]
 handle_input_locally = false
 msaa_3d = 3
 use_taa = true
@@ -117,12 +115,12 @@ use_debanding = true
 size = Vector2i(640, 480)
 render_target_update_mode = 4
 
-[node name="Camera3D" type="Camera3D" parent="MainMenuOfficeGreybox/SubViewportContainer/SubViewport"]
-transform = Transform3D(0.258387, -0.108337, 0.959948, -0.0156272, 0.993093, 0.116284, -0.965915, -0.0450476, 0.254909, -2.9215, 3.32228, 11.4825)
+[node name="Camera3D" type="Camera3D" parent="MainMenuOffice/SubViewportContainer/SubViewport" unique_id=673031548]
+transform = Transform3D(0.02799613, 0.12320675, -0.99198604, 0.005335743, 0.99234253, 0.1234016, 0.99959385, -0.00874775, 0.027124347, -0.7040454, 1.8325536, 16.406267)
 
-[node name="BackGround" type="Node3D" parent="."]
+[node name="BackGround" type="Node3D" parent="." unique_id=1920567722]
 
-[node name="MainMenuFirstScreen" type="Control" parent="."]
+[node name="MainMenuFirstScreen" type="Control" parent="." unique_id=1652223834]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -130,7 +128,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="MainMenuFirstScreen"]
+[node name="MarginContainer" type="MarginContainer" parent="MainMenuFirstScreen" unique_id=94437433]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -140,10 +138,10 @@ grow_vertical = 2
 theme_override_constants/margin_left = 30
 theme_override_constants/margin_top = 60
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MainMenuFirstScreen/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MainMenuFirstScreen/MarginContainer" unique_id=2036283758]
 layout_mode = 2
 
-[node name="GameTitle" type="Label" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
+[node name="GameTitle" type="Label" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer" unique_id=27820127]
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_color = Color(0.537255, 0.0156863, 0.0156863, 1)
@@ -151,104 +149,104 @@ theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 45
 text = "END SHIFT"
 
-[node name="MarginContainer" type="MarginContainer" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
+[node name="MarginContainer" type="MarginContainer" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer" unique_id=1513000282]
 layout_mode = 2
 theme_override_constants/margin_top = 30
 
-[node name="NewGameBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
+[node name="NewGameBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer" unique_id=1182121808]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "New Game"
 
-[node name="RogueBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
+[node name="RogueBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer" unique_id=609527756]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Rogue Mode"
 
-[node name="StartBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
+[node name="StartBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer" unique_id=1430159037]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Loop Select"
 
-[node name="SettingsBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
+[node name="SettingsBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer" unique_id=1864181756]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Settings"
 
-[node name="QuitBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer"]
+[node name="QuitBtn" type="Button" parent="MainMenuFirstScreen/MarginContainer/VBoxContainer" unique_id=848906842]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Quit"
 
-[node name="MainMenuSecondScreen" type="Control" parent="."]
+[node name="MainMenuSecondScreen" type="Control" parent="." unique_id=388219775]
 visible = false
 layout_mode = 3
 anchors_preset = 15
@@ -257,7 +255,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="MainMenuSecondScreen"]
+[node name="MarginContainer" type="MarginContainer" parent="MainMenuSecondScreen" unique_id=1157509509]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -267,10 +265,10 @@ grow_vertical = 2
 theme_override_constants/margin_left = 30
 theme_override_constants/margin_top = 60
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MainMenuSecondScreen/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MainMenuSecondScreen/MarginContainer" unique_id=1115003487]
 layout_mode = 2
 
-[node name="GameTitle" type="Label" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="GameTitle" type="Label" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=92936795]
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_color = Color(0.537255, 0.0156863, 0.0156863, 1)
@@ -278,332 +276,326 @@ theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 45
 text = "END SHIFT"
 
-[node name="MarginContainer" type="MarginContainer" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="MarginContainer" type="MarginContainer" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=991166271]
 layout_mode = 2
 theme_override_constants/margin_top = 30
 
-[node name="PrevScreenBtn" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="PrevScreenBtn" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=185938380]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "< Previous Screen"
 
-[node name="MarginContainer2" type="MarginContainer" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="MarginContainer2" type="MarginContainer" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=761641808]
 layout_mode = 2
 theme_override_constants/margin_top = 20
 
-[node name="Loop0" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="Loop0" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=1681174021]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Loop 0"
 
-[node name="Loop1Btn" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="Loop1Btn" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=1184853609]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Loop 1"
 
-[node name="ParkingGarage" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="ParkingGarage" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=551589576]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Parking Garage"
 
-[node name="OpeningCutscene" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="OpeningCutscene" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=1730169356]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Opening Cutscene"
 
-[node name="New_Office" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="New_Office" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=2001413598]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "New_Office"
 
-[node name="TestParkingGarage" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="TestParkingGarage" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=1534281056]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Test Parking Garage"
 
-[node name="LevelDesigning" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="LevelDesigning" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=295879179]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 25
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "LevelDesigning"
 
-[node name="ReviewRow" type="HFlowContainer" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer"]
+[node name="ReviewRow" type="HFlowContainer" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer" unique_id=1876673095]
 layout_mode = 2
 theme_override_constants/h_separation = 24
 
-[node name="FittedOffice" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow"]
+[node name="FittedOffice" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow" unique_id=305173591]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Fitted Office"
 
-[node name="FittedGarage" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow"]
+[node name="FittedGarage" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow" unique_id=1697108400]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Fitted Garage"
 
-[node name="ModelLineup" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow"]
+[node name="ModelLineup" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow" unique_id=1932826903]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Model Lineup"
 
-[node name="ShadowLab" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow"]
+[node name="ShadowLab" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow" unique_id=790974806]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Shadow Lab"
 
-[node name="ShadowOffice" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow"]
+[node name="ShadowOffice" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow" unique_id=1570296833]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Office Shadows"
 
-[node name="RealSize" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow"]
+[node name="RealSize" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow" unique_id=474484461]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Real Size"
 
-[node name="InteractableTest" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow"]
+[node name="InteractableTest" type="Button" parent="MainMenuSecondScreen/MarginContainer/VBoxContainer/ReviewRow" unique_id=1490328048]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_colors/font_pressed_color = Color(0.537255, 0.0156863, 0.0156863, 1)
+theme_override_colors/font_hover_color = Color(0.517647, 0.458824, 0.458824, 1)
 theme_override_fonts/font = ExtResource("2_pcltc")
 theme_override_font_sizes/font_size = 20
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
-theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
-theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
-theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
-theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
-theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
-theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_8magn")
+theme_override_styles/normal_mirrored = SubResource("StyleBoxEmpty_jpmis")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_qt4op")
+theme_override_styles/pressed_mirrored = SubResource("StyleBoxEmpty_4aa3f")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_p22on")
+theme_override_styles/hover_mirrored = SubResource("StyleBoxEmpty_repn0")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_dw7fr")
+theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_urixd")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ogt36")
+theme_override_styles/disabled_mirrored = SubResource("StyleBoxEmpty_wc08n")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xva8m")
 text = "Interactable Test"
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
-libraries = {
-"": SubResource("AnimationLibrary_4lbyd")
-}
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=986222746]
+libraries/ = SubResource("AnimationLibrary_4lbyd")
 speed_scale = 0.2
 
-[node name="SettingsMenu" parent="." instance=ExtResource("2_5eyd3")]
+[node name="SettingsMenu" parent="." unique_id=1004659116 instance=ExtResource("2_5eyd3")]
 visible = false
 
-[node name="EmptyOfficeGreybox" parent="." instance=ExtResource("4_yc7rf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8669, -10.1064, -11.9154)
-visible = false
-
-[node name="FadeColorRect" type="ColorRect" parent="."]
+[node name="FadeColorRect" type="ColorRect" parent="." unique_id=1503352288]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -611,7 +603,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.101961, 0.0941176, 0.0745098, 1)
 
-[node name="Shader" type="ColorRect" parent="."]
+[node name="Shader" type="ColorRect" parent="." unique_id=78960481]
 material = SubResource("ShaderMaterial_maxuh")
 anchors_preset = 15
 anchor_right = 1.0
