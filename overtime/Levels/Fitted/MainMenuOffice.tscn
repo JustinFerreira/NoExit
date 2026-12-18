@@ -152,8 +152,6 @@
 [ext_resource type="Script" uid="uid://cxxito20khic3" path="res://Scripts/Elevator/ElevatorMusic.gd" id="173_dd11k"]
 [ext_resource type="AudioStream" uid="uid://c0fnfapes0ekf" path="res://Assets/Audio/SFX/ticking-clock-background-sound-effect-331707.mp3" id="174_61qjt"]
 [ext_resource type="Script" uid="uid://dmf7ye5222cb" path="res://Scripts/Ambience/ClockTicking.gd" id="175_elfnr"]
-[ext_resource type="AudioStream" uid="uid://c2eq8yxqeublc" path="res://Assets/Audio/SFX/office_phone-ring_medium-loudaif-14604.mp3" id="176_m537b"]
-[ext_resource type="Script" uid="uid://cbiathur8bvvx" path="res://Scripts/Events/PhoneRinging.gd" id="177_n1hxw"]
 [ext_resource type="PackedScene" uid="uid://g6wfee868h8d" path="res://Assets/Characters/Player/Scenes/Player.tscn" id="player_scene"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_rfx0m"]
@@ -31538,7 +31536,7 @@ material_override = SubResource("StandardMaterial3D_le8xh")
 mesh = ExtResource("39_h1g87")
 
 [node name="CutSceneCamera" type="Camera3D" parent="NavigationRegion3D/Cubicle" unique_id=2105400133]
-transform = Transform3D(0.998689, 0.0022642964, 0.051132903, -0.027446643, 0.8669276, 0.49767748, -0.043201637, -0.49842855, 0.8658536, -0.033594, 1.59222, 0.21119)
+transform = Transform3D(0.998689, 0.0022642962, 0.0511329, -0.027446643, 0.86692756, 0.49767745, -0.043201637, -0.49842852, 0.86585355, -0.033594, 1.59222, 0.21119)
 current = true
 
 [node name="Control" type="Control" parent="NavigationRegion3D/Cubicle/CutSceneCamera" unique_id=1052253981]
@@ -31959,13 +31957,6 @@ volume_db = 80.0
 max_distance = 58.91
 bus = &"SFX"
 script = ExtResource("175_elfnr")
-
-[node name="Phoneringing" type="AudioStreamPlayer3D" parent="." unique_id=1918514363]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.39484, 8.54776)
-stream = ExtResource("176_m537b")
-volume_db = -15.687
-bus = &"SFX"
-script = ExtResource("177_n1hxw")
 
 [node name="ElevatorSpawn" type="Marker3D" parent="." unique_id=1089602615 groups=["spawn_points"]]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -41.64, 0, 8.1)
