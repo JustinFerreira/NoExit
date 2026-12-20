@@ -193,8 +193,12 @@ var minigameThree: bool = false
 var minigameThreePassed: bool:
 	get: return GameState.has_flag(GameState.FLAG_BATTERY_DONE)
 	set(value): GameState.set_flag(GameState.FLAG_BATTERY_DONE, value)
-var PositiveConnected: bool = false
-var NegativeConnected: bool = false
+var PositiveConnected: bool:
+	get: return GameState.has_flag(GameState.FLAG_BATTERY_POSITIVE)
+	set(value): GameState.set_flag(GameState.FLAG_BATTERY_POSITIVE, value)
+var NegativeConnected: bool:
+	get: return GameState.has_flag(GameState.FLAG_BATTERY_NEGATIVE)
+	set(value): GameState.set_flag(GameState.FLAG_BATTERY_NEGATIVE, value)
 
 var Hood: Interactable
 var Battery: MeshInstance3D
@@ -492,6 +496,7 @@ func ResetPlayer() -> void:
 	EquippedItem = ''
 	# Inventory is empty again, so every picked-up / stored item comes back.
 	GameState.forget_collected()
+	GameState.progress = {}
 	examed = false
 
 	if not Loop0:
@@ -610,6 +615,8 @@ func leave_battery_game() -> void:
 	player.CAMERA.current = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	UiManager.show_panel("hood", false)
+	if is_instance_valid(Hood):
+		Hood.set_outline_blocked(false)
 	AnimationManager.HideResetZones()
 	AnimationManager.PositiveBatteryFlash.visible = false
 	AnimationManager.NegativeBatteryFlash.visible = false

@@ -12,6 +12,7 @@
 
 extends "res://Scripts/Events/GarageEvent.gd"
 
+const EventDecals = preload("res://Scripts/Events/EventDecals.gd")
 const VanishWhenUnseen = preload("res://Scripts/Events/VanishWhenUnseen.gd")
 const FONT := preload("res://Assets/Fonts/Courier New Bold.ttf")
 
@@ -46,6 +47,8 @@ func can_fire() -> bool:
 
 func _fire() -> void:
 	var wall := _wall if not _wall.is_empty() else find_wall(get_tree())
+	if wall.is_empty() and dev_fired:
+		wall = find_wall(get_tree(), true)   # set off from the dev map: anywhere near (the player's turned to it)
 	_wall = {}
 	if wall.is_empty() or get_tree().current_scene == null:
 		return
@@ -63,11 +66,13 @@ func _fire() -> void:
 	watch.edge = 0.12
 	watch.give_up = 150.0
 	w.add_child(watch)
+	dev_spot = w.global_position
 	GameLog.event("EVENT", "blood writing \"%s\" %.0f m off" % [text, wall.position.distance_to(PlayerManager.player.global_position)])
 
 ## A wall near the player, off their screen: {position, normal} ({} = none).
+## `dev`: any direction, further, seen or not (set off from the Event Map).
 ## Flat for MAX_WIDTH across and a good way up (so not a car or a pillar).
-static func find_wall(tree: SceneTree) -> Dictionary:
+static func find_wall(tree: SceneTree, dev := false) -> Dictionary:
 	var p: Variant = PlayerManager.player
 	var cam := VanishWhenUnseen.view_camera(tree)
 	if not is_instance_valid(p) or cam == null:
@@ -80,10 +85,11 @@ static func find_wall(tree: SceneTree) -> Dictionary:
 	fwd = fwd.normalized()
 	var eye: Vector3 = p.global_position + Vector3.UP * HEIGHT
 	var ex: Array[RID] = [p.get_rid()]
-	for i in 48:
-		var off := randf_range(deg_to_rad(OFF_VIEW), PI) * (1.0 if randf() < 0.5 else -1.0)
+	var tries := 240 if dev else 48
+	for i in tries:
+		var off := randf_range(0.0 if dev else deg_to_rad(OFF_VIEW), PI) * (1.0 if randf() < 0.5 else -1.0)
 		var dir := fwd.rotated(Vector3.UP, off)
-		var reach := lerpf(WALL_NEAR, WALL_RANGE.y, float(i) / 47.0)
+		var reach := lerpf(WALL_NEAR, 40.0 if dev else WALL_RANGE.y, float(i) / float(tries - 1))
 		var hit := _ray(space, eye, eye + dir * reach, ex)
 		if hit.is_empty() or not (hit.collider is StaticBody3D):
 			continue
@@ -92,7 +98,7 @@ static func find_wall(tree: SceneTree) -> Dictionary:
 			continue
 		n.y = 0.0
 		n = n.normalized()
-		if n.dot(-dir) < 0.45:
+		if n.dot(-dir) < (0.2 if dev else 0.45):
 			continue   # side-on to the player: hard to read
 		var at: Vector3 = hit.position
 		var side := n.cross(Vector3.UP).normalized()
@@ -112,7 +118,7 @@ static func find_wall(tree: SceneTree) -> Dictionary:
 			if VanishWhenUnseen.can_see(tree, at + o + n * 0.1):
 				seen = true
 				break
-		if seen:
+		if seen and not dev:
 			continue
 		return {"position": at, "normal": n}
 	return {}
@@ -142,10 +148,7 @@ static func make_writing(text: String) -> Node3D:
 	var letter_h := px.y * lbl.pixel_size * 0.5
 	root.set_meta("half_width", half)
 	# drips
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = BLOOD
-	mat.roughness = 0.25
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mat := EventDecals.wet_material(null, BLOOD)
 	for i in randi_range(4, 8):
 		var drip := randf_range(0.15, 0.9)
 		var mi := MeshInstance3D.new()

@@ -78,18 +78,24 @@ var _label: Label
 
 func _ready() -> void:
 	var fresh := state.is_empty()
+	# from a saved game / reloaded garage only the numbers are left (FlatTire): nuts, spare and jack are set up again
+	var rebuild := not fresh and not state.has("nuts")
 	if fresh:
 		var r: int = maxi(RogueRun.round_number, 1)
 		_pumps_needed = 6 + r
 		_turns_needed = minf(1.0 + 0.15 * (r - 1), 2.0)
+		_car_start_y = car.global_position.y
+	elif rebuild:
 		_car_start_y = car.global_position.y
 	else:
 		_restore()
 	var side := wheel_round_xf.origin - car.global_position
 	_out = car.global_basis.x.normalized() * signf(car.global_basis.x.dot(side))
 	_make_camera()
-	if fresh:
+	if fresh or rebuild:
 		_make_nuts()
+	if rebuild:
+		_rebuild()
 	_make_ui()
 	PlayerManager.MiniGameModeOn()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
@@ -279,12 +285,7 @@ func _pull_flat() -> void:
 
 func _fit_spare() -> void:
 	_busy = true
-	_spare = MeshInstance3D.new()
-	_spare.mesh = wheel.mesh
-	_spare.material_override = wheel.material_override
-	car.add_child(_spare)
-	var seated := wheel_round_xf
-	seated.origin.y += car.global_position.y - _car_start_y   # the car is up on the jack
+	var seated := _add_spare()
 	_spare.global_transform = seated.translated(_out * pull_distance)
 	var tw := create_tween()
 	tw.tween_property(_spare, "global_position", seated.origin, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -292,13 +293,28 @@ func _fit_spare() -> void:
 	AudioManager.play_sound(AudioManager.Thud4)
 	# nuts back on the hub, sitting loose, ready to be tightened
 	for i in 4:
-		_nuts[i].transform = Transform3D(_nut_home[i].basis, _nut_home[i].origin + _axle_local() * 1.2 * _nut_home[i].basis.get_scale().y * 2.0)
+		_nuts[i].transform = _loose_nut(i)
 		_nuts[i].show()
 	step = Step.TIGHTEN
 	_nut = 0
 	_nut_turns = 0.0
 	_busy = false
 	_update_text()
+
+## The spare seated on the hub (with the car up on the jack); returns where.
+func _add_spare() -> Transform3D:
+	_spare = MeshInstance3D.new()
+	_spare.mesh = wheel.mesh
+	_spare.material_override = wheel.material_override
+	car.add_child(_spare)
+	var seated := wheel_round_xf
+	seated.origin.y += car.global_position.y - _car_start_y   # the car is up on the jack
+	_spare.global_transform = seated
+	return seated
+
+## Nut i back on the hub, sitting loose (car-local).
+func _loose_nut(i: int) -> Transform3D:
+	return Transform3D(_nut_home[i].basis, _nut_home[i].origin + _axle_local() * 1.2 * _nut_home[i].basis.get_scale().y * 2.0)
 
 func _finish() -> void:
 	_busy = true
@@ -368,6 +384,25 @@ func _restore() -> void:
 	_nut_outlines = state.nut_outlines
 	_spare = state.spare
 	_car_start_y = state.car_start_y
+
+## Sets the car, nuts and wheels back to a saved step (only the numbers
+## were saved). A half-turned nut starts again from where it sat.
+func _rebuild() -> void:
+	step = state.step
+	_pumps = state.pumps
+	_pumps_needed = state.pumps_needed
+	_turns_needed = state.turns_needed
+	_nut = state.nut
+	car.global_position.y = _car_start_y + lift_height * minf(float(_pumps) / _pumps_needed, 1.0)
+	for i in 4:
+		if step == Step.TIGHTEN:
+			_nuts[i].transform = _nut_home[i] if i < _nut else _loose_nut(i)
+		elif step != Step.LOOSEN or i < _nut:
+			_nuts[i].hide()
+	if step >= Step.FIT_SPARE:
+		wheel.hide()
+	if step == Step.TIGHTEN:
+		_add_spare()
 
 ## ---------------------------------------------------------------------
 ## On-screen text and the progress ring

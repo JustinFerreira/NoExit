@@ -25,6 +25,9 @@ const SNAP := 0.16
 const KNOCK_BACK := 0.3
 ## The held part's middle, back from the copper end.
 const GRIP := 0.15
+## What touches spots / terminals / the other wire: a ball this big (metres)
+## round the copper end (the modelled hitbox reached well past the wire).
+const HIT := 0.035
 ## Where the wires come out, from halfway between them (the car's own way round).
 const ROOT := Vector3(0.0, 0.2, -0.3)
 
@@ -54,11 +57,15 @@ func _build() -> void:
 	var color := WireCord.mat(Color(0.75, 0.04, 0.03) if positive else Color(0.06, 0.06, 0.065))
 	for mesh: MeshInstance3D in [$MeshInstance3D, _own_flash()]:
 		mesh.position.x = -GRIP
-		mesh.scale = Vector3(0.7, 1.0, 0.7)
+		mesh.scale = Vector3(0.5, 1.0, 0.5)
 	$MeshInstance3D.material_override = color
-	var tip := WireCord.rod(self, 0.018, 0.1, WireCord.mat(WireCord.COPPER, 0.35, 0.5))
+	var ball := SphereShape3D.new()
+	ball.radius = HIT
+	$Area3D/CollisionShape3D2.shape = ball
+	$Area3D/CollisionShape3D2.transform = Transform3D.IDENTITY
+	var tip := WireCord.rod(self, 0.014, 0.1, WireCord.mat(WireCord.COPPER, 0.35, 0.5))
 	tip.rotation_degrees.z = 90.0
-	_cord = WireCord.cord(self, 0.03, color)
+	_cord = WireCord.cord(self, 0.022, color)
 	for rod in _cord:
 		rod.top_level = true   # laid out in the world, not turned with the end
 
@@ -153,6 +160,16 @@ func _spark_and_reset(to: Vector3) -> void:
 	_own_flash().visible = true
 	if not _other_connected():
 		_other_flash().visible = true
+
+## Already on its terminal (left the garage, or a saved game): back on it.
+func restore_connected() -> void:
+	if not _connected() or not is_instance_valid(PlayerManager.Battery):
+		return
+	var terminal: Node3D = PlayerManager.Battery.get_node("PositiveBattery" if positive else "NegativeBattery")
+	remove_from_group("grabbable")
+	remove_from_group("battery_minigame")
+	global_position = Vector3(terminal.global_position.x, global_position.y, terminal.global_position.z)
+	_own_flash().visible = false
 
 ## Remembers where it is now as the spot to snap back to.
 func SetOriginalPos() -> void:

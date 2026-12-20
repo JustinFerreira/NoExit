@@ -6,6 +6,8 @@
 
 extends "res://Scripts/Events/GarageEvent.gd"
 
+const BloodStyles = preload("res://Scripts/Events/BloodStyles.gd")
+
 const SPRAY_TIME := 3.0
 
 @onready var blood_splatter := $BloodSplatter/blood
@@ -25,8 +27,8 @@ func _ready() -> void:
 func _fire() -> void:
 	visible = true
 	blood_splatter.visible = true
-	blood_splatter.emitting = true
+	BloodStyles.start(blood_splatter)
 	blood_floor.visible = true
 	await get_tree().create_timer(SPRAY_TIME).timeout
-	blood_splatter.emitting = false
+	BloodStyles.stop(blood_splatter)
 	blood_floor.visible = false

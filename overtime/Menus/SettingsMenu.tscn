@@ -23,23 +23,24 @@ bg_color = Color(0.6, 0.6, 0.6, 0)
 bg_color = Color(0.6, 0.6, 0.6, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_270pa"]
-content_margin_left = 20.0
-content_margin_right = 20.0
+content_margin_left = 13.0
+content_margin_right = 26.0
 bg_color = Color(0.6, 0.0156863, 0.0156863, 1)
+border_color = Color(0.8, 0.8, 0.8, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_b6nqv"]
-content_margin_left = 20.0
-content_margin_right = 20.0
+content_margin_left = 13.0
+content_margin_right = 26.0
 bg_color = Color(0.6, 0.0156863, 0.0156863, 1)
 border_color = Color(0.8, 0.8, 0.8, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ert5t"]
-content_margin_left = 20.0
-content_margin_right = 20.0
+content_margin_left = 13.0
+content_margin_right = 26.0
 bg_color = Color(0.6, 0.6, 0.6, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_q4rpw"]
-content_margin_left = 20.0
+content_margin_left = 12.0
 content_margin_right = 20.0
 bg_color = Color(0.6, 0.6, 0.6, 0)
 
@@ -373,9 +374,9 @@ texture = ExtResource("2_wpq5o")
 
 [node name="TabContainer" type="TabContainer" parent="CenterContainer/ColorRect"]
 layout_mode = 2
-offset_left = 320.0
+offset_left = 315.0
 offset_top = 100.0
-offset_right = 966.0
+offset_right = 961.0
 offset_bottom = 579.0
 theme = SubResource("Theme_4gq1q")
 theme_override_colors/font_unselected_color = Color(0.6, 0.0156863, 0.0156863, 1)

@@ -202,6 +202,7 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(floor_max_angle_degrees)
 	stamina = max_stamina
 	_stand_head_y = head.position.y
+	_add_shadow_body()
 	_stand_shape_transform = COLLISIONSHAPE3D.transform
 	if COLLISIONSHAPE3D.shape:
 		var shape_box := COLLISIONSHAPE3D.shape.get_debug_mesh().get_aabb()
@@ -233,6 +234,7 @@ func _ready() -> void:
 # Any input that is detected automatically calls this function
 
 func _process(_delta: float) -> void:
+	_shadow_body_check()
 	if grabbed_object:
 		# Update mouse position to current position
 		mouse = get_viewport().get_mouse_position()
@@ -481,6 +483,15 @@ func _apply_step_assist(delta: float) -> void:
 	# blocked, whatever we hit is taller than step_height - leave it as
 	# a real wall.
 	if test_move(raised_transform, motion):
+		return
+
+	# And is there flat ground to stand on up there? Without it (a slanted
+	# or rounded top) the hop just fell back down every frame - a jitter.
+	var ahead := raised_transform.translated(motion.normalized() * maxf(motion.length(), 0.15))
+	var below := KinematicCollision3D.new()
+	if test_move(raised_transform, ahead.origin - raised_transform.origin) \
+			or not test_move(ahead, Vector3.DOWN * step_height, below) \
+			or below.get_normal().angle_to(Vector3.UP) > floor_max_angle:
 		return
 
 	global_transform.origin.y += step_height
@@ -1099,3 +1110,27 @@ func reset_headbob() -> void:
 
 func _on_equipped_item_changed(item_name: String) -> void:
 	FLASHLIGHT.visible = (item_name == "Flash Light")
+
+## Render layer of the player's shadow body (nothing else is on it).
+const SHADOW_BODY_BIT := 1 << 17
+
+## The player's own meshes are hidden, so they threw no shadow: a MirrorBody
+## that's only a shadow (walks, crouches, looks round with them). The player's
+## own lights skip it - from inside the head it would block the flashlight.
+func _add_shadow_body() -> void:
+	var body := preload("res://Scripts/Player/MirrorBody.gd").new()
+	body.name = "ShadowBody"
+	add_child(body)
+	body.build(self, SHADOW_BODY_BIT, true)
+	for l in find_children("*", "Light3D", true, false):
+		(l as Light3D).shadow_caster_mask &= ~SHADOW_BODY_BIT
+
+## No shadow while in the car (getting in or out too) or tucked into a hiding spot.
+func _shadow_body_check() -> void:
+	var body := get_node_or_null("ShadowBody") as Node3D
+	if body == null:
+		return
+	var car_anim := AnimationManager.GetInCarAnimationPlayer
+	var getting_in := is_instance_valid(car_anim) and car_anim.is_playing() \
+			and car_anim.current_animation == "GettinginCar"
+	body.visible = not (Incar or getting_in or PlayerManager.hiding)

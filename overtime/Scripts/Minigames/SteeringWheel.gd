@@ -49,6 +49,10 @@ func _on_interacted(_body: Variant) -> void:
 ## Rogue mode: the car starts once this round's problems are all fixed
 ## (round won); otherwise it says what's still wrong.
 func _rogue_start_car() -> void:
+	if RogueRun.problems.has(RogueRun.HOTWIRE) and not PlayerManager.minigameOnePassed:
+		PlayerManager.minigameOne = true
+		PlayerManager.MiniGameModeOn()
+		return
 	var missing := RogueRun.unfixed_problems()
 	if missing.is_empty():
 		AudioManager.play_sound(AudioManager.CarStart)

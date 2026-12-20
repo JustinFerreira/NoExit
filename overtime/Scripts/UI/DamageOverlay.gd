@@ -111,7 +111,8 @@ func _process(delta: float) -> void:
 		if _dead_wait >= DEATH_DELAY:
 			_dead = move_toward(_dead, 1.0, delta / DEATH_FADE)
 	layer = LAYER_DEAD if _dead > 0.0 else LAYER_ALIVE
-	visible = _hurt > 0.001 or _flash > 0.001 or _dead > 0.0
+	# (not over the pause menu - only the death red stays up there)
+	visible = (_hurt > 0.001 or _flash > 0.001) and not UiManager.is_open("pause") or _dead > 0.0
 	if not visible:
 		return
 	var size := get_viewport().get_visible_rect().size

@@ -48,10 +48,11 @@ func _fire() -> void:
 		return
 	get_tree().current_scene.add_child(fig)
 	fig.global_position = at
+	dev_spot = at + Vector3.UP * 1.8
 	var to: Vector3 = PlayerManager.player.global_position - at
 	to.y = 0.0
 	if to.length() > 0.01:
-		fig.global_basis = Basis.looking_at(-to.normalized())   # (the model faces +Z)
+		fig.global_basis = Basis.looking_at(to.normalized())   # (this model faces -Z: its tie, not its back)
 	var watch := VanishWhenUnseen.new()
 	watch.points = [Vector3.UP * 0.6, Vector3.UP * 1.8, Vector3.UP * 3.0]
 	watch.max_range = 60.0

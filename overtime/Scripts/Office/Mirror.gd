@@ -49,6 +49,8 @@ const GLASS_SHADER := preload("res://Scripts/Office/MirrorGlass.gdshader")
 @export_range(0.0, 0.5) var corner := 0.0
 ## Reflect as if the glass stood straight up (see above).
 @export var upright := false
+## Glass only: up to two strips across left clear (UV.x from-to pairs).
+var gaps := Vector4(-1.0, -1.0, -1.0, -1.0)
 ## How much it shows (glass with corner > 0 only): 0 = not there.
 var opacity := 1.0:
 	set(v):
@@ -94,6 +96,7 @@ func _ready() -> void:
 		sm.set_shader_parameter("size", size)
 		sm.set_shader_parameter("corner", corner)
 		sm.set_shader_parameter("opacity", opacity)
+		sm.set_shader_parameter("gaps", gaps)
 		_glass.material_override = sm
 	else:
 		var mat := StandardMaterial3D.new()

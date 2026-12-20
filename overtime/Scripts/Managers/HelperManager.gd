@@ -11,6 +11,9 @@ extends Node
 ## Render layer the elevator cabins are drawn on (see light_elevator_on_its_own).
 const ELEVATOR_LAYER: int = 3
 const ELEVATOR_BIT: int = 1 << (ELEVATOR_LAYER - 1)
+## Every cabin's own light: strong enough that the cabin looks as lit with the
+## doors shut as with the floor's light coming in, so the ride doesn't go dark.
+const CABIN_LIGHT_ENERGY := 14.0
 
 ## The fog volume the levels fade in/out (set by the level that owns it).
 var fog_remover: Variant
@@ -103,8 +106,19 @@ func light_elevator_on_its_own(cabin: Node3D, own_light: Light3D, front_energy: 
 	for model in cabin.find_children("*", "GeometryInstance3D", true, false):
 		if model.layers == 1:
 			model.layers = ELEVATOR_BIT
+			# nor does the level's ambient light (stronger in the garage): it
+			# made the cabin jump in brightness as the ride's frozen picture
+			# faded into the next floor
+			if model.material_override:
+				model.material_override = _no_ambient(model.material_override)
+			elif model is MeshInstance3D and model.mesh:
+				for i in model.mesh.get_surface_count():
+					model.set_surface_override_material(i, _no_ambient(model.get_active_material(i)))
 	own_light.add_to_group("elevator_light")
-	own_light.light_cull_mask |= ELEVATOR_BIT
+	# its light stays in the cabin (it casts no shadows: it shone out of the
+	# doorway and through the walls onto the floor around it)
+	own_light.light_cull_mask = ELEVATOR_BIT
+	own_light.light_energy = CABIN_LIGHT_ENERGY
 	# the level's lights (not the player's flashlight, not other elevators')
 	var level: Node = cabin.owner if cabin.owner else cabin.get_tree().current_scene
 	var player := level.get_node_or_null("Player")
@@ -134,6 +148,18 @@ func light_elevator_on_its_own(cabin: Node3D, own_light: Light3D, front_energy: 
 	# deferred: the office elevator calls this from a child's _ready, while
 	# the cabin is still busy adding its children
 	cabin.add_child.call_deferred(front)
+
+var _no_ambient_copies := {}
+
+## A copy of this material that ignores the level's ambient light (one per material).
+func _no_ambient(mat: Material) -> Material:
+	if not mat is BaseMaterial3D:
+		return mat
+	if not _no_ambient_copies.has(mat):
+		var copy: BaseMaterial3D = mat.duplicate()
+		copy.disable_ambient_light = true
+		_no_ambient_copies[mat] = copy
+	return _no_ambient_copies[mat]
 
 ## Waits until the navigation map has taken in the level that was just
 ## loaded: it syncs on a physics frame after the regions are added. (A map

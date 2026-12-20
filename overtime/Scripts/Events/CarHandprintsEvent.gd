@@ -71,7 +71,7 @@ func _fire() -> void:
 	holder.name = "CarHandprints"
 	get_tree().current_scene.add_child(holder)
 	holder.global_position = win.pos
-	var mat := EventDecals.mark_material(EventDecals.hand_print(), BLOOD, true)
+	var mat := EventDecals.wet_material(EventDecals.hand_print(), BLOOD)
 	var watch := VanishWhenUnseen.new()
 	watch.points = [n * 0.35]
 	watch.max_range = 40.0

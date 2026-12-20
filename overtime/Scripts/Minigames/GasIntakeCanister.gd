@@ -46,6 +46,22 @@ var sweet_spot_direction: float = 1     # 1 for moving up, -1 for moving down
 
 func _ready() -> void:
 	_make_target()
+	# half-filled before (left the garage, or a saved game): carries on from there
+	car_filled = float(GameState.progress.get("gas_fill", 0.0))
+	progress_bar_value = car_filled
+	if progress_bar:
+		progress_bar.value = progress_bar_value
+	# made at level load, not on the minigame's first frame (their shaders
+	# compiling there made it hitch)
+	_make_fx.call_deferred()
+
+func _make_fx() -> void:
+	if is_instance_valid(_stream):
+		return
+	_stream = _make_stream()
+	_stream.visible = false
+	_splash = _make_splash()
+	_splash.emitting = false
 
 
 var _was_on := false
@@ -64,11 +80,23 @@ func _process(delta: float) -> void:
 			# kept clear of it)
 			var door := get_parent().get_node_or_null("GasCapAnimationPlayer") as AnimationPlayer
 			if door and door.is_playing():
+				visible = false   # (shown once it's in place - no jump)
 				return
+		if _intro > 0.0:
+			# the player bringing the can up to the intake: in from their side,
+			# easing across and coming down into its spot - still falling when
+			# it gets there, so the game picks up from that
+			_intro = maxf(_intro - delta, 0.0)
+			var k := 1.0 - _intro / INTRO_TIME
+			var flat := _intro_from.lerp(_intro_to, ease(k, 0.4))
+			global_position = Vector3(flat.x, lerpf(_intro_from.y, _intro_to.y, k), flat.z)
+			AudioManager.stop_loop("glug")
+			return
 		AudioManager.play_sound_loop(AudioManager.Glug, "glug")
 
 		if not _was_on:
 			_was_on = true
+			_can_speed = -fall_speed   # already falling, not frozen then lurching
 			if _label == null:
 				_label = UiManager.minigame_text($"../GasIntakeCam/GasIntakeGame")
 			_refresh_car_rids()   # (a flat tire may have been added since last time)
@@ -76,6 +104,9 @@ func _process(delta: float) -> void:
 			_back_camera_up()
 			_fit_target_out()
 			_place_can()
+			visible = true
+			_start_intro()
+			return
 		_move_sweet_spot(delta)
 		_update_stream()
 		var hold := "Hold your finger down" if TouchControls.in_use() else "Hold the mouse button"
@@ -88,6 +119,7 @@ func _process(delta: float) -> void:
 			car_filled += fill_speed * delta * 60.0
 			progress_bar_value += fill_speed * delta * 60.0
 			progress_bar.value = progress_bar_value
+			GameState.progress.gas_fill = progress_bar_value
 			AudioManager.play_sound_loop(AudioManager.Glug, "glug")
 			if PlayerManager.minigameTwoPassed:
 				AudioManager.stop_loop("glug")
@@ -100,6 +132,23 @@ func _process(delta: float) -> void:
 		if y < lowestPointGasCanister or y > highestPointGasCanister:
 			_can_speed = 0.0
 
+
+## The can's way in (see _process): from nearer the player and a little
+## higher, to where _place_can put it.
+const INTRO_TIME := 0.5
+var _intro := 0.0
+var _intro_from := Vector3.ZERO
+var _intro_to := Vector3.ZERO
+func _start_intro() -> void:
+	_intro_to = global_position
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var toward := cam.global_position - _intro_to
+	toward.y = 0.0
+	_intro_from = _intro_to + toward.limit_length(0.35) + Vector3.UP * 0.15
+	global_position = _intro_from
+	_intro = INTRO_TIME
 
 ## this function takes in the parameter value from the progress bar
 ## this then compares the value to pre determined values to have different effects
@@ -302,6 +351,9 @@ func _trace() -> void:
 	_on_target = false
 	_lands_at = Vector3.INF
 	_lands_miss = INF
+	# worked out once here, not per ray (it searches the whole player)
+	var skip := _player_rids()
+	var skip_car := skip + _car_rids
 	for i in range(1, STEPS + 1):
 		var t := i * STEP
 		# the step that reaches the target ends exactly at it
@@ -312,10 +364,8 @@ func _trace() -> void:
 		# onto something solid on the way?
 		var q := PhysicsRayQueryParameters3D.create(prev, p)
 		q.collide_with_areas = false
-		q.exclude = _player_rids()
+		q.exclude = skip_car if not _strict and t <= reach else skip
 		q.collision_mask = SOLID_MASK
-		if not _strict and t <= reach:
-			q.exclude += _car_rids
 		var hit := space.intersect_ray(q)
 		if not hit.is_empty():
 			_lands_at = hit.position
@@ -345,8 +395,7 @@ func _stream_hits_target() -> bool:
 
 func _update_stream() -> void:
 	if not is_instance_valid(_stream):
-		_stream = _make_stream()
-		_splash = _make_splash()
+		_make_fx()
 	_trace()
 	_stream.visible = true
 	_draw_stream()
@@ -545,6 +594,7 @@ func _clear_pours(cam: Camera3D) -> int:
 	var per_unit: float = (get_parent().global_basis * Vector3.UP).y if get_parent() is Node3D else 1.0
 	var space := get_world_3d().direct_space_state
 	var n := 0
+	var skip := _player_rids()
 	_strict = true
 	for k in CLEAR_CHECKS:
 		spot.position.y = lerpf(lowestPointSweetSpot, highestPointSweetSpot, float(k) / (CLEAR_CHECKS - 1))
@@ -563,7 +613,7 @@ func _clear_pours(cam: Camera3D) -> int:
 				ok = false
 				break
 			var q := PhysicsRayQueryParameters3D.create(cam.global_position, _spout())
-			q.exclude = _player_rids()
+			q.exclude = skip
 			q.collision_mask = SOLID_MASK
 			q.collide_with_areas = false
 			if not space.intersect_ray(q).is_empty():

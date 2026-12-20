@@ -37,6 +37,8 @@ const HANDPRINTS_PATH := "res://Scripts/Events/CarHandprintsEvent.gd"
 const CAR_FIGURE_PATH := "res://Scripts/Events/CarFigureEvent.gd"
 const FOOTPRINTS_PATH := "res://Scripts/Events/ExtraFootprintsEvent.gd"
 const MIRROR_RUN_PATH := "res://Scripts/Events/MirrorRunEvent.gd"
+const MIRROR_CHASE_PATH := "res://Scripts/Events/MirrorChaseEvent.gd"
+const LIGHT_FAILURE_PATH := "res://Scripts/Events/LightFailureEvent.gd"
 const PlayerTrail = preload("res://Scripts/Events/PlayerTrail.gd")
 ## Pipes that can fall: at most this many, at least this far apart (m).
 const PIPE_FALL_MAX := 18
@@ -148,7 +150,10 @@ static func request(ev: Variant) -> bool:
 ##                          that turns to blood, handprints on a car window,
 ##                          someone sitting in a lit car, a second set of
 ##                          footprints beside the player's)
+##                          (and on some: the lights round it fail, or now
+##                          and then the whole deck's)
 ##                          (and a creepy noise somewhere near - anywhere)
+##   every safety mirror  - the killer runs at you in it (only in the glass)
 ##   every payphone       - it rings
 ##   every elevator       - it opens on its own
 ##   the gate arms        - one lifts by itself
@@ -202,7 +207,22 @@ static func _arm_world(level: Node) -> void:
 			_add_trigger(light, "CarFigureTrigger", CAR_FIGURE_PATH, mid, LIGHT_TRIGGER_RADIUS + 2.5, h)
 		if i % 6 == 4:
 			_add_trigger(light, "MirrorRunTrigger", MIRROR_RUN_PATH, mid, LIGHT_TRIGGER_RADIUS + 2.5, h)
+		if i % 3 == 1:   # the lights round it fail (LightFailureEvent: AREA)
+			_add_trigger(light, "LightFailureTrigger", LIGHT_FAILURE_PATH, mid, LIGHT_TRIGGER_RADIUS + 1.0, h)
+		elif i % 9 == 5:   # rare: the whole deck's lights fail (FLOOR)
+			_add_trigger(light, "FloorLightFailureTrigger", LIGHT_FAILURE_PATH, mid, LIGHT_TRIGGER_RADIUS + 1.0, h).setup(1)
 		i += 1
+	# every round safety mirror: a circle out in front of it (MirrorChaseEvent)
+	for sign in level.find_children("ReflectiveSign*", "Node3D", true, false):
+		var dome := sign.get_node_or_null("MeshInstance3D") as MeshInstance3D
+		if dome == null or dome.mesh == null or sign.has_node("MirrorChaseTrigger"):
+			continue
+		var out := dome.global_basis * Vector3.UP
+		out.y = 0.0
+		var front := dome.global_position + out.normalized() * 4.0
+		var fy := _floor_under(space, front, front.y - 2.5)
+		var mc := _add_trigger(sign, "MirrorChaseTrigger", MIRROR_CHASE_PATH, Vector3(front.x, fy + 1.5, front.z), 5.0, 3.0)
+		mc.dome = dome
 	for holder in level.find_children("Payphones", "", true, false):
 		for phone in holder.get_children():
 			if phone is Node3D:
@@ -336,7 +356,30 @@ static func debug_fire(ev: Variant) -> void:
 	_count(ev.get_kind())
 	if ev.has_method("_send_killers_away"):
 		ev._send_killers_away()
+	ev.dev_spot = Vector3.INF
+	ev.dev_fired = true
 	ev._fire()
+	ev.dev_fired = false
+	_dev_point_at(ev)
+
+## Dev: an event set off from the Event Map that put something out of view
+## (blood writing, the distant killer) turns the player to it; one that found
+## nowhere to put it says so instead of nothing happening.
+static func _dev_point_at(ev: Variant) -> void:
+	var p: Variant = PlayerManager.player
+	if not is_instance_valid(p):
+		return
+	if ev.dev_spot == Vector3.INF:
+		if ev.get("_wall") != null or ev.get("_spot") != null:
+			UiManager.hint("Dev: %s found nowhere to go from here - try another spot" % ev.get_kind(), 4.0)
+		return
+	var to: Vector3 = ev.dev_spot - p.CAMERA.global_position
+	var yaw: float = HelperManager.find_shortest_y_rotation(p.HEAD.rotation.y, atan2(-to.x, -to.z) - p.global_basis.orthonormalized().get_euler().y)
+	var pitch := atan2(to.y, Vector2(to.x, to.z).length())
+	var tw: Tween = p.create_tween()
+	tw.tween_interval(0.8)
+	tw.tween_property(p.HEAD, "rotation:y", yaw, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(p.CAMERA, "rotation:x", pitch, 0.6).set_trans(Tween.TRANS_SINE)
 
 ## Dev menu: seconds until an event may happen (negative = it may now, and
 ## has been quiet that long).
@@ -347,6 +390,20 @@ static func seconds_to_next() -> float:
 static func ready_now() -> void:
 	_next_allowed_ms = Time.get_ticks_msec()
 	_last_pos = Vector3.INF
+
+## Which events already happened, for the save slot (SaveManager).
+static func save_state() -> Dictionary:
+	_load()
+	return {"legendary": _seen_ever.keys(), "rare": _used_this_run.keys()}
+
+static func load_state(state: Dictionary) -> void:
+	_loaded = true
+	_seen_ever.clear()
+	_used_this_run.clear()
+	for k: Variant in state.get("legendary", []):
+		_seen_ever[k] = true
+	for k: Variant in state.get("rare", []):
+		_used_this_run[k] = true
 
 ## Legendary kinds seen in this playthrough.
 static func seen_legendaries() -> Array:

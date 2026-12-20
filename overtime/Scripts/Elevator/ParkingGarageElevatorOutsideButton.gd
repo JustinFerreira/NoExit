@@ -11,10 +11,10 @@ extends Interactable
 const ElevatorRide = preload("res://Scripts/Elevator/ElevatorRide.gd")
 
 
-## The office elevator's outline shape for this button, in the elevator's own
-## space (same model): a small box right on the button. Our own box is just
-## the (bigger) click area.
-var OUTLINE_SHAPE := Transform3D(Basis.from_scale(Vector3.ONE * 0.0692717), Vector3(1.00033, 1.14701, 1.36919))
+## The outline (and lit) shape for this button, in the elevator's own space:
+## a small box on the panel's top (up) button - the office one is on the down
+## button, 0.13 lower. Our own box is just the (bigger) click area.
+var OUTLINE_SHAPE := Transform3D(Basis.from_scale(Vector3.ONE * 0.0692717), Vector3(1.00033, 1.27701, 1.36919))
 
 func _ready() -> void:
 	# the click box we sit under stays "visible" (on no render layer, never

@@ -245,6 +245,9 @@ func play_sound(sound_stream: AudioStream, volume_db: float = -8.0, pitch_scale:
 	new_player.pitch_scale = pitch_scale
 	new_player.bus = "SFX"
 	new_player.stream = sound_stream
+	# a sound started while paused (menu clicks) plays now, not on unpause
+	if get_tree().paused:
+		new_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(new_player)
 	new_player.play()
 	# Automatically remove after playback

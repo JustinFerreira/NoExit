@@ -141,7 +141,8 @@ func _on_GetInCar_animation_finished(anim_name: String) -> void:
 
 		PlayerManager.player.Incar = true
 		PlayerManager.player.interact_ray.enabled = true
-		var hotwire_next: bool = not PlayerManager.minigameOnePassed and not PlayerManager.Loop0
+		var hotwire_next: bool = not PlayerManager.minigameOnePassed and not PlayerManager.Loop0 \
+			and not (RogueRun.active and RogueRun.problems.has(RogueRun.GATE_HOTWIRE))
 		if hotwire_next:
 			PlayerManager.CharacterDialog(EventManager.hotwire_reminder)
 		if PlayerManager.Loop0:

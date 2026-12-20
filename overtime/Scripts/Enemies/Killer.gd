@@ -110,7 +110,7 @@ func _enemy_physics(delta: float) -> void:
 			_lunging = true
 		if _lunging:
 			_hanging_back = false
-			move_along_nav(LUNGE_SPEED * RogueRun.killer_speed_scale())
+			move_along_nav((LUNGE_SPEED if RogueRun.active else STORY_LUNGE_SPEED) * RogueRun.killer_speed_scale())
 			return
 		# a player who stands still too long (rogue mode) gets closed in on
 		var closing_in := RogueRun.active and RogueRun.player_still_long()
@@ -142,7 +142,7 @@ var _prey_pause_until := 0
 func chase_prey(n: Node3D) -> bool:
 	if is_instance_valid(prey):
 		return prey == n
-	if killing or holding or PlayerManager.dying or PlayerManager.cutscene or stalking_mode or is_hunting_hidden_player() or _lunging:
+	if killing or holding or PlayerManager.dying or PlayerManager.cutscene or SettingsManager.DevEnemiesOff or stalking_mode or is_hunting_hidden_player() or _lunging:
 		return false
 	prey = n
 	GameLog.event("ENEMY", "%s goes after %s" % [name, n.name])
@@ -248,6 +248,8 @@ func _hunt(delta: float) -> void:
 ## up only if they get twice as far away again or hide.
 @export var lunge_distance: float = 7.0
 const LUNGE_SPEED := 9.0
+## Story mode's lunge: slower than the player's sprint, so running gets away.
+const STORY_LUNGE_SPEED := 6.0
 var _lunging := false
 
 func _player_walked_up() -> bool:
@@ -595,7 +597,12 @@ func enter_stalking_mode(distance: float, teleport: String, silent: bool = true)
 		was_animation_playing = true
 		# Store the current playback position (in seconds)
 		paused_animation_time = WalkingAnimator.current_animation_position
-		WalkingAnimator.stop()
+		# stand still (stopping the walk froze it mid-stride, feet in the air)
+		if WalkingAnimator.has_animation("Idle"):
+			WalkingAnimator.speed_scale = 1.0
+			WalkingAnimator.play("Idle", 0.3)
+		else:
+			WalkingAnimator.stop()
 
 	else:
 		was_animation_playing = false
@@ -625,6 +632,7 @@ func exit_stalking_mode() -> void:
 
 	# Resume walking animation from where it was paused
 	if was_animation_playing:
+		WalkingAnimator.speed_scale = 2.0   # (as _enemy_ready set it; Idle ran at 1)
 		WalkingAnimator.play("Scene")
 		# Seek to the stored time (ensures it's within valid range)
 		WalkingAnimator.seek(paused_animation_time, true)

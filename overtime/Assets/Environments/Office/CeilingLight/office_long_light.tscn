@@ -1,0 +1,38 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="ArrayMesh" path="res://Assets/Environments/Office/CeilingLight/M_OfficeLight_Simple.obj" id="1_mesh"]
+[ext_resource type="Texture2D" path="res://Assets/Environments/Office/CeilingLight/Textures/Rectangle/M_OfficeLight_Simple_DefaultMaterial_BaseMap.png" id="2_base"]
+[ext_resource type="Texture2D" path="res://Assets/Environments/Office/CeilingLight/Textures/Rectangle/M_OfficeLight_Simple_DefaultMaterial_Emissive.png" id="3_emit"]
+[ext_resource type="Texture2D" path="res://Assets/Environments/Office/CeilingLight/Textures/Rectangle/M_OfficeLight_Simple_DefaultMaterial_Normal.png" id="4_normal"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/BuzzingFluorescentLight.mp3" id="5_buzz"]
+[ext_resource type="Script" path="res://Scripts/Ambience/BuzzingFluorescentLight.gd" id="6_buzz"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_long"]
+albedo_texture = ExtResource("2_base")
+metallic = 0.3
+roughness = 0.6
+emission_enabled = true
+emission_energy_multiplier = 3.0
+emission_texture = ExtResource("3_emit")
+normal_enabled = true
+normal_texture = ExtResource("4_normal")
+
+[node name="OfficeLongLight" type="Node3D"]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.025, 0, 0, 0, -0.025, 0, 0, 0, -0.025, 0, 0, 0)
+mesh = ExtResource("1_mesh")
+surface_material_override/0 = SubResource("StandardMaterial3D_long")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.4, 0)
+light_energy = 2.0
+omni_range = 60.0
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("5_buzz")
+script = ExtResource("6_buzz")
+max_hearing_distance = 10.0
+min_volume_db = -80.0
+max_volume_db = -20.0
+target_volume_db = -30.0

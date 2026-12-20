@@ -43,6 +43,30 @@ static func start(level: Node3D) -> Node:
 	GameLog.event("ROUND", "blackout: %d decks dark, %d power boxes" % [b.decks.size(), b.boxes.size()])
 	return b
 
+## Dev (Event Map): turns the deck at height y's ceiling lights off or back
+## on, and says whether they're on now. Outside a blackout round it first
+## makes a Blackout with every deck lit (no power boxes).
+static func dev_toggle_deck(level: Node3D, y: float) -> bool:
+	var b: Variant = of(level.get_tree())
+	if b == null:
+		b = new()
+		b.name = "Blackout"
+		level.add_child(b)
+		b._find_decks(level)
+		for deck: Dictionary in b.decks:
+			deck.lit = true
+	var d: int = b.deck_at(y)
+	if b.deck_lit(d):
+		b.cut_deck(d)
+	else:
+		b.restore_deck(d)
+	return b.deck_lit(d)
+
+## Dev: are the deck at height y's lights on? (no Blackout = all on)
+static func dev_deck_lit(tree: SceneTree, y: float) -> bool:
+	var b: Variant = of(tree)
+	return b == null or b.deck_lit(b.deck_at(y))
+
 ## The decks (the "Cars" holder's CarsF1..) and which lights are over each.
 func _find_decks(level: Node3D) -> void:
 	var cars := level.find_child("Cars", true, false)
@@ -186,6 +210,9 @@ func _wall_spot(map: RID, space: PhysicsDirectSpaceState3D, d: int, start_at: Ve
 			var n: Vector3 = hit.normal
 			if absf(n.y) > 0.1 or _is_car(hit.collider):
 				continue
+			var at := _visible_point(hit, chest, dir, unit)
+			if at == Vector3.INF:
+				continue
 			# flat enough round it for the box (a pillar face, not its corner)
 			var side := n.cross(Vector3.UP).normalized() * 0.35 * unit
 			var ok := true
@@ -194,13 +221,35 @@ func _wall_spot(map: RID, space: PhysicsDirectSpaceState3D, d: int, start_at: Ve
 				if h2.is_empty() or (h2.position as Vector3).distance_to((hit.position as Vector3) + s) > 0.1 * unit:
 					ok = false
 			if ok:
-				return {"pos": (hit.position as Vector3) + n * 0.02, "normal": n}
+				return {"pos": at + n * 0.02, "normal": n}
 	return {}
+
+## Where the ray meets the hit collider's own visible mesh (the box goes
+## there, flush), or INF when that's not close by: some colliders - the
+## signs - sit far off their mesh, and a box on them floats in the open.
+var _tri := {}
+func _visible_point(hit: Dictionary, from: Vector3, dir: Vector3, unit: float) -> Vector3:
+	if hit.collider is CSGShape3D:   # its collision is its mesh
+		return hit.position if (hit.collider as CSGShape3D).is_visible_in_tree() else Vector3.INF
+	var m := (hit.collider as Node).get_parent() as MeshInstance3D
+	if not m or not m.mesh or not m.is_visible_in_tree():
+		return Vector3.INF
+	if not _tri.has(m.mesh):
+		_tri[m.mesh] = m.mesh.generate_triangle_mesh()
+	var tm: TriangleMesh = _tri[m.mesh]
+	if not tm:
+		return Vector3.INF
+	var inv := m.global_transform.affine_inverse()
+	var h := tm.intersect_ray(inv * from, (inv.basis * dir).normalized())
+	if h.is_empty():
+		return Vector3.INF
+	var p := m.global_transform * (h.position as Vector3)
+	return p if p.distance_to(hit.position) < 0.3 * unit else Vector3.INF
 
 func _is_car(n: Object) -> bool:
 	var at := n as Node
 	while at:
-		if at.name == "Cars":
+		if at.name == "Cars" or at.name == "AlarmCars":
 			return true
 		at = at.get_parent()
 	return false
@@ -234,7 +283,7 @@ static func is_lit(world: World3D, point: Vector3, exclude: Array[RID] = [], cei
 		var omni := (light as Node).get_node_or_null("OmniLight3D") as OmniLight3D
 		if omni == null or not omni.is_visible_in_tree():
 			continue
-		if omni.global_position.distance_to(point) > omni.omni_range * 0.85:
+		if omni.global_position.distance_to(point) > omni.omni_range * omni.global_basis.get_scale().x * 0.85:   # (the lamps are scaled up)
 			continue
 		if _clear(space, omni.global_position, point, ex):
 			return true

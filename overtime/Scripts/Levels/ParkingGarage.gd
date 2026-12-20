@@ -22,21 +22,19 @@ extends Node3D
 ## Fog remover density -> [fog starts (m), solid by (m), grey]
 const PLAIN_FOG := {-8.0: [12.0, 45.0, 0.25], 1.0: [0.0, 7.0, 0.42], 8.0: [0.0, 1.5, 0.27]}
 
-## The dim, unseen sky (Environment) that shows up the floor and the metal in
-## the garage goes with the ceiling lights: with none lit within LIT_RANGE
-## (a flicker, a blackout) only GLOW_DARK of it is left.
-const LIT_RANGE := 25.0
-const LIT_HEIGHT := 6.0
-const GLOW_DARK := 0.05
-## (the phone/web renderer shows the same sky a lot brighter)
-const GLOW_PLAIN := 0.45
-var _glow := 1.0
+## The dim, unseen sky (Environment) stays as bright as the office's, so the
+## elevator ride down doesn't change the light. (The phone/web renderer ignores
+## the ambient light, so there the sky is brighter.)
+const SKY := 0.3
+const SKY_PLAIN := 0.45
 var _plain_fog: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
 
 func _ready() -> void:
 	if PlayerManager.Loop0:
-		PlayerManager.Hint(EventManager.press_f_key_fob)
+		# (the sprint hint is here, not at the elevator: there it cut off the janitor)
+		var sprint: String = EventManager.elevator_hint_1 if PlayerManager.Hold_Shift else EventManager.elevator_hint_2
+		PlayerManager.Hint("%s %s." % [EventManager.press_f_key_fob, sprint])
 	if PlayerManager.Loop1:
 		AudioManager.play_sound(AudioManager.GetBassStinger())
 	if PlayerManager.sprint_engaged:
@@ -47,19 +45,29 @@ func _ready() -> void:
 	PlayerManager.examed = true
 	HelperManager.fog_remover = fog_remover
 	HelperManager.killer_eyes = $WorldEnvironment/FogRemover/KillerEyes
-	GetCar(player_car, attached_objects)
+	_setup_car()
+	_rebake_nav()
 	# every car can be hidden under
 	load("res://Scripts/Environment/CarHiding.gd").attach(self)
 	# the bins can be searched, and a few dead bodies lie about (Scripts/Loot/)
 	var loot := load("res://Scripts/Loot/LootSpots.gd")
 	loot.attach_bins(self)
 	loot.spawn_bodies(self)
-	# the bear traps go somewhere new every time
+	# the bear traps go somewhere new every loop / round (kept in GameState.progress.traps)
 	_scatter_bear_traps()
 	# the security cameras follow the player
 	load("res://Scripts/Environment/SecurityCamera.gd").attach(self)
+	# the round safety mirrors by the elevators really reflect
+	load("res://Scripts/Environment/ConvexMirror.gd").attach(self)
 	if RogueRun.active:
 		RogueRun.setup_garage(self)
+	else:
+		# the placed angel is only rogue mode's template (RogueRun._setup_enemies);
+		# the disappearing enemy was only there for testing
+		for test_enemy: String in ["WeepingAngel", "DisapearingEnemy"]:
+			var enemy := get_node_or_null(test_enemy)
+			if enemy:
+				enemy.free()
 	_hide_far_objects()
 
 ## Skips drawing what the fog hides anyway.
@@ -67,8 +75,9 @@ func _hide_far_objects() -> void:
 	var fog_end: float = PLAIN_FOG[-8.0][1] if _plain_fog else $WorldEnvironment.environment.volumetric_fog_length
 	load("res://Scripts/Environment/FarObjects.gd").attach.call_deferred(self, fog_end)
 
-func _process(delta: float) -> void:
-	_follow_lights(delta)
+func _process(_delta: float) -> void:
+	# (read every frame: LevelShadows swaps in its own copy)
+	$WorldEnvironment.environment.background_energy_multiplier = SKY_PLAIN if _plain_fog else SKY
 	if fog_remover:
 		# Get the camera's forward direction but flatten it to ignore vertical tilt
 		var camera_forward: Variant = -target.CAMERA.global_transform.basis.z
@@ -92,17 +101,6 @@ func _process(delta: float) -> void:
 		return
 	get_tree().call_group("enemy" , "target_position" , target.global_transform.origin)
 
-func _follow_lights(delta: float) -> void:
-	var goal := GLOW_DARK
-	for panel: Node3D in PlayerManager.ParkingGarageLights:
-		var away := panel.global_position - target.global_position
-		if absf(away.y) < LIT_HEIGHT and Vector2(away.x, away.z).length() < LIT_RANGE and panel.get_node("OmniLight3D").visible:
-			goal = 1.0
-			break
-	_glow = move_toward(_glow, goal, delta * 10.0)
-	# (the background's energy: the phone/web renderer ignores the ambient's)
-	$WorldEnvironment.environment.background_energy_multiplier = _glow * (GLOW_PLAIN if _plain_fog else 1.0)
-
 ## Sets the plain fog to look like the fog remover's density does on desktop,
 ## so HelperManager.fade_fog_density fades it too.
 func _follow_plain_fog(density: float) -> void:
@@ -116,7 +114,28 @@ func _follow_plain_fog(density: float) -> void:
 	env.fog_sky_affect = 0.0 # Godot 4.8 fogs the sky light too, which left the garage near black
 	env.fog_depth_begin = lerpf(PLAIN_FOG[from][0], PLAIN_FOG[to][0], t)
 	env.fog_depth_end = lerpf(PLAIN_FOG[from][1], PLAIN_FOG[to][1], t)
-	env.fog_light_color = Color.WHITE * lerpf(PLAIN_FOG[from][2], PLAIN_FOG[to][2], t) * _glow
+	env.fog_light_color = Color.WHITE * lerpf(PLAIN_FOG[from][2], PLAIN_FOG[to][2], t)
+
+## The car goes in its spot, then what the player already did to it comes
+## back (the garage reloads every time they come down, and on a saved game).
+func _setup_car() -> void:
+	await GetCar(player_car, attached_objects)
+	restore_car_state()
+
+## Lights the hood / gas cap again if the player has the part for it (it's
+## only lit as the part is picked up, and the pickup is gone now), and puts
+## connected battery wires back on their terminals.
+func restore_car_state() -> void:
+	var hood: Interactable = AnimationManager.HoodFlash
+	if is_instance_valid(hood) and not PlayerManager.minigameThreePassed \
+			and (PlayerManager.has_item("Battery") or (PlayerManager.Loop0 and EventManager.Loop0SteeringClicked)):
+		hood.toggle_interactable(true)
+	var cap: Interactable = AnimationManager.GasIntakeFlash
+	if is_instance_valid(cap) and not PlayerManager.minigameTwoPassed and PlayerManager.has_item("Gas Canister"):
+		cap.toggle_interactable(true)
+	for wire: Variant in [PlayerManager.PositiveWire, PlayerManager.NegativeWire]:
+		if is_instance_valid(wire):
+			wire.restore_connected()
 
 ## Swaps the player's car with a random car in the garage - any parked car
 ## (under "Cars") or one of the `cars` stand-ins - so the car is somewhere
@@ -150,6 +169,22 @@ func GetCar(_player_car: Node3D, _attached_objects: Array[Node3D]) -> void:
 	for obj in _attached_objects:
 		rel.append(home.affine_inverse() * obj.global_transform)
 
+	# the spot picked before (this loop, or a saved game) is kept
+	var saved: Dictionary = GameState.progress.get("car", {})
+	if not saved.is_empty():
+		for path: String in saved.get("freed", []):
+			var gone := get_node_or_null(path)
+			if gone:
+				gone.queue_free()
+		var moved: Dictionary = saved.get("moved", {})
+		for path: String in moved:
+			var other := get_node_or_null(path) as Node3D
+			if other:
+				other.global_transform = moved[path]
+		_player_car.global_transform = saved.at
+		_move_attached(_player_car, _attached_objects, rel)
+		return
+
 	# try spots until one leaves room to get round the car (in front of the
 	# hood, down both sides) - nose in or out, whichever fits
 	var selected_car: Node3D = null
@@ -168,21 +203,31 @@ func GetCar(_player_car: Node3D, _attached_objects: Array[Node3D]) -> void:
 				break
 		if selected_car:
 			break
+	var record := {"at": home, "freed": [], "moved": {}}
 	if selected_car == null:
 		_player_car.global_transform = home   # nowhere with room: stays put
+		GameState.progress.car = record
 		return
 	# parked cars hemming it in are taken away (an empty bay beside it)
 	for n: Variant in neighbours:
 		if is_instance_valid(n) and n != selected_car:
+			record.freed.append(str(get_path_to(n)))
 			n.queue_free()
 	var other_front := _front_of(selected_car)
 	var stand_in: bool = cars.has(selected_car)
 	if stand_in:
+		record.freed.append(str(get_path_to(selected_car)))
 		selected_car.queue_free()
 	else:
 		_place(selected_car, other_front, player_front, player_box)
+		record.moved[str(get_path_to(selected_car))] = selected_car.global_transform
+	record.at = _player_car.global_transform
+	GameState.progress.car = record
+	_move_attached(_player_car, _attached_objects, rel)
 
-	# everything attached to the player's car comes with it
+## Everything attached to the player's car comes with it (rel: each one's
+## transform relative to the car before it moved).
+func _move_attached(_player_car: Node3D, _attached_objects: Array[Node3D], rel: Array[Transform3D]) -> void:
 	for i in _attached_objects.size():
 		var obj := _attached_objects[i]
 		if not is_instance_valid(obj):
@@ -325,6 +370,14 @@ const TRAP_SPACING := 15.0
 const TRAP_FROM_START := 12.0
 const TRAP_FROM_CAR := 6.0
 
+## GetCar moved and took away parked cars: the baked nav mesh still has them
+## where they were, so the garage NPCs ran into them. Baked again round where
+## they are now (once the freed cars are gone).
+func _rebake_nav() -> void:
+	await get_tree().process_frame
+	for region: NavigationRegion3D in find_children("*", "NavigationRegion3D", true, false):
+		region.bake_navigation_mesh(true)
+
 func _scatter_bear_traps() -> void:
 	var traps: Array[Node3D] = []
 	for holder in find_children("BearTraps", "", true, false):
@@ -332,6 +385,12 @@ func _scatter_bear_traps() -> void:
 			if t is Node3D and t.has_method("_snap_jaws"):
 				traps.append(t)
 	if traps.is_empty():
+		return
+	var saved: Array = GameState.progress.get("traps", [])
+	if saved.size() == traps.size():
+		for i in traps.size():
+			traps[i].global_position = saved[i][0]
+			traps[i].rotation.y = saved[i][1]
 		return
 	var region := find_children("*", "NavigationRegion3D", true, false)
 	if region.is_empty():
@@ -374,3 +433,4 @@ func _scatter_bear_traps() -> void:
 		placed.append(spot)
 		t.global_position = spot
 		t.rotation.y = randf() * TAU
+	GameState.progress.traps = traps.map(func(t: Node3D) -> Array: return [t.global_position, t.rotation.y])

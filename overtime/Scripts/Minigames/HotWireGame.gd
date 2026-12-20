@@ -5,6 +5,9 @@
 ##   the loose wires under the dash. The player's hand (WireHand) drags one
 ##   red wire over to the other; bare ends of two different colours touching
 ##   spark and spring back. Pulled too far, a wire slips out of the hand.
+## - Opened at the car (site null) or, in rogue mode, at a toll booth boom arm
+##   (site = the arm, set by GateHotwire): the set is built by whichever it
+##   is and hides it while playing; at the arm, finishing lifts it for good.
 ## - Player does the taking and dragging, as in the battery minigame (the wires
 ##   are the "hotwire" group); this builds the set and checks what's touching.
 
@@ -25,11 +28,13 @@ const TIP := 0.12            # grip to bare end
 const TOUCH := 0.06          # bare ends this close touch
 const JOIN := 0.1            # ... and the two reds, a bit further off
 const WireCord := preload("res://Scripts/Minigames/WireCord.gd")
+## The boom arm being hot-wired (GateHotwire), or null for the car.
+static var site: Node3D
 
 var _rig: Node3D
 var _ui: CanvasLayer
 var _ends: Array[Node3D] = []
-var _wheel: MeshInstance3D   # hidden while playing: it's in the way
+var _hidden: Node3D          # the wheel or the arm, hidden while playing: it's in the way
 var _busy := false           # joined, or wires springing back
 
 func _ready() -> void:
@@ -61,12 +66,16 @@ func _close() -> void:
 	if is_instance_valid(PlayerManager.player):
 		PlayerManager.player.grabbed_object = null
 	_ends.clear()
-	_wheel.visible = true
+	_hidden.visible = true
 	_rig.queue_free()
 	_rig = null
 	_ui.queue_free()
 	if not PlayerManager.dying:   # caught: the kill has their own eyes
-		get_parent().current = true   # back to the driver's view
+		if site:
+			PlayerManager.player.CAMERA.current = true
+		else:
+			get_parent().current = true   # back to the driver's view
+	site = null
 
 ## ---------------------------------------------------------------------
 ## Playing
@@ -134,11 +143,16 @@ func _join(a: Node3D, b: Node3D) -> void:
 	tw.tween_callback(_finish)
 
 func _finish() -> void:
+	var arm := site
 	if PlayerManager.Enemy:
 		PlayerManager.Enemy.exit_stalking_mode()
 	PlayerManager.minigameOne = false
 	_close()
-	PlayerManager.CharacterDialog(EventManager.hotwire_finished)
+	if arm:
+		load("res://Scripts/Minigames/GateHotwire.gd").lift(arm)
+		PlayerManager.CharacterDialog("There, the gate arm's up.")
+	else:
+		PlayerManager.CharacterDialog(EventManager.hotwire_finished)
 	AnimationManager.CarInteractRay.enabled = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	PlayerManager.MiniGameModeOff()
@@ -150,12 +164,22 @@ func _finish() -> void:
 
 func _build() -> void:
 	var cam: Camera3D = get_parent()
-	_wheel = PlayerManager.player.get_tree().current_scene.find_child("SteeringWheel", true, false)
-	var at := _wheel.global_transform * _wheel.get_aabb().get_center()
-	_wheel.visible = false
+	var at: Vector3
+	if site:
+		# at the arm's post, waist high, a step toward the player
+		cam = PlayerManager.player.CAMERA
+		_hidden = site
+		at = site.global_position + Vector3.UP * 1.0
+	else:
+		var wheel: MeshInstance3D = PlayerManager.player.get_tree().current_scene.find_child("SteeringWheel", true, false)
+		_hidden = wheel
+		at = wheel.global_transform * wheel.get_aabb().get_center()
+	_hidden.visible = false
 	var ahead := at - cam.global_position
 	ahead.y = 0.0
-	ahead = ahead.normalized()
+	ahead = ahead.normalized() if ahead.length_squared() > 0.01 else -cam.global_basis.z.slide(Vector3.UP).normalized()
+	if site:
+		at -= ahead * 0.6
 	_rig = Node3D.new()
 	add_child(_rig)
 	_rig.global_transform = Transform3D(Basis(ahead.cross(Vector3.UP), Vector3.UP, -ahead), at + Vector3.DOWN * 0.75 - ahead * 0.1)

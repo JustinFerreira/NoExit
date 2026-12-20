@@ -90,18 +90,17 @@ func step(delta: float, speed: float) -> bool:
 		return false
 	var target: Vector3 = _path[_next]
 	var flat := Vector3(target.x - global_position.x, 0.0, target.z - global_position.z)
-	if flat.length() < 0.5:
+	# (a wider radius cuts the corners round parked cars; points already reached are
+	# skipped in the same step, or a creature that repaths every frame never moves)
+	while flat.length() < 0.15:
 		_next += 1
-		return not path_done()
+		if path_done():
+			return false
+		target = _path[_next]
+		flat = Vector3(target.x - global_position.x, 0.0, target.z - global_position.z)
 	var dir := flat.normalized()
 	var pos := global_position + dir * minf(speed * delta, flat.length())
-	# feet on the floor (the nav mesh floats above it)
-	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 1.5, pos + Vector3.DOWN * 2.5)
-	q.collide_with_areas = false
-	if is_instance_valid(PlayerManager.player):
-		q.exclude = [PlayerManager.player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	pos.y = (hit.position as Vector3).y if hit else target.y
+	pos.y = floor_on_path(get_world_3d(), pos, _path[_next - 1], target)
 	global_position = pos
 	face(dir, delta)
 	_anim.speed_scale = speed / WALK_ANIM_SPEED * 0.75
@@ -110,6 +109,21 @@ func step(delta: float, speed: float) -> bool:
 		_steps.play()
 	_steps.pitch_scale = clampf(speed / 5.0, 0.8, 1.7)
 	return true
+
+## Feet on the floor at `pos`, between path points `from` and `to` (the nav mesh
+## floats above the floor). Looked for only just round the path's own height
+## there, so a car beside the path or the deck above a ramp isn't taken for it
+## (once up there, a figure stayed on top, walking through the cars).
+static func floor_on_path(world: World3D, pos: Vector3, from: Vector3, to: Vector3) -> float:
+	var seg := Vector2(to.x - from.x, to.z - from.z).length()
+	var left := Vector2(to.x - pos.x, to.z - pos.z).length()
+	var y := lerpf(from.y, to.y, clampf(1.0 - left / seg, 0.0, 1.0)) if seg > 0.01 else to.y
+	var q := PhysicsRayQueryParameters3D.create(Vector3(pos.x, y + 0.4, pos.z), Vector3(pos.x, y - 2.0, pos.z))
+	q.collide_with_areas = false
+	if is_instance_valid(PlayerManager.player):
+		q.exclude = [PlayerManager.player.get_rid()]
+	var hit := world.direct_space_state.intersect_ray(q)
+	return (hit.position as Vector3).y if hit else y
 
 ## Stops where it is (the walk held still).
 func stand() -> void:

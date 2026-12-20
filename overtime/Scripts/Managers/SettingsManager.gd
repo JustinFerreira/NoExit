@@ -57,6 +57,7 @@ var DEFS: Array[Dictionary] = [
 	# On-screen controls for phones and tablets (TouchControls), and stick look
 	# speeds (ControlsManager), on the GAME tab for now. The key/button rows there come from
 	# ControlsManager.CONTROLS.
+	_toggle("controls/show_all", "GAME", "Show All Control Options", false),
 	_option("controls/touch", "GAME", "Touch Controls", 0, ["Auto", "On", "Off"]),
 	_slider("controls/touch_size", "GAME", "Touch Button Size", 100, 60, 160, "%"),
 	_slider("controls/touch_opacity", "GAME", "Touch Button Opacity", 60, 15, 100, "%"),
@@ -79,6 +80,9 @@ const SAVE_DELAY := 0.5
 ## Not settings - other managers set these. Loop progress is saved here
 ## until it moves to a real save file.
 var KillerDisabled: bool = false
+## Dev pause menu's "Disable Killer": every enemy stands still and can't
+## catch you. Its own flag, so the story (which sets KillerDisabled) can't undo it.
+var DevEnemiesOff: bool = false
 var Loop0Pass: bool = false
 var Loop1Pass: bool = false
 var MainMenuShader: ColorRect

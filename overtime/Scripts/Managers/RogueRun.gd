@@ -29,11 +29,20 @@ const BATTERY := "battery"
 const TIRE := "tire"
 const ALL_PROBLEMS: Array[String] = [GAS, BATTERY, TIRE]
 ## How each problem is described to the player.
-const PROBLEM_NAMES := {GAS: "an empty gas tank", BATTERY: "a dead battery", TIRE: "a flat tire"}
+## Hot-wiring (rolled on its own, roll_hotwire): at the car's steering wheel,
+## or at one of the toll booth's boom arms (GateHotwire). No part to find.
+const HOTWIRE := "hotwire"
+const GATE_HOTWIRE := "gate_hotwire"
+const PROBLEM_NAMES := {GAS: "an empty gas tank", BATTERY: "a dead battery", TIRE: "a flat tire",
+	HOTWIRE: "no keys (hot-wire it under the wheel)", GATE_HOTWIRE: "the toll booth's gate arm down (hot-wire it open)"}
 ## The inventory item that fixes each problem.
 const PROBLEM_ITEMS := {GAS: "Gas Canister", BATTERY: "Battery", TIRE: "Spare Tire"}
 
 @export_group("Difficulty")
+## Chance a round needs hot-wiring at all, and if so, that it's at the car
+## (otherwise at a toll booth boom arm).
+@export var hotwire_chance: float = 0.35
+@export var hotwire_car_chance: float = 0.5
 ## Rogue killers' speed, times the story's (every round - their chase,
 ## trailing and lunge).
 @export var killer_speed_base: float = 1.1
@@ -153,13 +162,6 @@ const EnemyNoise = preload("res://Scripts/Enemies/EnemyNoise.gd")
 var active := false
 ## The current round (1 = first).
 var round_number := 0
-## The janitor walks up and talks to the player at the elevator button only on
-## the first round (false), or every round (true).
-var janitor_every_round := false
-
-## Should the janitor stop the player at the elevator button this round?
-func janitor_talks_this_round() -> bool:
-	return janitor_every_round or round_number <= 1
 ## This round's problems (some of GAS, BATTERY, TIRE).
 var problems: Array[String] = []
 ## Most rounds survived in any run (saved).
@@ -186,8 +188,8 @@ func start_run() -> void:
 	office_data = {}          # a new office staff, no requests yet
 	_begin_round()
 
-## Carries on with a saved run (SaveManager): the same round and problems and
-## everything they had; the enemies are rolled again.
+## Carries on with a saved run (SaveManager): the same round, problems,
+## enemies and everything they had.
 func resume_run(run: Dictionary) -> void:
 	active = true
 	_last_lineup = ""
@@ -199,7 +201,8 @@ func resume_run(run: Dictionary) -> void:
 ## This round as it's saved (see resume_run).
 func run_state() -> Dictionary:
 	return {"round": round_number, "problems": problems.duplicate(), "tire_fixed": tire_fixed,
-			"grabs": grabs_this_round, "blackout": blackout, "office_data": office_data.duplicate(true)}
+			"grabs": grabs_this_round, "blackout": blackout, "office_data": office_data.duplicate(true),
+			"enemy_plan": enemy_plan.duplicate(true), "illusions": illusions}
 
 ## Dev (Enemies page): a line-up of its own - [{kind, speed, starer}] - used
 ## instead of the rolled one at the next round start (or every round).
@@ -254,6 +257,9 @@ func quit_run() -> void:
 func _begin_round(level: String = OFFICE, saved: Dictionary = {}) -> void:
 	GameLog.event("ROUND", "round %d begins (%s)" % [round_number, level.get_file()])
 	problems = roll_problems(round_number)
+	var hotwire := roll_hotwire()
+	if hotwire != "":
+		problems.append(hotwire)
 	tire_fixed = not problems.has(TIRE)
 	grabs_this_round = 0
 	GameState.clear_all_flags()
@@ -268,7 +274,7 @@ func _begin_round(level: String = OFFICE, saved: Dictionary = {}) -> void:
 		PlayerManager.Inventory.append({"name": FLASHLIGHT, "weight": 0.0, "equippable": true})   # (in the bag, not in hand)
 		UiManager.refresh_inventory()
 	blackout = _roll_blackout()
-	PlayerManager.talkToJanitor = true   # (the janitor decides when he loads - see janitor_talks_this_round)
+	PlayerManager.talkToJanitor = true   # the janitor never stops the player in rogue mode
 	PlayerManager.player = null       # nothing to carry over between rounds
 	AudioManager.cancel_music()
 	AudioManager.cancel_loop_sfx()
@@ -286,6 +292,8 @@ func _begin_round(level: String = OFFICE, saved: Dictionary = {}) -> void:
 		tire_fixed = bool(saved.get("tire_fixed", not problems.has(TIRE)))
 		grabs_this_round = int(saved.get("grabs", 0))
 		blackout = bool(saved.get("blackout", blackout))
+		enemy_plan = saved.get("enemy_plan", enemy_plan).duplicate(true)
+		illusions = bool(saved.get("illusions", illusions))
 		SaveManager.restore(saved)
 	round_started.emit(round_number, problems)
 	if not saved.is_empty():
@@ -309,12 +317,19 @@ func roll_problems(round_index: int) -> Array[String]:
 		out.append(pool[i])
 	return out
 
+## This round's hot-wire, if any: HOTWIRE, GATE_HOTWIRE or "".
+func roll_hotwire() -> String:
+	if randf() >= hotwire_chance:
+		return ""
+	return HOTWIRE if randf() < hotwire_car_chance else GATE_HOTWIRE
+
 ## True if this round's problem is fixed (or wasn't a problem this round).
 func is_fixed(problem: String) -> bool:
 	match problem:
 		GAS: return PlayerManager.minigameTwoPassed
 		BATTERY: return PlayerManager.minigameThreePassed
 		TIRE: return tire_fixed
+		HOTWIRE, GATE_HOTWIRE: return PlayerManager.minigameOnePassed
 	return true
 
 ## This round's problems that still need fixing.
@@ -402,7 +417,10 @@ func setup_office(_office: Node) -> void:
 ## isn't broken as fixed, places the parts that are needed, puts the flat
 ## tire on the car and tunes the killer.
 func setup_garage(garage: Node) -> void:
-	PlayerManager.minigameOnePassed = true   # you have the keys - no hot-wire
+	# you have the keys - no hot-wire unless this round rolled one
+	PlayerManager.minigameOnePassed = not (problems.has(HOTWIRE) or problems.has(GATE_HOTWIRE))
+	if problems.has(GATE_HOTWIRE):
+		load("res://Scripts/Minigames/GateHotwire.gd").place(garage)
 	if not problems.has(GAS):
 		PlayerManager.minigameTwoPassed = true
 	if not problems.has(BATTERY):
@@ -538,6 +556,7 @@ func _make_spare_tire(garage: Node) -> Node3D:
 	item.inventory_name = PROBLEM_ITEMS[TIRE]
 	item.inventory_weight = 1.0
 	item.pickup_sound = AudioManager.ItemPickup
+	item.examine_sound = AudioManager.ImportantItemStinger   # (like the battery and gas canister)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = wheel.mesh.get_aabb().size
@@ -582,7 +601,8 @@ func _make_flat_tire(garage: Node) -> void:
 	var car := _car(garage)
 	if car == null:
 		return
-	var wheel := car.find_child("Tire_%d" % (randi() % 4 + 1), true, false) as MeshInstance3D
+	# the same wheel all round, saved games too (a half-done change is on it)
+	var wheel := car.find_child("Tire_%d" % GameState.progress.get_or_add("flat_wheel", randi() % 4 + 1), true, false) as MeshInstance3D
 	if wheel == null:
 		return
 	var flat := StaticBody3D.new()

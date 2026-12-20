@@ -12,6 +12,7 @@
 ##   car's own mesh so marks sit right on the glass).
 
 const VanishWhenUnseen = preload("res://Scripts/Events/VanishWhenUnseen.gd")
+const WET_SHADER := preload("res://Assets/Shaders/WetBlood.gdshader")
 
 ## The parked car models face different ways in their files (as ParkingGarage.gd).
 const MODEL_FRONT := {
@@ -156,6 +157,17 @@ static func mark_material(tex: Texture2D, color: Color, unshaded: bool, gloss: f
 	mat.disable_receive_shadows = true
 	return mat
 
+## A wet liquid mark (blood, water): `color` times the texture's alpha (no
+## texture = solid), glossy and rippling, and like an unshaded mark it shows
+## in the dark. Tween its colour with "shader_parameter/albedo".
+static func wet_material(tex: Texture2D, color: Color) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = WET_SHADER
+	mat.set_shader_parameter("albedo", color)
+	if tex:
+		mat.set_shader_parameter("mask", tex)
+	return mat
+
 ## ---------------------------------------------------------------------
 ## Parked cars
 ## ---------------------------------------------------------------------
@@ -239,8 +251,9 @@ static func side_window(car: Node3D, toward: Vector3, shift: float = 0.0, up: fl
 
 ## The windscreen or rear window at the end of `car` facing `toward`:
 ## {pos, normal, front, width, height} (world), or {} if the ray misses or
-## the glass there faces away. `up`: how far up the car (share of its height).
-static func end_window(car: Node3D, toward: Vector3, up: float = 0.74) -> Dictionary:
+## the glass there faces away. `up`: how far up the car (share of its height);
+## `min_out`: how much the glass must face out along the car (raked windscreens are low).
+static func end_window(car: Node3D, toward: Vector3, up: float = 0.74, min_out: float = 0.3) -> Dictionary:
 	var body := car_body(car)
 	if body == null:
 		return {}
@@ -254,7 +267,7 @@ static func end_window(car: Node3D, toward: Vector3, up: float = 0.74) -> Dictio
 	var target := mid
 	target.y = box.position.y + box.size.y * up
 	var hit := ray_mesh(body, target + out * (length * 0.5 + 1.0), -out)
-	if hit.is_empty() or (hit.normal as Vector3).dot(out) < 0.3:
+	if hit.is_empty() or (hit.normal as Vector3).dot(out) < min_out:
 		return {}
 	return {"pos": hit.pos, "normal": hit.normal, "front": front, "width": width, "height": box.size.y}
 

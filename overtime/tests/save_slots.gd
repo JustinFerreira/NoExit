@@ -3,7 +3,8 @@
 ## Save slots test
 ## - Checks SaveManager: the old rogue save moves into slot 1, slots stay
 ##   apart, a broken save falls back to its backup, a newer version's save is
-##   left alone, and what comes back is what was saved.
+##   left alone, what comes back is what was saved, and time played is kept
+##   per slot.
 ## - Uses its own folder (user://save_test), never the real slots.
 ## - Run from the overtime folder:
 ##     godot --headless -s tests/save_slots.gd
@@ -101,6 +102,15 @@ func _run() -> void:
 	_check(not sm.can_continue(1, "rogue") and sm.read(1).rogue.best_rounds == 6, "dying clears the run, not the best")
 	sm.finish_story()
 	_check(not sm.can_continue(1, "story") and sm.read(1).story.finished, "a finished story can't be continued")
+
+	# time played is kept per slot
+	sm.use_slot(1)
+	sm.played += 3725.0
+	sm._put("story", {"loop": 1})
+	sm.use_slot(2)
+	_check(sm.played < 1.0, "each slot keeps its own time played")
+	sm.use_slot(1)
+	_check(sm.played >= 3725.0, "time played should come back")
 
 	_clear()
 	DirAccess.remove_absolute(DIR)

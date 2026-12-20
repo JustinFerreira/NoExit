@@ -297,9 +297,10 @@ func walk_to(s: Dictionary) -> bool:
 			var flat := Vector3(goal.x - root.global_position.x, 0.0, goal.z - root.global_position.z)
 			var step := WALK_SPEED * dt
 			var dist := flat.length()
-			# a corner of the path only needs passing near (someone may be
-			# stood on it); the end spot is walked onto exactly
-			if dist <= step or (not last and dist < AVOID_PASS):
+			# a corner of the path only needs passing near when someone's stood
+			# on it (else it's walked to: cutting it can mean walking into the
+			# wall of a nook the corner leads out of); the end spot exactly
+			if dist <= step or (not last and dist < AVOID_PASS and NpcAvoid.spot_taken(root, goal)):
 				if last or dist <= step:
 					root.global_position = Vector3(goal.x, _floor_y(goal), goal.z) if dist <= step else root.global_position
 				break

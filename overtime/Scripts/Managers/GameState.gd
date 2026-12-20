@@ -51,6 +51,8 @@ const FLAG_HOTWIRE_DONE := "hotwire_done"
 const FLAG_GAS_DONE := "gas_done"
 const FLAG_BATTERY_DONE := "battery_done"
 const FLAG_LOOP0_STEERING_CLICKED := "loop0_steering_clicked"
+const FLAG_BATTERY_POSITIVE := "battery_positive"   # a battery wire on its terminal
+const FLAG_BATTERY_NEGATIVE := "battery_negative"
 
 var loop: int = LOOP_NONE:
 	set(value):
@@ -81,6 +83,13 @@ var _collected: Dictionary = {}
 var _found_notes: Array[String] = []
 ## id -> NoteData for every note in NOTES_DIR (loaded on first use).
 var _notes: Dictionary = {}
+
+## Half-done things that aren't flags, saved with the game and cleared by
+## PlayerManager.ResetPlayer(): "gas_fill" (gas minigame, 0-100), "car"
+## (where the garage put the player's car, ParkingGarage.GetCar), "traps"
+## (bear trap spots, ParkingGarage), "tire" (half-done tire change, FlatTire),
+## "flat_wheel" (which wheel is flat, RogueRun).
+var progress: Dictionary = {}
 
 ## Filled by change_level(), used once by the next level's Player.
 var _pending_spawn: String = ""
@@ -329,7 +338,9 @@ const REVEAL_FRAMES := 4
 const SMOOTH_FRAME := 0.1
 const REVEAL_MAX := 6.0
 const COVER_FADE := 0.3
-const COVER_LAYER := 120
+## Above the brightness filter (UiManager.LAYER_BRIGHTNESS): the frozen frame
+## already has brightness in it, so filtering it again darkened every ride.
+const COVER_LAYER := 121
 ## Seconds an elevator ride may stay frozen before it says "Loading...".
 const RIDE_WORDS_AFTER := 1.5
 signal level_changed
@@ -390,7 +401,8 @@ func _staged_change(path: String, riding: bool) -> void:
 	level_changed.emit()
 
 ## Loads a level on a background thread while the game keeps running
-## behind the cover: the window stays responsive (Windows doesn't call it
+## behind the cover ("Loading... 42%" on it - headless loads directly, so
+## the tests see plain "Loading..."): the window stays responsive (Windows doesn't call it
 ## "not responding" and nothing waits on a frozen main thread) and the
 ## elevator music carries on. Safe here: the old level is already gone and
 ## nothing changes scene until it's done (the Godot 4.3 deadlock was a
@@ -402,7 +414,9 @@ func _load_in_background(path: String) -> PackedScene:
 	# real renderers lock theirs): loading on threads crashed about 1 run in 100
 	if DisplayServer.get_name() == "headless":
 		return ResourceLoader.load(path, "PackedScene") as PackedScene
-	if ResourceLoader.load_threaded_request(path, "PackedScene", true) != OK:
+	# one loading thread, not sub-threads: with them the office load deadlocked at
+	# ~93% about 1 run in 3 (Godot 4.8); this way it's ~1.4 s instead of ~0.9 s
+	if ResourceLoader.load_threaded_request(path, "PackedScene", false) != OK:
 		GameLog.event("SCENE", "background load wouldn't start - loading directly")
 		return ResourceLoader.load(path, "PackedScene") as PackedScene
 	var t0 := Time.get_ticks_msec()
@@ -415,10 +429,13 @@ func _load_in_background(path: String) -> PackedScene:
 		if st != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			GameLog.event("SCENE", "background load failed (status %d) - loading directly" % st)
 			return ResourceLoader.load(path, "PackedScene") as PackedScene
+		var share: float = progress[0] if progress.size() > 0 else 0.0
+		for c in _cover_rect.get_children():
+			if c is Label:
+				c.text = "Loading... %d%%" % int(share * 100.0)
 		var secs := (Time.get_ticks_msec() - t0) / 1000.0
 		if secs >= next_log:
 			next_log += SLOW_LOAD_LOG
-			var share: float = progress[0] if progress.size() > 0 else 0.0
 			GameLog.event("SCENE", "still loading after %.0f s (%.0f%%)" % [secs, share * 100.0])
 		await get_tree().process_frame
 	return null

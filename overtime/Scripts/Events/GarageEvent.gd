@@ -44,6 +44,11 @@ enum Tier { COMMON, RARE, LEGENDARY }
 
 ## Already went off this visit.
 var fired: bool = false
+## Where it put what it made (for events set off out of view) - the dev
+## Event Map turns the player to look at it. INF = nothing placed.
+var dev_spot := Vector3.INF
+## Set off from the dev Event Map (not by its trigger).
+var dev_fired := false
 
 func _enter_tree() -> void:
 	EventDirector.level_started(self)

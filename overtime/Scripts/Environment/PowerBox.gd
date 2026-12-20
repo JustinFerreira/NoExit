@@ -4,8 +4,8 @@
 ## - A grey breaker box on a wall or pillar with a lever and a small lamp:
 ##   red while its deck is dark (glowing, so it can be found in the dark),
 ##   green once thrown. Clicking it brings the power back on one deck
-##   (GarageBlackout.pick_deck_for, chosen the first time); the breaker
-##   (Breaker.gd) can cut it again - then it's red and can be thrown again.
+##   (GarageBlackout.pick_deck_for, chosen the first time); clicking it again,
+##   or the breaker (Breaker.gd), cuts it - then it's red and can be thrown again.
 ## - Built in code by GarageBlackout (build); on the click-only layer, like
 ##   the dead bodies.
 
@@ -99,8 +99,8 @@ func is_on() -> bool:
 func _on_interacted(_body: Variant) -> void:
 	if not is_instance_valid(blackout):
 		return
-	if is_on():
-		UiManager.say("It's already on.")
+	if is_on():   # flip it back off
+		cut()
 		return
 	if target < 0:
 		target = blackout.pick_deck_for(deck)
@@ -117,7 +117,7 @@ func _on_interacted(_body: Variant) -> void:
 	else:
 		PlayerManager.Hint("Somewhere, the lights on %s come back on." % blackout.deck_name(target), 4.0)
 
-## The breaker pulled it: its deck goes dark again.
+## Pulled (by the breaker or the player): its deck goes dark again.
 func cut() -> void:
 	if not is_on():
 		return

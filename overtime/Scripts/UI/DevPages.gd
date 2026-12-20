@@ -19,12 +19,21 @@
 ##                  to just go there. M (dev mode) opens it straight away.
 ##                  "Go to my car", and buttons that start each minigame
 ##                  (battery, gas, tire, hot-wire) right at the car.
+##     Lights     - everything about light: pick lights (all, the floor
+##                  you're on, the one you aim at, or a group of them) and
+##                  switch them off / on or change their brightness and
+##                  reach, live, in the office or the garage (not saved:
+##                  Print lists the values); each garage deck's ceiling
+##                  lights; the level's overall brightness and ambient light
+##                  (levels with LevelShadows); blackout rounds and the
+##                  flashlight unlock.
 ## - Added by PauseMenu when it's the dev menu.
 
 extends Node
 
 const EventDirector = preload("res://Scripts/Events/EventDirector.gd")
 const WireHand = preload("res://Scripts/Minigames/WireHand.gd")
+const GarageBlackout = preload("res://Scripts/Environment/GarageBlackout.gd")
 const TIER_NAMES := ["common", "rare", "LEGENDARY"]
 const TIER_COLORS := [Color(0.75, 0.75, 0.75), Color(0.35, 0.65, 1.0), Color(1.0, 0.2, 0.2)]
 
@@ -47,6 +56,10 @@ var _flag_boxes: Dictionary = {}   # "Owner.name" -> CheckBox
 var _map: Control
 var _map_deck := 0
 var _map_hint: Label
+## Event Map: pick an event kind to find it (its dots get a ring) or set it off.
+var _find: OptionButton
+var _find_kind := ""
+var _find_count := -1
 var _deck_buttons: HBoxContainer
 
 func setup(owner_menu: Control) -> void:
@@ -64,6 +77,7 @@ func setup(owner_menu: Control) -> void:
 	_add_page(_make_enemies_page(), "Enemies", false)
 	_add_page(_make_flags_page(), "Flags", false)
 	_add_page(_make_map_page(), "Event Map", false)
+	_add_page(_make_lights_page(), "Lights", false)
 	# Dev Tools: which hand the battery minigame shows
 	var tools: VBoxContainer = menu.get_node("PanelContainer2/VBoxContainer")
 	var hand_btn := _button("", func() -> void: pass, 22)
@@ -184,6 +198,7 @@ func _process(delta: float) -> void:
 		"Event Map":
 			_map.queue_redraw()
 			_update_enemy_line()
+		"Lights": _update_lights()
 
 ## ---------------------------------------------------------------------
 ## Building blocks
@@ -413,6 +428,15 @@ func _make_map_page() -> Control:
 	_enemy_line = _label("", 11, Color(1.0, 0.45, 0.35))
 	box.add_child(_enemy_line)
 	_set_live(false)   # (labels the button)
+	var find_row := HBoxContainer.new()
+	find_row.add_theme_constant_override("separation", 8)
+	find_row.add_child(_label("Find event:", 12, Color(0.7, 0.7, 0.7)))
+	_find = OptionButton.new()
+	_find.add_theme_font_size_override("font_size", 13)
+	_find.item_selected.connect(_on_find)
+	find_row.add_child(_find)
+	find_row.add_child(_button("Set off here", _fire_found_here, 13))
+	box.add_child(find_row)
 	_map = Control.new()
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -460,7 +484,13 @@ func _collect_map() -> void:
 		var at: Vector3 = ev.global_position
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 6.0))
 		var floor_y: float = hit.position.y if hit else at.y
-		_map_events.append({"ev": ev, "deck": _deck_of(floor_y), "pos": at, "floor": floor_y})
+		# events on the same spot (a light's break and a mirror run) sit side by
+		# side on the map, so each can be seen and clicked
+		var same := 0
+		for o: Variant in _map_events:
+			if Vector2(o.pos.x, o.pos.z).distance_to(Vector2(at.x, at.z)) < 0.5 and o.deck == _deck_of(floor_y):
+				same += 1
+		_map_events.append({"ev": ev, "deck": _deck_of(floor_y), "pos": at, "floor": floor_y, "nudge": Vector2(9.0 * same, 0)})
 		pts.append(Vector2(at.x, at.z))
 		_grow_deck(_deck_of(floor_y), Vector2(at.x, at.z))
 	for region in scene.find_children("*", "NavigationRegion3D", true, false):
@@ -507,6 +537,8 @@ func _to_map(p: Vector2) -> Vector2:
 
 func _draw_map() -> void:
 	_collect_map()
+	if _map_events.size() != _find_count:
+		_fill_find()
 	_map.draw_rect(Rect2(Vector2.ZERO, _map.size), Color(0, 0, 0, 0.5))
 	for np: Variant in _nav_polys:
 		if np[1] == _map_deck:
@@ -525,11 +557,13 @@ func _draw_map() -> void:
 	for e: Variant in _map_events:
 		if e.deck != _map_deck or not is_instance_valid(e.ev):
 			continue
-		var at := _to_map(Vector2(e.pos.x, e.pos.z))
+		var at: Vector2 = _to_map(Vector2(e.pos.x, e.pos.z)) + e.nudge
 		var col: Color = TIER_COLORS[e.ev.tier]
 		if e.ev.fired and not e.ev.repeatable:
 			col = col.darkened(0.6)
 		_map.draw_circle(at, 5.0 if e == hover else 3.5, col)
+		if _find_kind != "" and e.ev.get_kind() == _find_kind:
+			_map.draw_arc(at, 8.0, 0.0, TAU, 20, Color.WHITE, 1.5)
 	# the enemies, live, pointing the way they face
 	_draw_enemies()
 	# items to pick up (the parts and anything else lying about)
@@ -568,13 +602,60 @@ func _draw_map() -> void:
 		var txt := "%s (%s)%s" % [ev.get_kind(), TIER_NAMES[ev.tier], "  - already went off" if ev.fired and not ev.repeatable else ""]
 		_map.draw_string(_font, _map.get_local_mouse_position() + Vector2(12, -10), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 
+## The Find list: every event kind in the level, legendaries first.
+func _fill_find() -> void:
+	_find_count = _map_events.size()
+	var tiers := {}
+	for e: Variant in _map_events:
+		if is_instance_valid(e.ev):
+			tiers[e.ev.get_kind()] = e.ev.tier
+	var names := tiers.keys()
+	names.sort_custom(func(a: Variant, b: Variant) -> bool: return tiers[a] > tiers[b] or (tiers[a] == tiers[b] and a < b))
+	_find.clear()
+	_find.add_item("(pick one)")
+	for k: Variant in names:
+		_find.add_item("%s  (%s)" % [k, TIER_NAMES[tiers[k]]])
+		_find.set_item_metadata(_find.item_count - 1, k)
+	_find.select(maxi(names.find(_find_kind) + 1, 0))
+
+## Rings that kind's dots and shows the deck with the one nearest the player.
+func _on_find(idx: int) -> void:
+	_find_kind = str(_find.get_item_metadata(idx)) if idx > 0 else ""
+	var e: Variant = _nearest_found()
+	if e:
+		_map_deck = e.deck
+	_map.queue_redraw()
+
+func _nearest_found() -> Variant:
+	var best: Variant = null
+	var best_d := INF
+	var p: Variant = PlayerManager.player
+	for e: Variant in _map_events:
+		if _find_kind == "" or not is_instance_valid(e.ev) or e.ev.get_kind() != _find_kind:
+			continue
+		var d: float = e.pos.distance_to(p.global_position) if is_instance_valid(p) else 0.0
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+## Sets the picked event off right where the player is (most events play out
+## around the player - the mirror run uses whatever cars are near you).
+func _fire_found_here() -> void:
+	var e: Variant = _nearest_found()
+	if e == null:
+		return
+	var ev: Variant = e.ev
+	menu.resume()
+	get_tree().create_timer(0.6, true).timeout.connect(func() -> void: EventDirector.debug_fire(ev))
+
 func _event_at(m: Vector2) -> Variant:
 	var best: Variant = null
 	var best_d := 10.0
 	for e: Variant in _map_events:
 		if e.deck != _map_deck or not is_instance_valid(e.ev):
 			continue
-		var d := _to_map(Vector2(e.pos.x, e.pos.z)).distance_to(m)
+		var d: float = (_to_map(Vector2(e.pos.x, e.pos.z)) + e.nudge).distance_to(m)
 		if d < best_d:
 			best_d = d
 			best = e
@@ -873,7 +954,7 @@ func _jump(to_garage: bool) -> void:
 ## Enemies page: build a rogue line-up by hand - each enemy's type (stalker,
 ## hunter, angel, staring angel) and speed, how many, illusions - and restart
 ## the round's garage with it (RogueRun.dev_plan). Blackout (random / on /
-## off) and Flashlight (unlocked or not, saved) are set here too. "Every round" keeps it for
+## off) and Flashlight (unlocked or not, saved) are on the Lights page. "Every round" keeps it for
 ## the rounds after too; "Back to random" goes back to the rolled line-ups.
 ## ---------------------------------------------------------------------
 const ENEMY_KINDS := ["stalker", "hunter", "angel", "starer", "shade", "breaker", "thief"]
@@ -905,14 +986,6 @@ func _make_enemies_page() -> Control:
 	_every_btn = _button("", func() -> void: RogueRun.dev_plan_every_round = not RogueRun.dev_plan_every_round; _lineup_refresh(), 14)
 	opts.add_child(_every_btn)
 	box.add_child(opts)
-	# blackout rounds and the flashlight unlock (RogueRun / GarageBlackout.gd)
-	var dark := HBoxContainer.new()
-	dark.add_theme_constant_override("separation", 16)
-	_blackout_btn = _button("", func() -> void: _cycle_blackout(), 14)
-	dark.add_child(_blackout_btn)
-	_flashlight_btn = _button("", func() -> void: _toggle_flashlight(), 14)
-	dark.add_child(_flashlight_btn)
-	box.add_child(dark)
 	var go := HBoxContainer.new()
 	go.add_theme_constant_override("separation", 16)
 	go.add_child(_button("Apply: restart this round's garage", func() -> void: _lineup_apply(), 14))
@@ -957,8 +1030,6 @@ func _lineup_refresh() -> void:
 		_lineup_rows.add_child(row)
 	_illusions_btn.text = "Illusions: %s" % ("on" if _lineup_illusions else "off")
 	_every_btn.text = "Every round: %s" % ("on" if RogueRun.dev_plan_every_round else "just the next")
-	_blackout_btn.text = "Blackout: %s" % ("random" if RogueRun.dev_blackout == null else ("on" if RogueRun.dev_blackout else "off"))
-	_flashlight_btn.text = "Flashlight: %s" % ("unlocked" if RogueRun.has_flashlight else "locked")
 	_update_enemies_status()
 
 func _update_enemies_status() -> void:
@@ -977,13 +1048,13 @@ func _update_enemies_status() -> void:
 ## Blackout at the next round start: random -> on -> off.
 func _cycle_blackout() -> void:
 	RogueRun.dev_blackout = true if RogueRun.dev_blackout == null else (false if RogueRun.dev_blackout else null)
-	_lineup_refresh()
+	_update_lights()
 
 ## Unlocks / locks the flashlight (saved, as if round 5 was won).
 func _toggle_flashlight() -> void:
 	RogueRun.has_flashlight = not RogueRun.has_flashlight
 	RogueRun._save_profile()
-	_lineup_refresh()
+	_update_lights()
 
 func _lineup_cycle(i: int) -> void:
 	var k := ENEMY_KINDS.find(_lineup[i].kind)
@@ -1026,7 +1097,8 @@ func _lineup_clear() -> void:
 ## ---------------------------------------------------------------------
 const ENEMY_COLORS := {
 	"stalker": Color(1.0, 0.3, 0.25), "hunter": Color(1.0, 0.3, 0.9),
-	"angel": Color(0.85, 0.85, 0.8), "starer": Color(0.45, 0.7, 1.0), "other": Color(1.0, 0.6, 0.2)}
+	"angel": Color(0.85, 0.85, 0.8), "starer": Color(0.45, 0.7, 1.0), "shade": Color(0.5, 0.4, 0.6),
+	"other": Color(1.0, 0.6, 0.2)}
 
 var _live := false
 var _live_btn: Button
@@ -1071,6 +1143,9 @@ func _enemy_info(e: Node) -> Array:
 		var kind := "hunter" if hunt else "stalker"
 		return [kind, ENEMY_COLORS[kind], doing]
 	if "stare_sprint" in e:
+		# a shade ignores being seen: only light stops it (weeping_angel.dark_only)
+		if e.dark_only:
+			return ["shade", ENEMY_COLORS.shade, "frozen (lit)" if e._frozen_for > 0.0 else "creeping in the dark"]
 		var kind := "starer" if e.stare_sprint else "angel"
 		var doing := "sprinting" if e._sprinting > 0.0 else ("frozen (seen)" if e._frozen_for > 0.0 else "creeping")
 		return [kind, ENEMY_COLORS[kind], doing]
@@ -1137,3 +1212,255 @@ func _fob_test() -> void:
 	await get_tree().create_timer(0.4).timeout
 	if PlayerManager.has_car_fob():
 		PlayerManager.car_audio_player.playsound()
+
+
+## ---------------------------------------------------------------------
+## Lights page
+## ---------------------------------------------------------------------
+
+## Brighter / dimmer and reach + / - change by this much per click.
+const LIGHT_STEP := 1.25
+var _light_sel: Array[Light3D] = []
+var _light_info: Label
+
+func _make_lights_page() -> Control:
+	var p := _page_panel()
+	p.anchor_top = 0.5   # a short panel: the level stays in view above it
+	var box: VBoxContainer = p.get_child(0)
+	box.add_child(_light_row("Pick:", [["All", "all"], ["This floor", "floor"], ["Aimed", "aimed"],
+			["+ Aimed", "add"], ["+ Nearest", "nearest"], ["Clear", "clear"]], _select_lights))
+	box.add_child(_light_row("Change:", [["On / off", "toggle"], ["Brighter", "brighter"], ["Dimmer", "dimmer"],
+			["Reach +", "far"], ["Reach -", "near"], ["Reset", "reset"], ["Print", "print"]], _light_edit))
+	_light_info = _label("", 11, Color(0.8, 0.8, 0.8))
+	_light_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_light_info)
+	box.add_child(_label("Aimed = the light nearest the middle of your view (aim, open this page, pick). + adds to the group.", 10, Color(0.6, 0.6, 0.6)))
+	# each garage deck's ceiling lights off / on (the shade only moves in the dark)
+	_deck_lights_row = HBoxContainer.new()
+	_deck_lights_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_deck_lights_row.add_theme_constant_override("separation", 10)
+	box.add_child(_deck_lights_row)
+	# the whole level's brightness and ambient light (LevelShadows, live, not saved)
+	_level_row = HBoxContainer.new()
+	_level_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_level_row.add_theme_constant_override("separation", 10)
+	_level_row.add_child(_label("Level:", 12, Color(0.7, 0.7, 0.7)))
+	_level_row.add_child(_button("Brightness -", func() -> void: _level_light("brightness", -BRIGHTNESS_STEP), 13))
+	_level_row.add_child(_button("Brightness +", func() -> void: _level_light("brightness", BRIGHTNESS_STEP), 13))
+	_ambient_btn = _button("", func() -> void: _level_light("ambient_toggle", 0.0), 13)
+	_level_row.add_child(_ambient_btn)
+	_level_row.add_child(_button("Ambient -", func() -> void: _level_light("ambient", -AMBIENT_STEP), 13))
+	_level_row.add_child(_button("Ambient +", func() -> void: _level_light("ambient", AMBIENT_STEP), 13))
+	_level_info = _label("", 12, Color(1.0, 0.85, 0.3))
+	_level_row.add_child(_level_info)
+	box.add_child(_level_row)
+	# blackout rounds and the flashlight unlock (RogueRun / GarageBlackout.gd)
+	var dark := HBoxContainer.new()
+	dark.alignment = BoxContainer.ALIGNMENT_CENTER
+	dark.add_theme_constant_override("separation", 16)
+	_blackout_btn = _button("", func() -> void: _cycle_blackout(), 13)
+	dark.add_child(_blackout_btn)
+	_flashlight_btn = _button("", func() -> void: _toggle_flashlight(), 13)
+	dark.add_child(_flashlight_btn)
+	box.add_child(dark)
+	return p
+
+const BRIGHTNESS_STEP := 0.25
+const AMBIENT_STEP := 0.1
+var _deck_lights_row: HBoxContainer
+var _deck_lights_level := 0
+var _level_row: HBoxContainer
+var _level_info: Label
+var _ambient_btn: Button
+
+## The level's overall brightness / ambient light (used to be on Dev Tools).
+func _level_light(what: String, step: float) -> void:
+	var ls := get_tree().get_first_node_in_group("level_shadows")
+	if ls == null:
+		return
+	match what:
+		"brightness": ls.set_brightness(maxf(0.0, ls.brightness + step))
+		"ambient_toggle": ls.set_ambient(not ls.ambient_on)
+		"ambient": ls.set_ambient(true, maxf(0.0, ls.ambient_energy + step))   # also switches it on
+	_update_lights()
+
+## The garage decks' ceiling-light buttons, one per deck (none outside the garage).
+func _fill_deck_lights() -> void:
+	var scene := get_tree().current_scene
+	if scene == null or scene.get_instance_id() == _deck_lights_level:
+		return
+	_deck_lights_level = scene.get_instance_id()
+	for c in _deck_lights_row.get_children():
+		c.queue_free()
+	var cars := scene.find_child("Cars", true, false)
+	if cars == null:
+		return
+	# the same decks GarageBlackout uses: the Cars holder's CarsF1.. by height
+	var ys: Array[float] = []
+	for c in cars.get_children():
+		if c is Node3D:
+			ys.append((c as Node3D).global_position.y)
+	ys.sort()
+	_deck_lights_row.add_child(_label("Deck lights:", 12, Color(0.7, 0.7, 0.7)))
+	for d in ys.size():
+		var y := ys[d] + 0.5
+		var b := _button("", func() -> void: GarageBlackout.dev_toggle_deck(get_tree().current_scene, y); _update_lights(), 13)
+		b.set_meta("deck_y", y)
+		b.set_meta("deck", d)
+		_deck_lights_row.add_child(b)
+
+func _light_row(title: String, items: Array, action: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(_label(title, 12, Color(0.7, 0.7, 0.7)))
+	for it: Array in items:
+		row.add_child(_button(it[0], action.bind(it[1]), 13))
+	return row
+
+## The level's lights (not the player's flashlight, not the elevators' own).
+func _scene_lights() -> Array[Light3D]:
+	var out: Array[Light3D] = []
+	var level := get_tree().current_scene
+	if level == null:
+		return out
+	var player: Node = PlayerManager.player if is_instance_valid(PlayerManager.player) else level.get_node_or_null("Player")
+	for n in level.find_children("*", "Light3D", true, false):
+		if n is DirectionalLight3D or n.is_in_group("elevator_light") or (player and player.is_ancestor_of(n)):
+			continue
+		out.append(n)
+	return out
+
+## The light nearest the middle of the view (null if none within 15 degrees).
+func _aimed_light(skip: Array) -> Light3D:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return null
+	var best: Light3D = null
+	var best_angle := deg_to_rad(15.0)
+	for l in _scene_lights():
+		var to := l.global_position - cam.global_position
+		if skip.has(l) or to.length() > 60.0:
+			continue
+		var a := (-cam.global_basis.z).angle_to(to)
+		if a < best_angle:
+			best_angle = a
+			best = l
+	return best
+
+## Height of the floor below a point (a light's floor, or the player's).
+func _floor_below(from: Vector3) -> float:
+	var ex: Array[RID] = []
+	if is_instance_valid(PlayerManager.player):
+		ex.append(PlayerManager.player.get_rid())
+	var q := PhysicsRayQueryParameters3D.create(from + Vector3.DOWN * 0.3, from + Vector3.DOWN * 12.0, 0xFFFFFFFF, ex)
+	var hit: Dictionary = get_tree().current_scene.get_world_3d().direct_space_state.intersect_ray(q)
+	return (hit.position as Vector3).y if hit else from.y
+
+func _select_lights(how: String) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var me: Vector3 = cam.global_position if cam else Vector3.ZERO
+	match how:
+		"all":
+			_light_sel = _scene_lights()
+		"floor":
+			var my_floor := _floor_below(me)
+			_light_sel.assign(_scene_lights().filter(func(l: Light3D) -> bool:
+				return absf(_floor_below(l.global_position) - my_floor) < 1.0))
+		"aimed":
+			var l := _aimed_light([])
+			_light_sel.assign([l] if l else [])
+		"add":
+			var l := _aimed_light(_light_sel)
+			if l:
+				_light_sel.append(l)
+		"nearest":
+			var best: Light3D = null
+			for l in _scene_lights():
+				if not _light_sel.has(l) and (best == null or l.global_position.distance_to(me) < best.global_position.distance_to(me)):
+					best = l
+			if best:
+				_light_sel.append(best)
+		"clear":
+			_light_sel.clear()
+	_update_lights()
+
+func _light_range(l: Light3D) -> float:
+	if l is OmniLight3D:
+		return (l as OmniLight3D).omni_range
+	return (l as SpotLight3D).spot_range if l is SpotLight3D else 0.0
+
+func _set_light_range(l: Light3D, r: float) -> void:
+	if l is OmniLight3D:
+		(l as OmniLight3D).omni_range = r
+	elif l is SpotLight3D:
+		(l as SpotLight3D).spot_range = r
+
+## Ceiling lights go off with their panel (its glow too); others just hide.
+func _set_light_on(l: Light3D, on: bool) -> void:
+	if l.name == "OmniLight3D":
+		HelperManager.set_light_panel_lit(l.get_parent(), on)
+	else:
+		l.visible = on
+
+func _light_edit(what: String) -> void:
+	_light_sel.assign(_light_sel.filter(func(l: Light3D) -> bool: return is_instance_valid(l)))
+	if what == "print":
+		var level := get_tree().current_scene
+		print("--- Lights (%d) ---" % _light_sel.size())
+		for l in _light_sel:
+			print("%s  energy %.2f  range %.2f  %s" % [level.get_path_to(l), l.light_energy, _light_range(l), "on" if l.visible else "off"])
+		return
+	var ls := get_tree().get_first_node_in_group("level_shadows")
+	var turn_on := not _light_sel.any(func(l: Light3D) -> bool: return l.visible)
+	for l in _light_sel:
+		if not l.has_meta("dev_orig"):
+			l.set_meta("dev_orig", [l.light_energy, _light_range(l)])
+		match what:
+			"toggle": _set_light_on(l, turn_on)
+			"brighter": l.light_energy *= LIGHT_STEP
+			"dimmer": l.light_energy /= LIGHT_STEP
+			"far": _set_light_range(l, _light_range(l) * LIGHT_STEP)
+			"near": _set_light_range(l, _light_range(l) / LIGHT_STEP)
+			"reset":
+				l.light_energy = l.get_meta("dev_orig")[0]
+				_set_light_range(l, l.get_meta("dev_orig")[1])
+				_set_light_on(l, true)
+		# so the Dev Tools brightness test keeps this change
+		if ls and ls._base_energy.has(l):
+			ls._base_energy[l] = l.light_energy / maxf(ls.brightness, 0.01)
+	_update_lights()
+
+func _update_lights() -> void:
+	if _light_info == null:
+		return
+	_fill_deck_lights()
+	for b in _deck_lights_row.get_children():
+		if b is Button:
+			b.text = "%d: %s" % [b.get_meta("deck") + 1, "on" if GarageBlackout.dev_deck_lit(get_tree(), b.get_meta("deck_y")) else "off"]
+	var ls := get_tree().get_first_node_in_group("level_shadows")
+	_level_row.visible = ls != null
+	if ls:
+		_ambient_btn.text = "Ambient: %s" % ("on" if ls.ambient_on else "off")
+		_level_info.text = "brightness %.2fx, ambient %.1f" % [ls.brightness, ls.ambient_energy]
+	_blackout_btn.text = "Blackout rounds: %s" % ("random" if RogueRun.dev_blackout == null else ("on" if RogueRun.dev_blackout else "off"))
+	_flashlight_btn.text = "Flashlight: %s" % ("unlocked" if RogueRun.has_flashlight else "locked")
+	_light_sel.assign(_light_sel.filter(func(l: Light3D) -> bool: return is_instance_valid(l)))
+	var n := _light_sel.size()
+	if n == 0:
+		_light_info.text = "No lights picked (%d in this level)." % _scene_lights().size()
+		return
+	var on := _light_sel.filter(func(l: Light3D) -> bool: return l.visible).size()
+	var l0 := _light_sel[0]
+	if n == 1:
+		var cam := get_viewport().get_camera_3d()
+		var dist := l0.global_position.distance_to(cam.global_position) if cam else 0.0
+		_light_info.text = "%s (%s), %.0f away: energy %.2f, reach %.2f, %s" % [
+			l0.get_parent().name, l0.name, dist, l0.light_energy, _light_range(l0), "on" if on else "off"]
+		return
+	var e := 0.0
+	var r := 0.0
+	for l in _light_sel:
+		e += l.light_energy
+		r += _light_range(l)
+	_light_info.text = "%d lights picked, %d on: average energy %.2f, reach %.2f" % [n, on, e / n, r / n]

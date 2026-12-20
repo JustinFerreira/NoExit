@@ -25,7 +25,7 @@ var inside: bool = false
 var outside: bool = false
 ## How bright the light on the elevator's outside front is (matches the
 ## garage lighting; see HelperManager.light_elevator_on_its_own).
-@export var front_light_energy: float = 0.2
+@export var front_light_energy: float = 4.0
 
 func _ready() -> void:
 	HelperManager.light_elevator_on_its_own(self, $OmniLight3D, front_light_energy)
@@ -33,8 +33,10 @@ func _ready() -> void:
 		if not animation_player.animation_finished.is_connected(_on_animation_finished):
 			animation_player.animation_finished.connect(_on_animation_finished)
 
-	_arriving = playerelevator
-	if playerelevator:
+	# The opening cutscene reuses the story garage, but nobody rides in: no ding,
+	# doors or car keys there.
+	_arriving = playerelevator and not PlayerManager.OpeningCutscene
+	if _arriving:
 		AudioManager.stop_loop("step")
 		PlayerManager.player = $"../Player"
 		# Facing comes from the ElevatorSpawn marker (GameState.change_level).

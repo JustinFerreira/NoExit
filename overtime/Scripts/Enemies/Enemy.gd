@@ -149,8 +149,9 @@ func _physics_process(delta: float) -> void:
 			face_point(PlayerManager.player.global_position)
 		move_and_slide()
 		return
-	# a cutscene (the elevator ride) has the player: everyone stands still
-	if PlayerManager.cutscene:
+	# a cutscene (the elevator ride) has the player, or the dev menu turned
+	# enemies off: everyone stands still
+	if PlayerManager.cutscene or SettingsManager.DevEnemiesOff:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_cutscene_pose()
@@ -210,6 +211,9 @@ func stun_from(from: Vector3, time: float = -1.0) -> void:
 		_stun_anims.clear()
 		for ap in find_children("*", "AnimationPlayer", true, false):
 			_stun_anims[ap] = ap.speed_scale
+			# stand while dazed: a walk frozen mid-stride left it with a foot in the air
+			if ap.has_animation("Idle"):
+				ap.play("Idle", 0.25)
 	_stun_total = RogueRun.stun_time() if time < 0.0 else maxf(time, STUN_PUSH_TIME + STUN_RECOVER)
 	_stun_left = _stun_total
 	AudioManager.play_sound(AudioManager.HeavyDamage, -4.0)
@@ -223,10 +227,10 @@ func _stunned_physics(delta: float) -> void:
 	velocity.x = _stun_dir.x * _stun_speed
 	velocity.z = _stun_dir.z * _stun_speed
 	move_and_slide()
-	# the walk frozen while it's out of it
+	# the walk frozen while it's out of it (standing idle where there's one)
 	for ap: Variant in _stun_anims:
 		if is_instance_valid(ap):
-			ap.speed_scale = 0.0
+			ap.speed_scale = 1.0 if ap.current_animation == "Idle" else 0.0
 	# the pose: lean back (away from the player) and sway
 	var back := 0.0
 	var side := 0.0
@@ -789,7 +793,7 @@ func body_height() -> float:
 ## _play_kill().
 func kill() -> void:
 	GameLog.event("ENEMY", "%s catches the player (grabbed %s, dying %s, shield %s)" % [name, PlayerManager.grabbed, PlayerManager.dying, PlayerManager.shields])
-	if not can_kill_player or killing or PlayerManager.cutscene:
+	if not can_kill_player or killing or PlayerManager.cutscene or SettingsManager.DevEnemiesOff:
 		return
 	# rogue mode's early rounds: only a trapped or long-still player (or one
 	# dragged out of a hiding spot) can be caught - see RogueRun.kill_allowed
@@ -853,6 +857,8 @@ func kill() -> void:
 			var tw := create_tween()
 			tw.tween_method(func(v: Vector3) -> void: global_position = v,
 				global_position, spot, kill_turn_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		else:
+			spot = global_position  # it stays put: look at it, not at the spot it skipped
 		await _turn_player_to_face(spot)
 		if struggle:
 			var presses := RogueRun.struggle_presses()
@@ -928,6 +934,10 @@ func _break_free() -> void:
 	PlayerManager.dying = false
 	PlayerManager.InAnimation = false
 	PlayerManager.grant_grace(RogueRun.ESCAPE_GRACE)
+	# the grab hid the crosshair and closed any minigame: back to looking around
+	UiManager.set_cursor_visible(true)
+	if not UiManager.any_screen_open():
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	if is_instance_valid(p):
 		remove_collision_exception_with(p)
 	_after_grab()
@@ -993,7 +1003,7 @@ func _pull_out_of_booth() -> void:
 	# to the door first, then out: straight there would go through the wall
 	var tw := create_tween()
 	tw.tween_property(p, "global_position", booth.global_transform * booth.inside_spot, BOOTH_PULL_TIME * 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(p.HEAD, "rotation:y", HelperManager.find_shortest_y_rotation(p.HEAD.rotation.y, atan2(-away.x, -away.z)), BOOTH_PULL_TIME * 0.5)
+	tw.parallel().tween_property(p.HEAD, "rotation:y", HelperManager.find_shortest_y_rotation(p.HEAD.rotation.y, atan2(-away.x, -away.z) - p.global_basis.orthonormalized().get_euler().y), BOOTH_PULL_TIME * 0.5)
 	tw.tween_property(p, "global_position", out, BOOTH_PULL_TIME * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 
@@ -1167,7 +1177,9 @@ func _turn_player_to_face(stand_at: Vector3 = global_position) -> void:
 	var eye: Vector3 = PlayerManager.player.standing_eye_position() if PlayerManager.player.has_method("standing_eye_position") else cam.global_position
 	var to_face := (face_pos - eye).normalized()
 	var h_dist := Vector2(to_face.x, to_face.z).length()
-	var target_yaw := HelperManager.find_shortest_y_rotation(head.rotation.y, atan2(-to_face.x, -to_face.z))
+	# head yaw is relative to the body: take off the body's own turn (spawn markers turn it)
+	var body_yaw: float = PlayerManager.player.global_basis.orthonormalized().get_euler().y
+	var target_yaw := HelperManager.find_shortest_y_rotation(head.rotation.y, atan2(-to_face.x, -to_face.z) - body_yaw)
 	var target_pitch := clampf(atan2(to_face.y, h_dist) - deg_to_rad(kill_look_down_degrees), deg_to_rad(-60), deg_to_rad(60))
 	var tween := create_tween()
 	tween.set_parallel(true)
@@ -1201,6 +1213,13 @@ func _step_up(wish: Vector3, moved: Vector3, delta: float) -> void:
 	if test_move(global_transform, up):
 		return   # no headroom
 	var forward := wish.normalized() * maxf(wish.length() * delta, 0.1)
+	# a ramp it can walk up isn't a step (popping up it and snapping back
+	# down made it jitter on ramps)
+	var hit := KinematicCollision3D.new()
+	if test_move(global_transform, forward, hit):
+		for i in hit.get_collision_count():
+			if hit.get_normal(i).angle_to(Vector3.UP) <= floor_max_angle + 0.01:
+				return
 	var raised := global_transform.translated(up)
 	if test_move(raised, forward):
 		return   # still blocked up there: it's a wall, not a step

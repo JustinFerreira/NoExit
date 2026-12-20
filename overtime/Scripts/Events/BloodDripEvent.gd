@@ -73,15 +73,13 @@ func _fire() -> void:
 	get_tree().current_scene.add_child(holder)
 	holder.global_position = floor_at
 	# the puddle
-	var mat := EventDecals.mark_material(EventDecals.puddle(), WATER, true)
+	var mat := EventDecals.wet_material(EventDecals.puddle(), WATER)
 	var puddle := EventDecals.flat_mark(mat, Vector3.ZERO, Vector3.UP, Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU), Vector2.ONE)
 	holder.add_child(puddle)
 	puddle.scale = Vector3.ONE * PUDDLE_SIZE.x
 	holder.create_tween().tween_property(puddle, "scale", Vector3.ONE * PUDDLE_SIZE.y, SPREAD_TIME).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	# the drops (sharing the puddle's material - they turn with it)
-	var drop_mat := StandardMaterial3D.new()
-	drop_mat.albedo_color = Color(WATER, 1.0)
-	drop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var drop_mat := EventDecals.wet_material(null, Color(WATER, 1.0))
 	var timer := Timer.new()
 	timer.one_shot = true
 	holder.add_child(timer)
@@ -115,8 +113,8 @@ func _fire() -> void:
 		return
 	GameLog.event("EVENT", "the drip turns to blood")
 	var tw := holder.create_tween().set_parallel()
-	tw.tween_property(mat, "albedo_color", BLOOD, TURN_TIME)
-	tw.tween_property(drop_mat, "albedo_color", Color(BLOOD, 1.0), TURN_TIME * 0.5)
+	tw.tween_property(mat, "shader_parameter/albedo", BLOOD, TURN_TIME)
+	tw.tween_property(drop_mat, "shader_parameter/albedo", Color(BLOOD, 1.0), TURN_TIME * 0.5)
 	await tw.finished
 	if is_instance_valid(watch):
 		watch.hold = false

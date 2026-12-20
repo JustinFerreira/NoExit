@@ -21,6 +21,8 @@ var _progress: Dictionary = {}
 func _ready() -> void:
 	has_outline = true
 	mesh = wheel
+	# a half-done change from earlier this round (saved games too: just the numbers, TireGame sets the rest up again)
+	_progress = GameState.progress.get("tire", {}).duplicate()
 	_round_basis = wheel.global_basis
 	_round_position = wheel.global_position
 	var aabb: AABB = wheel.global_transform * wheel.get_aabb()
@@ -122,9 +124,13 @@ func _on_game_finished(success: bool) -> void:
 	_game = null
 	set_outline_blocked(false)
 	if not success:
+		if _progress.has("step"):
+			GameState.progress.tire = {"step": _progress.step, "pumps": _progress.pumps, "pumps_needed": _progress.pumps_needed,
+					"turns_needed": _progress.turns_needed, "nut": _progress.nut}
 		return
 	RogueRun.tire_fixed = true
 	_progress.clear()
+	GameState.progress.erase("tire")
 	PlayerManager.RemoveItemByName(RogueRun.PROBLEM_ITEMS[RogueRun.TIRE])
 	wheel.global_basis = _round_basis
 	wheel.global_position = _round_position

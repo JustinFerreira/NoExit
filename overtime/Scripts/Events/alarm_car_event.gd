@@ -94,6 +94,7 @@ func sound_alarm() -> void:
 	if audio.stream and audio.stream.get_length() > 0.0:
 		length = audio.stream.get_length() / maxf(audio.pitch_scale, 0.01)
 	EnemyNoise.make(get_tree(), global_position, EnemyNoise.CAR_ALARM)
+	_set_shadows(true)
 	audio.play()
 	var flashes := maxi(1, roundi(length / FLASH_PERIOD))
 	var half := length / (2.0 * flashes)
@@ -113,6 +114,15 @@ func _on_sound_done() -> void:
 	if _flash and _flash.is_valid():
 		_flash.kill()
 	_set_lights(0.0)
+	_set_shadows(false)
+
+## The lights start at 0 energy, so LevelShadows skips them - without shadows
+## they shine straight through the floor slabs. Only on while flashing.
+func _set_shadows(on: bool) -> void:
+	for n: Variant in ["OmniLight3D", "OmniLight3D2"]:
+		var l := get_node_or_null(n) as Light3D
+		if l:
+			l.shadow_enabled = on
 
 func _set_lights(energy: float) -> void:
 	for n: Variant in ["OmniLight3D", "OmniLight3D2"]:

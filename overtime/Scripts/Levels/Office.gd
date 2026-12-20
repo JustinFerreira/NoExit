@@ -22,6 +22,8 @@ func _ready() -> void:
 	# rogue mode: the extra rooms behind the back wall and the people in them
 	if RogueRun.active:
 		_add_office_life()
+	# deferred: the wake-up below refills the inventory first (ResetPlayer)
+	_drop_carried_box.call_deferred()
 	if SaveManager.resume_at_clock:
 		_resume_at_clock()
 		return
@@ -102,6 +104,13 @@ func _resume_at_clock() -> void:
 		_clear_story_items()
 		if not EventManager.CameFromGarage:
 			RogueRun.setup_office(self)
+
+## After the Loop 0 death the player wakes up with the box already in hand
+## (ResetPlayer), so the one on the desk goes.
+func _drop_carried_box() -> void:
+	var box := player_cubicle.get_node_or_null("Box")
+	if box and PlayerManager.has_item("Box"):
+		box.queue_free()
 
 ## Rogue mode has no story items on the desk.
 func _clear_story_items() -> void:

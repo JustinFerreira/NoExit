@@ -11,14 +11,15 @@ extends Enemy
 const WALK_SPEED: float = 3.0
 ## Its speed (rogue rounds vary it - a really fast angel now and then).
 var walk_speed: float = WALK_SPEED
-## A staring angel (rogue mode): looked at for STARE_LIMIT seconds straight, it
-## sprints at the player for SPRINT_TIME - seen or not.
+## A staring angel (rogue mode): looked at for STARE_LIMIT seconds (looking
+## away only slowly wears it off), it sprints at the player - seen or not -
+## until it grabs them or they get SAFE_DISTANCE away.
 var stare_sprint := false
-const STARE_LIMIT := 3.0
-const SPRINT_TIME := 2.5
+const STARE_LIMIT := 9.0
+const SAFE_DISTANCE := 22.0
 const SPRINT_MULT := 2.5
 var _stared := 0.0
-var _sprinting := 0.0
+var _sprinting := 0.0   # > 0 while it's mid-sprint (DevPages reads it)
 ## Freezes the moment any part of it is on the player's screen (plus this
 ## much past the screen edge, as a fraction of the screen).
 @export var screen_margin: float = 0.08
@@ -93,6 +94,20 @@ func _on_nav_map_changed(_map: RID) -> void:
 func target_position(_target: Vector3) -> void:
 	pass
 
+## Someone else it saw (the running stranger - RunnerFigure calls this):
+## after them before the player, by the same rules (moves only unseen); in
+## reach, they're dead (prey.caught_by).
+var prey: Node3D = null
+
+func chase_prey(n: Node3D) -> bool:
+	if is_instance_valid(prey):
+		return prey == n
+	if killing or dark_only or PlayerManager.dying:
+		return false
+	prey = n
+	GameLog.event("ENEMY", "%s goes after %s" % [name, n.name])
+	return true
+
 func _enemy_physics(delta: float) -> void:
 	# stand still unless it moves below (keeping velocity.y: gravity)
 	velocity.x = 0.0
@@ -100,8 +115,15 @@ func _enemy_physics(delta: float) -> void:
 	if not _map_ready or not is_instance_valid(player) or not is_instance_valid(camera):
 		return
 
+	if prey != null and (not is_instance_valid(prey) or not prey.is_inside_tree() or killing):
+		prey = null
 	# Path rebuilt a few times a second, not every frame (see Enemy.set_nav_target)
-	set_nav_target(player.global_position)
+	set_nav_target(prey.global_position if prey else player.global_position)
+	if prey and global_position.distance_to(prey.global_position) < kill_reach * global_basis.get_scale().y + 0.5:
+		if prey.has_method("caught_by"):
+			prey.caught_by(self)
+		prey = null
+		return
 	# Do nothing if the player isn't reachable via navigation
 	if not nav.is_target_reachable():
 		return
@@ -111,11 +133,11 @@ func _enemy_physics(delta: float) -> void:
 		return
 	# a staring angel that's been looked at too long: it comes anyway, fast
 	if _sprinting > 0.0:
-		_sprinting -= delta
-		if _sprinting <= 0.0:
-			_stared = 0.0
-		move_along_nav(walk_speed * SPRINT_MULT)
-		return
+		if global_position.distance_to(player.global_position) > SAFE_DISTANCE:
+			_end_sprint()
+		else:
+			move_along_nav(walk_speed * SPRINT_MULT)
+			return
 	# Freeze while any part of the angel is on the player's screen, and for
 	# a moment after
 	if on_player_screen(body_grid_points() + bone_points(), screen_margin):
@@ -123,10 +145,27 @@ func _enemy_physics(delta: float) -> void:
 		if stare_sprint:
 			_stared += delta
 			if _stared >= STARE_LIMIT:
-				_sprinting = SPRINT_TIME
+				_sprinting = 1.0
 		return
-	_stared = maxf(_stared - delta * 0.5, 0.0)
+	_stared = maxf(_stared - delta * 0.25, 0.0)
 	if _frozen_for > 0.0:
 		_frozen_for -= delta
 		return
 	move_along_nav(walk_speed)
+
+## A car door's grab (Enemy.rush_player) keeps the rule too: seen (or lit,
+## for a shade) it stays put - the rush ran after the freeze and moved it
+## anyway, the dev map still saying "frozen (seen)".
+func _rush_step(delta: float) -> void:
+	if _frozen_for > 0.0 and _sprinting <= 0.0:
+		_rush_left = maxf(_rush_left - delta, 0.0)
+		return
+	super(delta)
+
+func _end_sprint() -> void:
+	_sprinting = 0.0
+	_stared = 0.0
+
+## It caught them: the sprint is over (a broken-free player isn't chased on).
+func _before_kill_turn() -> void:
+	_end_sprint()

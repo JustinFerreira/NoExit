@@ -18,17 +18,12 @@ func _init() -> void:
 
 func _fire() -> void:
 	var arm: Node3D = get_parent()
+	if arm.has_meta("raised"):   # hot-wired open (GateHotwire): it stays up
+		return
 	var down := arm.transform.basis
-	# lift whichever way raises the arm's far end (it may stick out either way)
-	var angle := deg_to_rad(lift_degrees)
-	var far := _far_end(arm) - arm.global_position
-	var axis_world := (arm.global_basis * pivot_axis).normalized()
-	if far.rotated(axis_world, angle).y < far.y:
-		angle = -angle
-	# (the arm model is scaled: turn its rotation only, keep its scale)
 	var arm_scale := down.get_scale()
 	var q_down := down.get_rotation_quaternion()
-	var q_up := (Basis(q_down) * Basis(pivot_axis, angle)).get_rotation_quaternion()
+	var q_up := raised(arm, lift_degrees, pivot_axis).get_rotation_quaternion()
 	var at := func(q: Quaternion) -> Basis: return Basis(q) * Basis.from_scale(arm_scale)
 	EventSounds.play_at(get_tree(), AudioManager.HoodOpen, arm.global_position, -4.0, 35.0, 0.8)
 	var tw := create_tween()
@@ -41,14 +36,32 @@ func _fire() -> void:
 	arm.transform.basis = down
 	EventSounds.play_at(get_tree(), AudioManager.Thud4, arm.global_position, 0.0, 35.0)
 
+## The arm's local basis lifted by `degrees` about `axis` - whichever way
+## raises its far end (it may stick out either way). Keeps its scale.
+static func raised(arm: Node3D, degrees: float = 75.0, axis: Vector3 = Vector3.BACK) -> Basis:
+	var down := arm.transform.basis
+	var angle := deg_to_rad(degrees)
+	var far := _far_end(arm) - arm.global_position
+	var axis_world := (arm.global_basis * axis).normalized()
+	if far.rotated(axis_world, angle).y < far.y:
+		angle = -angle
+	# (the arm model is scaled: turn its rotation only, keep its scale)
+	var q_up := (Basis(down.get_rotation_quaternion()) * Basis(axis, angle)).get_rotation_quaternion()
+	return Basis(q_up) * Basis.from_scale(down.get_scale())
+
 ## The middle of the arm's meshes (world) - away from its pivot.
-func _far_end(arm: Node3D) -> Vector3:
+static func _far_end(arm: Node3D) -> Vector3:
+	var box := world_box(arm)
+	return box.get_center() if box.has_volume() else arm.global_position + arm.global_basis.x
+
+## The box round all of a node's meshes (world; empty if it has none).
+static func world_box(node: Node3D) -> AABB:
 	var box := AABB()
 	var first := true
-	for m in arm.find_children("*", "MeshInstance3D", true, false):
+	for m in node.find_children("*", "MeshInstance3D", true, false):
 		if m.mesh == null:
 			continue
 		var b: AABB = m.global_transform * m.get_aabb()
 		box = b if first else box.merge(b)
 		first = false
-	return box.get_center() if not first else arm.global_position + arm.global_basis.x
+	return box

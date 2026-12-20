@@ -43,6 +43,8 @@ func _on_interacted(_body: Variant) -> void:
 	PlayerManager.gotBattery = false
 
 	$"../../HoodCam".current = true
+	# no outline on the hood while looking into it (leave_battery_game brings it back)
+	set_outline_blocked(true)
 
 	if PlayerManager.Loop0:
 		#dialog for no battery in car

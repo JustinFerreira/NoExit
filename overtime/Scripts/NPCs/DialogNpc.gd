@@ -89,6 +89,14 @@ var _clean_left := 0.0
 var _clean_phase := ""
 var _clean_t := 0.0
 var _stand_at := Vector3.ZERO
+## Walking to a mess and not getting closer (boxed in by someone in a doorway,
+## caught on furniture): after CLEAN_THROUGH_TIME he walks on through other
+## NPCs (never the player - his body stays solid); after CLEAN_GIVE_UP he
+## leaves that mess.
+const CLEAN_THROUGH_TIME := 1.5
+const CLEAN_GIVE_UP := 12.0
+var _clean_last := Vector3.ZERO
+var _clean_stuck := 0.0
 var _mop: Node3D
 var _mop_in_hand := false
 var _mop_from := Transform3D()
@@ -117,9 +125,8 @@ func _npc_ready() -> void:
 	nav_agent.target_desired_distance = 0.5
 
 	PlayerManager.janitor = self
-	# ready to stop the player at the elevator button - in rogue mode only on
-	# the first round (RogueRun.janitor_talks_this_round)
-	PlayerManager.talkToJanitor = RogueRun.active and not RogueRun.janitor_talks_this_round()
+	# ready to stop the player at the elevator button - story mode only
+	PlayerManager.talkToJanitor = RogueRun.active
 
 	set_new_wander_target()
 	root.add_to_group("npc_body")   # (NPCs walk round him - NpcAvoid)
@@ -455,6 +462,8 @@ func go_clean(mess: Node3D) -> bool:
 	_clean_target = mess
 	_clean_phase = "walk"
 	_clean_t = 0.0
+	_clean_last = root.global_position
+	_clean_stuck = 0.0
 	is_wandering = false
 	nav_agent.target_position = mess.global_position
 	return true
@@ -489,13 +498,27 @@ func _clean_step(delta: float) -> void:
 				_stand_at = Vector3(at.x, here.y, at.z) + back * MOP_REACH
 				_clean_phase = "approach"
 				return
+			# barely moving (the path may lead away from the mess first, so not
+			# "no closer"): stuck
+			var moved_by := Vector2(here.x - _clean_last.x, here.z - _clean_last.z).length()
+			_clean_last = here
+			if moved_by > clean_speed * delta * 0.3:
+				_clean_stuck = maxf(_clean_stuck - delta * 2.0, 0.0) if _clean_stuck <= CLEAN_THROUGH_TIME else _clean_stuck
+			else:
+				_clean_stuck += delta
+			if _clean_stuck > CLEAN_GIVE_UP:
+				_stow_mop_now()
+				_stop_cleaning()
+				return
+			var through := _clean_stuck > CLEAN_THROUGH_TIME
 			var next := nav_agent.get_next_path_position()
 			var dir := next - here
 			dir.y = 0.0
 			if dir.length() > 0.001:
 				# a doorway someone's coming through the other way: wait beside it
 				var door := NpcAvoid.door_check(root, here, next)
-				if door.wait:
+				if door.wait and not through:
+					_clean_stuck = 0.0
 					var to_spot: Vector3 = door.spot - here
 					to_spot.y = 0.0
 					if to_spot.length() > 0.15:
@@ -503,8 +526,10 @@ func _clean_step(delta: float) -> void:
 						root.global_position = NpcAvoid.on_floor(root, NpcAvoid.separate(root, here + dir * minf(clean_speed * delta, to_spot.length())))
 						face_direction(dir)
 					return
-				dir = dir.normalized() if door.inside else _avoid_dir(dir.normalized())
-				var moved := NpcAvoid.separate(root, here + dir * clean_speed * delta)
+				dir = dir.normalized() if door.inside or through else _avoid_dir(dir.normalized())
+				var moved := here + dir * clean_speed * delta
+				if not through:
+					moved = NpcAvoid.separate(root, moved)
 				root.global_position = NpcAvoid.in_doorway(door.door, moved) if door.inside else NpcAvoid.on_floor(root, moved)
 				face_direction(dir)
 		"approach":
@@ -730,6 +755,9 @@ func _follow_with_view(delta: float) -> void:
 	player.set_look_yaw(lerp_angle(player.get_look_yaw(), target_yaw, t))
 	cam.rotation.x = lerp_angle(cam.rotation.x, target_pitch, t)
 
+## Where the view turns to when the talk ends instead of where it was before.
+var view_back_to: Variant = null
+
 ## Stops following the NPC and eases the view back to where the player was
 ## looking before the scene (e.g. the elevator button).
 func _end_view_tracking() -> void:
@@ -738,8 +766,13 @@ func _end_view_tracking() -> void:
 	if not is_instance_valid(player):
 		return
 	var from_yaw: float = player.get_look_yaw()
-	var to_yaw := HelperManager.find_shortest_y_rotation(from_yaw, _saved_yaw)
 	var cam: Camera3D = player.CAMERA
+	if view_back_to is Vector3:   # e.g. the elevator doors, once they've opened
+		var to: Vector3 = view_back_to - cam.global_position
+		_saved_yaw = atan2(-to.x, -to.z)
+		_saved_pitch = 0.0
+		view_back_to = null
+	var to_yaw := HelperManager.find_shortest_y_rotation(from_yaw, _saved_yaw)
 	var tw := create_tween().set_parallel(true)
 	tw.tween_method(func(y: float) -> void: if is_instance_valid(player): player.set_look_yaw(y), from_yaw, to_yaw, 0.6).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(cam, "rotation:x", _saved_pitch, 0.6).set_trans(Tween.TRANS_SINE)

@@ -37,6 +37,15 @@ var _bind_buttons: Array = []
 var _listening: Dictionary = {}
 
 
+## Which device each GAME row belongs to. Rows for a device not in use are hidden
+## unless "Show All Control Options" is on.
+const DEVICE_OF := {
+	"controls/touch_size": "touch", "controls/touch_opacity": "touch", "controls/touch_look": "touch",
+	"controls/stick_look": "pad",
+	"game/mouse_sensitivity": "kbm", "game/invert_y": "kbm", "game/hold_shift": "kbm",
+}
+var _device_rows := {"touch": [], "pad": [], "kbm": [], "binds": []}
+
 func _ready() -> void:
 	_take_templates()
 	for tab in SettingsManager.TABS:
@@ -47,6 +56,14 @@ func _ready() -> void:
 	SettingsManager.setting_changed.connect(_on_setting_changed)
 	ControlsManager.bindings_changed.connect(_refresh_bindings)
 	_refresh_mute_state()
+	_refresh_devices()
+	tabs.tab_changed.connect(func(i: int) -> void: _fit_tab_fill("tab_selected", i))
+	tabs.get_tab_bar().tab_hovered.connect(func(i: int) -> void: _fit_tab_fill("tab_hovered", i))
+	_fit_tab_fill.call_deferred("tab_selected", tabs.current_tab)
+	# fitted while hidden it lands a tab off (no layout yet): refit when shown or laid out again
+	visibility_changed.connect(func() -> void: if is_visible_in_tree(): _fit_tab_fill.call_deferred("tab_selected", tabs.current_tab))
+	tabs.get_tab_bar().resized.connect(func() -> void: _fit_tab_fill.call_deferred("tab_selected", tabs.current_tab))
+	Input.joy_connection_changed.connect(func(_id: int, _on: bool) -> void: _refresh_devices())
 	_center()
 	get_viewport().size_changed.connect(_center)
 	visibility_changed.connect(_on_visibility_changed)
@@ -175,6 +192,8 @@ func _close() -> void:
 func _on_visibility_changed() -> void:
 	if not visible:
 		SettingsManager.save_settings()
+	else:
+		_refresh_devices()
 
 func _on_tab_container_tab_clicked(_tab: int) -> void:
 	AudioManager.play_sound(AudioManager.GetKeyPress())
@@ -214,6 +233,8 @@ func _build_tab(tab: String) -> void:
 				box.add_child(_make_toggle(def))
 			SettingsManager.Type.OPTION:
 				box.add_child(_make_option(def))
+		if DEVICE_OF.has(def.key):
+			_device_rows[DEVICE_OF[def.key]].append(box.get_child(-1))
 
 	if tab == "GAME":
 		_build_bindings(box)
@@ -397,12 +418,14 @@ func _build_bindings(box: VBoxContainer) -> void:
 		TouchControls.edit_finished.connect(func() -> void: folder.visible = true, CONNECT_ONE_SHOT)
 		TouchControls.start_edit())
 	box.add_child(edit)
+	_device_rows.touch.append(edit)
 
 	var hint := _make_label("Click a binding, then press the new key or button. Esc cancels.")
-	hint.add_theme_font_size_override("font_size", 14)
+	hint.add_theme_font_size_override("font_size", 20)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
 	hint.custom_minimum_size.x = 400
 	box.add_child(hint)
+	_device_rows.binds.append(hint)
 	box.add_child(_binding_row("", "Keyboard/Mouse", "Controller"))
 	for entry: Variant in ControlsManager.CONTROLS:
 		var action: String = entry[0]
@@ -419,22 +442,25 @@ func _build_bindings(box: VBoxContainer) -> void:
 ## "Label   [binding]   [binding]". With no label it's the header row (titles, not buttons).
 func _binding_row(label: String, kbm: String, pad: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 8)
+	_device_rows.binds.append(row)
 	var name_label := _make_label(label)
-	name_label.add_theme_font_size_override("font_size", 16)
-	name_label.custom_minimum_size.x = 124
+	name_label.add_theme_font_size_override("font_size", 22)
+	name_label.custom_minimum_size.x = 170
 	row.add_child(name_label)
 	for i in 2:
 		var text: String = [kbm, pad][i]
-		var width: float = [118.0, 158.0][i]
+		var width: float = [200.0, 170.0][i]
 		if label == "":
 			var title := _make_label(text)
-			title.add_theme_font_size_override("font_size", 14)
+			title.add_theme_font_size_override("font_size", 20)
 			title.custom_minimum_size.x = width
 			row.add_child(title)
+			_device_rows[["kbm", "pad"][i]].append(title)
 			continue
 		var button := _make_text_button("")
-		button.add_theme_font_size_override("font_size", 16)
+		_device_rows[["kbm", "pad"][i]].append(button)
+		button.add_theme_font_size_override("font_size", 22)
 		button.custom_minimum_size.x = width
 		button.clip_text = true
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -487,6 +513,50 @@ func _on_setting_changed(key: String, value: Variant) -> void:
 		_show_option(key)
 	if key == "audio/muted":
 		_refresh_mute_state()
+	if key == "controls/show_all" or key == "controls/touch":
+		_refresh_devices()
+
+## The folder art's tab openings, in folder_overlay.png pixels (x from, x to).
+# 4 px under each solid wall (the art draws over the tabs) so rounding leaves no black sliver
+const TAB_OPENINGS := [[356, 556], [560, 760], [764, 904]]
+
+## A tab's box doesn't line up with the opening drawn for it in the folder art,
+## so its red fill would spill past or fall short of the outline. Transparent
+## side borders and expand margins fit the fill to the opening without
+## changing the tab's size or text position.
+func _fit_tab_fill(style_name: String, i: int) -> void:
+	var style := tabs.get_theme_stylebox(style_name) as StyleBoxFlat
+	var overlay: Sprite2D = $CenterContainer/ColorRect/Folder_Overlay
+	if style == null or i < 0 or i >= TAB_OPENINGS.size():
+		return
+	var bar := tabs.get_tab_bar()
+	var rect := bar.get_tab_rect(i)
+	var to_bar := bar.get_global_transform().affine_inverse() * overlay.get_global_transform()
+	var half: float = overlay.texture.get_width() / 2.0
+	var left: float = (to_bar * Vector2(TAB_OPENINGS[i][0] - half, 0)).x
+	var right: float = (to_bar * Vector2(TAB_OPENINGS[i][1] - half, 0)).x
+	# Positive: trim inside the tab with a border. Negative: grow past it.
+	var trim_l: float = left - rect.position.x
+	var trim_r: float = rect.end.x - right
+	style.border_width_left = maxi(0, roundi(trim_l))
+	style.border_width_right = maxi(0, roundi(trim_r))
+	style.expand_margin_left = maxf(0.0, -trim_l)
+	style.expand_margin_right = maxf(0.0, -trim_r)
+
+## Shows only the GAME rows for the devices this player has: touch when touch is
+## in use, controller when one is plugged in, keyboard/mouse unless on a phone.
+func _refresh_devices() -> void:
+	var all: bool = SettingsManager.get_value("controls/show_all")
+	var shown := {
+		"touch": all or TouchControls.in_use(),
+		"pad": all or not Input.get_connected_joypads().is_empty(),
+		"kbm": all or not OS.has_feature("mobile"),
+	}
+	shown.binds = shown.pad or shown.kbm
+	for device: String in _device_rows:
+		for node: Control in _device_rows[device]:
+			if is_instance_valid(node):
+				node.visible = shown[device]
 
 ## The bar sprite and number listen to value_changed, which
 ## set_value_no_signal skips - poke them directly.

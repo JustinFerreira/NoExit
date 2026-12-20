@@ -51,9 +51,9 @@ var _lights: Array[Light3D] = []
 ## Multiplies every light's brightness on top of energy_scale.
 var brightness: float = 1.0
 ## Flat fill light everywhere - lifts every shadow (dark desks, corners).
-var ambient_on: bool = false
-var ambient_energy: float = 0.3
-var ambient_color: Color = Color(0.9, 0.9, 0.85)
+@export var ambient_on: bool = false
+@export_range(0.0, 3.0) var ambient_energy: float = 0.3
+@export var ambient_color: Color = Color(0.9, 0.9, 0.85)
 
 var _all_lights: Array[Light3D] = []
 var _base_energy: Dictionary = {}   # Light3D -> energy after apply()
@@ -79,6 +79,8 @@ func apply() -> void:
 		var light := l as Light3D
 		if light.light_energy < min_energy:
 			continue
+		if light.is_in_group("elevator_light"):
+			continue   # elevators light themselves (HelperManager.light_elevator_on_its_own)
 		if (light is OmniLight3D and omni_lights) or (light is SpotLight3D and spot_lights) \
 				or (light is DirectionalLight3D and directional_lights):
 			_lights.append(light)

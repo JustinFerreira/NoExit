@@ -12,9 +12,9 @@
 
 extends AudioStreamPlayer3D
 
-## Volume of the hand-over copy (it isn't 3D - about what it sounds like
+## Volume of the hand-over copy (it isn't 3D - measured to match what it sounds like
 ## from inside the elevator).
-const CARRY_VOLUME_DB := -12.0
+const CARRY_VOLUME_DB := -19.0
 
 @export var max_hearing_distance: float = 4.0
 

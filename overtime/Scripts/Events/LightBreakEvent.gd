@@ -28,9 +28,20 @@ func _fire() -> void:
 	var l := _target()
 	if l == null:
 		return
+	break_light(get_tree(), l)
+
+## Breaks light `l` for good: dark, buzz gone, marked "broken" (so neither a
+## blackout's power box nor the flicker events bring it back). `noisy`: glass
+## breaking up there (heard by the killer too). Also used by LightFailureEvent.
+static func break_light(tree: SceneTree, l: Node3D, noisy := true) -> void:
 	l.set_meta("broken", true)
-	EnemyNoise.make(get_tree(), l.global_position, EnemyNoise.LIGHT_BREAK)
 	HelperManager.set_light_panel_lit(l, false)
+	var buzz := l.get_node_or_null("BuzzingFluorescentLightSound") as AudioStreamPlayer3D
+	if buzz:
+		buzz.stream_paused = true
+	if not noisy:
+		return
+	EnemyNoise.make(tree, l.global_position, EnemyNoise.LIGHT_BREAK)
 	# the glass breaks up there, not in the player's ears
 	var snd := AudioStreamPlayer3D.new()
 	snd.stream = AudioManager.GetGlassBreak()

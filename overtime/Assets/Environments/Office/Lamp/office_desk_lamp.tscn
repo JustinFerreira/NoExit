@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Material" path="res://Assets/Materials/Lamp.tres" id="1_mat"]
+[ext_resource type="ArrayMesh" path="res://Assets/Environments/Office/Lamp/M_Lamp.obj" id="2_mesh"]
+
+[node name="DeskLamp" type="Node3D"]
+
+[node name="MLamp" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.012, 0, 0, 0, 0.012, 0, 0, 0, 0.012, 0, 0, 0)
+mesh = ExtResource("2_mesh")
+surface_material_override/0 = ExtResource("1_mat")
+
+[node name="LampLight" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -0.5736, 0.8192, 0, -0.8192, -0.5736, 0, 0.34, 0.1)
+light_color = Color(1, 0.86, 0.62, 1)
+light_energy = 1.2
+spot_range = 8.0
+spot_angle = 60.0
+spot_attenuation = 0.8

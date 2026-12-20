@@ -34,8 +34,9 @@ const CALL_WAIT := 2.5
 const MAX_SECONDS := 45.0
 
 ## The outside button's press: a click, and the button stays lit until the
-## elevator comes. `shape` is the box the button is outlined with.
-static func press_call_button(shape: MeshInstance3D) -> void:
+## elevator comes. `shape` is the box the button is outlined with. With
+## `lit_for` 0 it stays lit until the caller frees the returned light.
+static func press_call_button(shape: MeshInstance3D, lit_for := CALL_WAIT) -> MeshInstance3D:
 	AudioManager.play_sound(CALL_CLICK, -4.0, 0.8)
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -50,7 +51,9 @@ static func press_call_button(shape: MeshInstance3D) -> void:
 	lit.scale = Vector3(0.7, 0.7, 0.02)
 	lit.position.z = 0.5
 	shape.add_child(lit)
-	shape.get_tree().create_timer(CALL_WAIT, false).timeout.connect(lit.queue_free)
+	if lit_for > 0.0:
+		shape.get_tree().create_timer(lit_for, false).timeout.connect(lit.queue_free)
+	return lit
 
 ## Runs the walk-in. `by` owns the tweens (the button that started it);
 ## `marker` is where to stand, -Z facing out through the doors; `door` is the

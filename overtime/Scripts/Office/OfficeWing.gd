@@ -80,7 +80,7 @@ const KITCHEN_BREAK_GAP := 4.4
 const WALL_MAT := preload("res://Assets/Materials/OfficeWalls.tres")
 const CARPET_MAT := preload("res://Assets/Materials/OfficeCarpet.tres")
 const CEILING_MAT := preload("res://Assets/Materials/OfficeCeiling.tres")
-const LIGHT_TEX := preload("res://Levels/Greyboxing/Textures/office_ceiling_light.png")
+const LONG_LIGHT := preload("res://Assets/Environments/Office/CeilingLight/office_long_light.tscn")
 const FRIDGE := preload("res://Assets/Environments/Office/Fridge/fridge.tscn")
 const DOOR_MESH := preload("res://Assets/Environments/Office/Door/M_DoorSim_Unwrapped.obj")
 const DOOR_TEX := "res://Assets/Environments/Office/Door/Textures/Simple Door/M_DoorSim_Unwrapped_DefaultMaterial_BaseMap.png"
@@ -799,32 +799,18 @@ func _furnish_break_room() -> void:
 ## ---------------------------------------------------------------------
 
 func _light_rooms() -> void:
-	var panel_mat := StandardMaterial3D.new()
-	panel_mat.albedo_texture = LIGHT_TEX
-	panel_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	panel_mat.emission_enabled = true
-	panel_mat.emission_texture = LIGHT_TEX
-	panel_mat.emission_energy_multiplier = 0.6
 	for r: Variant in rooms:
 		var box: AABB = rooms[r]
 		var c := box.get_center()
-		# one panel per 8 m of depth
+		# one fixture per 8 m of depth, the same long light as the main office
 		for k in 2:
 			var z := box.position.z + box.size.z * (0.28 + 0.44 * k)
-			var panel := MeshInstance3D.new()
-			var pm := PlaneMesh.new()
-			pm.size = Vector2(minf(2.64, box.size.x - 1.0), 3.28)
-			pm.flip_faces = true
-			panel.mesh = pm
-			panel.material_override = panel_mat
-			add_child(panel)
-			panel.global_position = Vector3(c.x, ROOM_H - 0.01, z)
-			var l := OmniLight3D.new()
-			l.light_energy = 1.6
-			l.omni_range = maxf(box.size.x, 9.0) * 1.2
-			l.light_color = Color(1.0, 0.97, 0.9)
-			add_child(l)
-			l.global_position = Vector3(c.x, ROOM_H - 0.6, z)
+			var fixture: Node3D = LONG_LIGHT.instantiate()
+			add_child(fixture)
+			fixture.global_position = Vector3(c.x, ROOM_H, z)
+			# reach left as the office's: LevelShadows cuts it to a quarter (15) and
+			# gives it shadows, so the walls stop it (cut here too, it was 3.45 -
+			# short of the floor, and the rooms were dark)
 
 ## ---------------------------------------------------------------------
 ## Navigation

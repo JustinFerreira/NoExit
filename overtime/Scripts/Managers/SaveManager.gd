@@ -17,6 +17,7 @@
 
 extends Node
 
+const EventDirector = preload("res://Scripts/Events/EventDirector.gd")
 const SLOTS := 3
 const VERSION := 1
 const OLD_ROGUE := "rogue.cfg"
@@ -38,10 +39,17 @@ var saving := false
 var resume_at_clock := false
 ## ...and whether they had talked to the janitor (he resets it as he loads).
 var janitor_done := false
+## Seconds played in this slot: counts while a saved game runs, not while
+## the pause menu is up, and is written with every save.
+var played := 0.0
 
 func _ready() -> void:
 	setup()
 	GameState.level_changed.connect(_autosave)
+
+func _process(delta: float) -> void:
+	if saving and not UiManager.is_open("pause"):
+		played += delta
 
 ## Picks the slot played last, and brings an old save into slot 1.
 func setup() -> void:
@@ -75,7 +83,7 @@ func _bring_in_old_save() -> void:
 func _path(n: int) -> String:
 	return dir.path_join("slot_%d.cfg" % n)
 
-## What's in slot n: {story: {}, rogue: {}, saved_at} - empty if it's unused.
+## What's in slot n: {story: {}, rogue: {}, saved_at, played} - empty if it's unused.
 func read(n: int) -> Dictionary:
 	for path: String in [_path(n), _path(n) + ".bak"]:
 		var data := _parse(path)
@@ -90,7 +98,8 @@ func _parse(path: String) -> Dictionary:
 	if cfg.load(path) != OK or not cfg.has_section_key("save", "version"):
 		GameLog.event("SAVE", "can't read %s" % path)
 		return {}
-	var data := {"version": cfg.get_value("save", "version"), "saved_at": cfg.get_value("save", "saved_at", 0.0)}
+	var data := {"version": cfg.get_value("save", "version"), "saved_at": cfg.get_value("save", "saved_at", 0.0),
+			"played": float(cfg.get_value("save", "played", 0.0))}
 	for mode: String in ["story", "rogue"]:
 		var got: Variant = cfg.get_value("save", mode, {})
 		data[mode] = got if got is Dictionary else {}
@@ -108,6 +117,7 @@ func _write(n: int, data: Dictionary) -> bool:
 	cfg.set_value("save", "saved_at", Time.get_unix_time_from_system())
 	cfg.set_value("save", "story", data.get("story", {}))
 	cfg.set_value("save", "rogue", data.get("rogue", {}))
+	cfg.set_value("save", "played", data.get("played", 0.0))
 	if cfg.save(path + ".tmp") != OK or _parse(path + ".tmp").is_empty():
 		GameLog.event("SAVE", "couldn't write slot %d" % n)
 		return false
@@ -119,6 +129,7 @@ func _write(n: int, data: Dictionary) -> bool:
 func _put(mode: String, values: Dictionary) -> bool:
 	var data := read(slot)
 	data[mode] = values
+	data.played = played
 	return _write(slot, data)
 
 ## ---------------------------------------------------------------------
@@ -150,6 +161,7 @@ func _save_game(at: String) -> bool:
 		"collected": GameState._collected.duplicate(), "inventory": PlayerManager.Inventory.duplicate(true),
 		"equipped": PlayerManager.EquippedItem, "coins": PlayerManager.coins, "shields": PlayerManager.shields,
 		"came_from_garage": EventManager.CameFromGarage, "saved_at": Time.get_unix_time_from_system(),
+		"progress": GameState.progress.duplicate(true), "events": EventDirector.save_state(),
 	}
 	var ok := false
 	if RogueRun.active:
@@ -199,6 +211,7 @@ func can_continue(n: int, mode: String) -> bool:
 func use_slot(n: int) -> void:
 	slot = n
 	saving = true
+	played = read(n).get("played", 0.0)
 	RogueRun.load_profile()
 
 func continue_story(n: int) -> void:
@@ -222,6 +235,9 @@ func restore(game: Dictionary) -> void:
 	GameState._found_notes.assign(game.get("notes", []))
 	GameState._flags = game.get("flags", {}).duplicate()
 	GameState._collected = game.get("collected", {}).duplicate()
+	GameState.progress = game.get("progress", {}).duplicate(true)
+	if game.has("events"):
+		EventDirector.load_state(game.events)
 	if game.has("inventory"):
 		PlayerManager.Inventory = game.inventory.duplicate(true)
 		PlayerManager.EquippedItem = game.get("equipped", "")

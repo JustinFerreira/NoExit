@@ -17,6 +17,7 @@ normal_enabled = true
 normal_texture = ExtResource("4_q68si")
 ao_enabled = true
 ao_texture = ExtResource("3_ef1rb")
+ao_texture_channel = 1
 
 [node name="Toll Booth" type="Node3D"]
 script = ExtResource("0_tbscript")

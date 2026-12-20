@@ -10,6 +10,7 @@
 extends "res://Scripts/Events/GarageEvent.gd"
 
 const EventDecals = preload("res://Scripts/Events/EventDecals.gd")
+const BloodStyles = preload("res://Scripts/Events/BloodStyles.gd")
 
 const FALL_DELAY := 1.0
 ## Puddle size (units) as the first blood lands and fully spread.
@@ -38,7 +39,7 @@ func _ready() -> void:
 	animation_player.animation_finished.connect(_on_animation_finished)
 
 func _fire() -> void:
-	blood_splatter.emitting = true
+	BloodStyles.start(blood_splatter)
 	blood_floor.visible = true
 	_spread_puddle()
 	get_tree().create_timer(FALL_DELAY).timeout.connect(_start_fall)
@@ -48,7 +49,7 @@ func _fire() -> void:
 func _spread_puddle() -> void:
 	var at := blood_floor.global_position as Vector3
 	at.y = _floor_and_ceiling().x
-	var puddle := EventDecals.flat_mark(EventDecals.mark_material(EventDecals.puddle(), BLOOD, true), Vector3.ZERO, Vector3.UP, Vector3.FORWARD, Vector2.ONE)
+	var puddle := EventDecals.flat_mark(EventDecals.wet_material(EventDecals.puddle(), BLOOD), Vector3.ZERO, Vector3.UP, Vector3.FORWARD, Vector2.ONE)
 	add_child(puddle)
 	puddle.global_position = at + Vector3.UP * 0.02
 	puddle.scale = Vector3.ONE * PUDDLE_SIZE.x
@@ -127,7 +128,7 @@ func _origin_below_top() -> float:
 	return _body_box().end.y - dying_dude.global_position.y
 
 func _on_animation_finished(_anim_string: String) -> void:
-	blood_splatter.emitting = false
+	BloodStyles.stop(blood_splatter)
 	blood_floor.visible = false
 	$DyingDude/Area3D/CollisionShape3D2.disabled = true
 	$DyingDude/CollisionShape3D.disabled = true

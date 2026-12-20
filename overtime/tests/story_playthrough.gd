@@ -94,9 +94,9 @@ func _run() -> void:
 	await _until("Loop 0 office", func() -> bool: return pm.Loop0 and _in_level("Office_Fitted"), 120.0)
 	await _pick_up("Box.gd")
 	await _pick_up("CarKeys.gd")
-	_click("ElevatorButton.gd")   # the janitor has something to say first
+	_click("ElevatorButton.gd")   # the janitor talks while the elevator comes, then the ride starts by itself
 	await _until("janitor done", func() -> bool: return pm.talkToJanitor and not pm.InAnimation and not pm.multiDialog and not pm.janitor.is_interacting and not pm.janitor.is_walking_to_player, 120.0)
-	_click("ElevatorButton.gd")
+	_click("ElevatorButton.gd")   # nothing: the doors are open and the ride is on
 	await _until("Loop 0 garage", func() -> bool: return _in_level("ParkingGarage_Fitted"), 120.0)
 
 	await _get_in_car()

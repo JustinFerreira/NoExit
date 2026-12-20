@@ -557,6 +557,8 @@ func _build_exam_copy() -> void:
 			_exam_mesh.set_surface_override_material(i, _source_mesh.get_surface_override_material(i))
 
 	_exam_mesh.layers = 1 << EXAM_LAYER
+	# (the level's lights would still throw its shadow on the floor as it flies up)
+	_exam_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_exam_mesh.visible = false
 	_pivot.add_child(_exam_mesh)
 

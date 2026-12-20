@@ -95,6 +95,8 @@ func _card(n: int) -> Control:
 	panel.add_child(lines)
 	_label(lines, "TIME CARD %d" % n, 20, UiManager.TITLE_COLOR).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var data := SaveManager.read(n)
+	var secs := int(SaveManager.played if _at_clock else data.get("played", 0.0))
+	_label(lines, "Played: %dh %02dm %02ds" % [secs / 3600, secs / 60 % 60, secs % 60], 14).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _at_clock:
 		var rogue := RogueRun.active
 		_section(lines, "ROGUE MODE" if rogue else "STORY", _rogue_lines(data) if rogue else _story_lines(data))

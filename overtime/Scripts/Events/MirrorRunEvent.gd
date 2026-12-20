@@ -17,13 +17,15 @@
 ##   a moment; then it goes back to following.
 ## - It's faintly pale (GLOW) - the garage is so dark that a plain copy of
 ##   the player is just black in dark glass.
-## - Ends once the player has seen it in the glass for SEEN_ENOUGH seconds:
-##   it comes right up behind them, a breath at their ear, and the glass
-##   goes dark. Or quietly, unseen, after RUN_TIME.
-## - The panes: up to PANES windows (side windows and windscreens,
-##   EventDecals.side_window / end_window) that face the player and that
-##   they have a line to; refreshed every PANE_EVERY s, faded in, only taken
-##   off while off screen.
+## - Ends once the player has seen it in the glass for SEEN_ENOUGH seconds
+##   (and it has gone on MIN_TIME) - but only when they look away from the
+##   glass, never while they stare at it: a breath at their ear, the double
+##   is gone and the glass fades. Until then it goes on, car after car.
+## - The panes: up to PANES windows (side windows, windscreens and rear
+##   windows, EventDecals.side_window / end_window - raked windscreens too,
+##   reflected upright) that face the player and that they have a line to; refreshed every PANE_EVERY s, faded in, only taken
+##   off while off screen. Each covers that model's glass (GLASS), pillars
+##   left clear.
 ## - Put on some of the ceiling lights at load (EventDirector).
 
 extends "res://Scripts/Events/GarageEvent.gd"
@@ -39,10 +41,10 @@ const STEPS := [
 	preload("res://Assets/Audio/SFX/Footsteps/SoftStep3.wav"),
 ]
 
-## Longest it goes on (seconds).
-const RUN_TIME := 50.0
 ## Seconds seen in the glass before the end.
-const SEEN_ENOUGH := 4.0
+const SEEN_ENOUGH := 6.0
+## It goes on at least this long (s), however soon it's noticed.
+const MIN_TIME := 20.0
 ## How far behind on the route (seconds), and the closest / furthest it
 ## keeps along the way the player came (units).
 const DELAY := 2.5
@@ -57,12 +59,29 @@ const NEAR_PLAYER := Vector2(1.8, 7.0)
 const GLOW := Color(0.55, 0.58, 0.62)
 const GLOW_ENERGY := 0.45
 ## Windows made into glass at once, cars this far off, refreshed this often.
-const PANES := 4
-const CAR_RANGE := Vector2(2.0, 14.0)
+const PANES := 10
+const CAR_RANGE := Vector2(0.5, 22.0)
 const PANE_EVERY := 0.4
-## Glass leaning back more than this (normal's y) isn't used - it only
-## reflects the dark ceiling.
-const MAX_TILT := 0.5
+## Glass leaning back more than this (normal's y) isn't used - that's the
+## roof or bonnet, not a window (windscreens lean to ~0.85-0.96 and are
+## reflected upright, Mirror.upright).
+const MAX_TILT := 0.97
+## How much a windscreen must face out along the car (EventDecals.end_window).
+const END_MIN_OUT := 0.05
+## How much a window must face the player (its upright facing).
+const MIN_FACING := 0.15
+## Each model's glass (shares of its length / width / height, measured off
+## the models): side = from-to along (+ = front), from-to up, pillars
+## (from-to along pairs); front / back = width, from-to up, pillars
+## (from-to across).
+const GLASS := {
+	"M_NPCar_Unwrapped": {"side": [-0.18, 0.075, 0.57, 0.915, [-0.045, -0.028]],
+		"front": [0.6, 0.625, 0.91, []], "back": [0.54, 0.71, 0.87, []]},
+	"M_SUV_Unwrapped": {"side": [-0.415, 0.13, 0.57, 0.915, [-0.24, -0.196, -0.041, -0.016]],
+		"front": [0.6, 0.63, 0.89, []], "back": [0.5, 0.61, 0.91, []]},
+	"M_Truck_Unwrapped": {"side": [0.0, 0.145, 0.625, 0.935, []],
+		"front": [0.61, 0.635, 0.935, []], "back": [0.67, 0.675, 0.925, [-0.1, -0.079, 0.087, 0.101]]},
+}
 ## Dark car glass.
 const PANE_TINT := Color(0.62, 0.67, 0.72)
 ## Seconds after the player looks at a window (it comes within LOOK_CONE of
@@ -97,11 +116,26 @@ var _seen := 0.0
 var _mode := "follow"
 var _unseen_for := 0.0
 var _walked := 0.0
+## Bumped by each run: a run fired again (the dev map) stops the one before.
+var _run_id := 0
 
 func _fire() -> void:
 	var p: Variant = PlayerManager.player
 	if not is_instance_valid(p) or get_tree().current_scene == null:
 		return
+	# a fresh run (the dev map can set it off again: the last run stops and
+	# its panes are freed - two runs moved the one double and it stopped following)
+	_run_id += 1
+	var run := _run_id
+	if is_instance_valid(_holder):
+		_holder.queue_free()
+	_track.clear()
+	_panes.clear()
+	_t = 0.0
+	_seen = 0.0
+	_mode = "follow"
+	_unseen_for = 0.0
+	_walked = 0.0
 	_holder = Node3D.new()
 	_holder.name = "MirrorRun"
 	get_tree().current_scene.add_child(_holder)
@@ -109,10 +143,10 @@ func _fire() -> void:
 	GameLog.event("EVENT", "mirror run - something walking behind the player, only in the glass")
 	var pane_timer := 0.0
 	var rec_timer := 0.0
-	while is_instance_valid(_holder) and is_instance_valid(p) and p.is_inside_tree():
+	while run == _run_id and is_instance_valid(_holder) and is_instance_valid(p) and p.is_inside_tree():
 		var dt := get_process_delta_time()
 		_t += dt
-		if _t > RUN_TIME or PlayerManager.dying or PlayerManager.hiding:
+		if PlayerManager.dying or PlayerManager.hiding:
 			break
 		rec_timer -= dt
 		if rec_timer <= 0.0:
@@ -127,13 +161,16 @@ func _fire() -> void:
 		if _shown():
 			_seen += dt
 			_unseen_for = 0.0
-			if _seen >= SEEN_ENOUGH:
-				await _close_in(p)
-				break
 		else:
 			_unseen_for += dt
+		# noticed: it ends once they look away (going while they stare looks wrong)
+		if _seen >= SEEN_ENOUGH and _t >= MIN_TIME and not _staring():
+			GameLog.event("EVENT", "mirror run - noticed, the player looked away: it's gone")
+			AudioManager.play_sound(AudioManager.HeavyBreath)
+			break
 		await get_tree().process_frame
-	await _finish()
+	if run == _run_id:
+		await _finish()
 
 ## ---------------------------------------------------------------------
 ## The double
@@ -150,9 +187,10 @@ func _make_double(p: Node3D) -> void:
 	_double.material = mat
 	_holder.add_child(_double)
 	_double.build(p, Mirror.REFLECT_BIT)
-	# starts a little behind them, facing the way they look
-	var f := _flat(-p.CAMERA.global_basis.z)
-	_place(p.global_position - f * GAP.x, f)
+	# hidden until they've walked a route it can follow (placed right away,
+	# it stood on top of them) - see _move
+	_double.visible = false
+	_place(p.global_position, _flat(-p.CAMERA.global_basis.z))
 	_track = [{"t": _t, "pos": p.global_position}]
 
 ## The double standing at `at` (feet), facing `dir`.
@@ -172,6 +210,13 @@ func _record(p: Node3D) -> void:
 	while _track.size() > 2 and _t - _track[0].t > 15.0:
 		_track.pop_front()
 
+## How far the player has walked along the recorded route (units).
+func _route_length(p: Node3D) -> float:
+	var total := _flat_dist(p.global_position, _track[-1].pos) if not _track.is_empty() else 0.0
+	for i in _track.size() - 1:
+		total += _flat_dist(_track[i].pos, _track[i + 1].pos)
+	return total
+
 ## Where it's heading on the route: DELAY seconds back, at least GAP.x
 ## along the way back from the player (at most GAP.y).
 func _route_target(p: Node3D) -> Vector3:
@@ -190,6 +235,12 @@ func _route_target(p: Node3D) -> Vector3:
 	return target
 
 func _move(p: Node3D, dt: float) -> void:
+	if not _double.visible:
+		if _route_length(p) < GAP.x:
+			return
+		var start := _route_target(p)
+		_place(start, _flat(p.global_position - start))
+		_double.visible = true
 	if _mode == "behind":
 		if _unseen_for > 1.5:
 			_mode = "follow"
@@ -258,7 +309,7 @@ func _behind_in(p: Node3D, m: Mirror) -> bool:
 
 ## In some window's picture right now.
 func _shown() -> bool:
-	if not is_instance_valid(_double):
+	if not is_instance_valid(_double) or not _double.visible:
 		return false
 	var head := _head()
 	var mid := _double.global_position + Vector3.UP * 1.5
@@ -268,26 +319,15 @@ func _shown() -> bool:
 			return true
 	return false
 
-## The end: it walks right up behind them in the glass, a breath, dark.
-func _close_in(p: Node3D) -> void:
-	GameLog.event("EVENT", "mirror run - it comes right up behind the player")
-	var from := _double.global_position
-	var away := _flat(from - p.global_position)
-	var tw := _holder.create_tween()
-	tw.tween_method(_close_step.bind(p, from, away), 0.0, 1.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	await tw.finished
-	AudioManager.play_sound(AudioManager.HeavyBreath)
-	await get_tree().create_timer(0.9).timeout
+## Looking at the glass: the double in a window's picture, or a window
+## near the middle of their view (_watch_panes).
+func _staring() -> bool:
+	if _shown():
+		return true
 	for key: Variant in _panes:
-		var m: Mirror = _panes[key].mirror
-		if is_instance_valid(m):
-			m.opacity = 0.0
-	if is_instance_valid(_double):
-		_double.queue_free()
-
-func _close_step(k: float, p: Node3D, from: Vector3, away: Vector3) -> void:
-	if is_instance_valid(p) and is_instance_valid(_double):
-		_place(from.lerp(p.global_position + away * 1.1, k), _flat(p.global_position - _double.global_position))
+		if _panes[key].since >= 0.0:
+			return true
+	return false
 
 ## Takes the glass off (fading where it's in view) and tidies up.
 func _finish() -> void:
@@ -325,15 +365,17 @@ func _update_panes(p: Node3D) -> void:
 			var win: Dictionary
 			if _panes.has(key):
 				found.append({"key": key, "score": 99.0})   # (keep what's there unless far)
-				if (_panes[key].mirror as Node3D).global_position.distance_to(from) > CAR_RANGE.y + 4.0:
+				var pm: Variant = _panes[key].mirror
+				if not is_instance_valid(pm) or pm.global_position.distance_to(from) > CAR_RANGE.y + 4.0:
 					found[-1].score = -99.0
 				continue
-			win = EventDecals.end_window(car, eye) if end else EventDecals.side_window(car, eye)
+			win = _window(car, eye, end)
 			if win.is_empty():
 				continue
 			var to_eye: Vector3 = eye - win.pos
-			var facing: float = (win.normal as Vector3).dot(to_eye.normalized())
-			if facing < 0.25 or absf((win.normal as Vector3).y) > MAX_TILT or not VanishWhenUnseen.in_line_of_sight(get_tree(), win.pos + (win.normal as Vector3) * 0.3):
+			var n: Vector3 = win.normal
+			var facing: float = Vector3(n.x, 0.0, n.z).normalized().dot(Vector3(to_eye.x, 0.0, to_eye.z).normalized())
+			if facing < MIN_FACING or absf((win.normal as Vector3).y) > MAX_TILT or not VanishWhenUnseen.in_line_of_sight(get_tree(), win.pos + (win.normal as Vector3) * 0.3):
 				continue
 			found.append({"key": key, "score": facing * 2.0 - to_eye.length() / CAR_RANGE.y, "win": win, "end": end, "car": car})
 	found.sort_custom(func(a: Variant, b: Variant) -> bool: return a.score > b.score)
@@ -342,7 +384,7 @@ func _update_panes(p: Node3D) -> void:
 		if f.score > -50.0:
 			keep[f.key] = true
 			if not _panes.has(f.key):
-				_add_pane(f.key, f.win, f.end, f.car)
+				_add_pane(f.key, f.win, f.car)
 	for key: Variant in _panes.keys():
 		var m: Mirror = _panes[key].mirror
 		if not is_instance_valid(m):
@@ -351,20 +393,71 @@ func _update_panes(p: Node3D) -> void:
 			m.queue_free()
 			_panes.erase(key)
 
-func _add_pane(key: String, win: Dictionary, end: bool, car: Node3D) -> void:
+## The glass of `car` on its side or end facing `eye` (GLASS): {pos (its
+## middle), normal, size, gaps (UV.x)}, or {} if the ray misses or the
+## glass faces away.
+func _window(car: Node3D, eye: Vector3, end: bool) -> Dictionary:
+	var body := EventDecals.car_body(car)
+	if body == null:
+		return {}
+	var model := body.mesh.resource_path.get_file().get_basename()
+	if not GLASS.has(model):
+		return {}
+	var dims := EventDecals.car_dims(car)
+	var tall := EventDecals.car_box(car).size.y
+	var g: Array
+	var win: Dictionary
+	if end:
+		win = EventDecals.end_window(car, eye, 0.5, END_MIN_OUT)   # (which end first, for the table)
+		if win.is_empty():
+			return {}
+		var mid := EventDecals.car_box(car).get_center()
+		var front_end := ((win.pos as Vector3) - mid).dot(EventDecals.car_front(car)) > 0.0
+		g = GLASS[model]["front" if front_end else "back"]
+		win = EventDecals.end_window(car, eye, (float(g[1]) + float(g[2])) * 0.5, END_MIN_OUT)
+	else:
+		g = GLASS[model].side
+		var along := (float(g[0]) + float(g[1])) * 0.5
+		win = EventDecals.side_window(car, eye, along - float(EventDecals.MODEL_WINDOW.get(model, 0.06)), (float(g[2]) + float(g[3])) * 0.5)
+	if win.is_empty():
+		return {}
 	var n: Vector3 = win.normal
 	var up := (Vector3.UP - n * Vector3.UP.dot(n)).normalized()
+	var x_axis := up.cross(n)
+	# its height up the slope of the glass, not straight up
+	var lean := maxf(up.y, 0.3)
 	var size: Vector2
+	var cuts: Array = g[-1]
+	var to_uv: Callable
 	if end:
-		size = Vector2(float(win.width) * 0.55, float(win.height) * 0.2)
+		size = Vector2(float(g[0]) * dims.y, (float(g[2]) - float(g[1])) * tall / lean)
+		to_uv = func(v: float) -> float: return 0.5 + v * dims.y / size.x
 	else:
-		size = Vector2(minf(float(win.length) * 0.26, 2.4), float(win.height) * 0.2)
+		var along := (float(g[0]) + float(g[1])) * 0.5
+		var sign_x := signf(x_axis.dot(EventDecals.car_front(car)))
+		size = Vector2((float(g[1]) - float(g[0])) * dims.x, (float(g[3]) - float(g[2])) * tall / lean)
+		to_uv = func(v: float) -> float: return 0.5 + sign_x * (v - along) * dims.x / size.x
+	var gaps := Vector4(-1.0, -1.0, -1.0, -1.0)
+	for i in mini(cuts.size(), 4) / 2:
+		var u0: float = to_uv.call(float(cuts[i * 2]))
+		var u1: float = to_uv.call(float(cuts[i * 2 + 1]))
+		gaps[i * 2] = minf(u0, u1)
+		gaps[i * 2 + 1] = maxf(u0, u1)
+	win.size = size
+	win.gaps = gaps
+	return win
+
+func _add_pane(key: String, win: Dictionary, car: Node3D) -> void:
+	var n: Vector3 = win.normal
+	var up := (Vector3.UP - n * Vector3.UP.dot(n)).normalized()
+	var size: Vector2 = win.size
 	var m := Mirror.new()
 	m.name = "Pane"
 	m.size = size
 	m.pixels_high = 200
 	m.tint = PANE_TINT
-	m.corner = 0.3
+	m.corner = 0.12
+	m.gaps = win.gaps
 	m.upright = true
 	m.opacity = 0.0
 	_holder.add_child(m)

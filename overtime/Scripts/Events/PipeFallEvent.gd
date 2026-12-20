@@ -21,6 +21,8 @@ const MAX_SWING := 65.0
 ## Strong blast, then the thin leak (seconds).
 const BLAST_TIME := 2.5
 const LEAK_TIME := 9.0
+## How long the loose end takes to swing down and stop bouncing (seconds).
+const SWING_TIME := 0.75
 
 ## The pipe piece (a Node3D with its mesh under it) - set by EventDirector.
 var pipe: Node3D
@@ -101,14 +103,18 @@ func _fire() -> void:
 	tw.tween_method(rotate_to, deg_to_rad(4.0), deg_to_rad(2.5), 0.15)
 	tw.tween_interval(randf_range(0.35, 0.7))
 	# ...and it goes
-	tw.tween_method(rotate_to, deg_to_rad(2.5), swing, 0.75).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tw.tween_method(rotate_to, deg_to_rad(2.5), swing, SWING_TIME).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	# the crash on the first impact (a bounce-out first lands at 1/2.75 of its
+	# time), not once the bouncing has settled - that was ~0.5 s late
+	var end_now: Vector3 = hinge + (Basis(turn_axis, swing * down_sign) * along)
+	var hit_at: Vector3 = end_now if hits_floor else near
+	tw.parallel().tween_callback(func() -> void:
+		EventSounds.play_at(get_tree(), CRASH, hit_at, 2.0 if hits_floor else -2.0, 55.0)
+		EnemyNoise.make(get_tree(), hit_at, EnemyNoise.PIPE_FALL)
+		_steam(near, (-along.normalized() + Vector3.DOWN * 0.6).normalized(), BLAST_TIME + LEAK_TIME, 1.0)
+	).set_delay(SWING_TIME / 2.75)
 	await tw.step_finished   # the jolt
 	_steam(near, -along.normalized(), BLAST_TIME * 0.3, 0.25)
-	await tw.finished
-	var end_now: Vector3 = hinge + (Basis(turn_axis, swing * down_sign) * along)
-	EventSounds.play_at(get_tree(), CRASH, end_now if hits_floor else near, 2.0 if hits_floor else -2.0, 55.0)
-	EnemyNoise.make(get_tree(), end_now if hits_floor else near, EnemyNoise.PIPE_FALL)
-	_steam(near, (-along.normalized() + Vector3.DOWN * 0.6).normalized(), BLAST_TIME + LEAK_TIME, 1.0)
 
 ## Steam out of the broken joint at `at`, blowing along `dir`: a hard blast
 ## that thins to a leak and stops, with its hiss.

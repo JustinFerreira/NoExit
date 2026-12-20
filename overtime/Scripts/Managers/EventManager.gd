@@ -133,7 +133,7 @@ var gascanisterpickup_normal_dialog: String = "Awesome a gas canister"
 
 #spirnt hint toggle
 
-var elevator_hint_1: String = "Hold shift, to sprint"
+var elevator_hint_1: String = "Hold shift to sprint"
 
 #sprint hint hold
 

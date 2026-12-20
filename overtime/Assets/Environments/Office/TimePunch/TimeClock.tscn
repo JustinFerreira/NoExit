@@ -12,14 +12,14 @@ normal_texture = ExtResource("4")
 roughness = 0.7
 
 [sub_resource type="BoxShape3D" id="Box"]
-size = Vector3(0.45, 0.65, 0.5)
+size = Vector3(0.5, 0.65, 0.45)
 
 [node name="TimeClock" type="StaticBody3D"]
 script = ExtResource("1")
 has_outline = true
 
 [node name="Mesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.018, 0, 0, 0, 0.018, 0, 0, 0, 0.018, 0, 0, 0)
+transform = Transform3D(0, 0, 0.018, 0, 0.018, 0, -0.018, 0, 0, 0, 0, 0)
 mesh = ExtResource("2")
 surface_material_override/0 = SubResource("Mat")
 

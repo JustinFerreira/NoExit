@@ -9,7 +9,8 @@
 ##   (the middle `1 - 2 * edge` of it), within `max_range`, nothing in the way.
 ## - Never seen within `give_up` seconds (or the player gets `forget_range`
 ##   away): it goes anyway, unseen.
-## - `hold` = true keeps it (the runner while the killer is after it).
+## - `hold` = true keeps it (the runner while the killer is after it) - for
+##   up to `hold_limit` seconds out of view in a row.
 ## - Static `can_see(tree, point, ...)` is the same test, for events
 ##   choosing a spot the player CAN'T see.
 
@@ -25,14 +26,20 @@ var max_range := 60.0
 var edge := 0.08
 ## Seconds out of view (after being seen) before it goes.
 var grace := 0.2
+## Rays see everything but the click-only layer (invisible click volumes,
+## like a runner's talk capsule, which would hide what they wrap).
+const SIGHT_MASK := 0xFFFFFFFF & ~(1 << 6)
+
 var give_up := 90.0
 var forget_range := 70.0
 var hold := false
+var hold_limit := INF
 ## true once the player has seen it
 var was_seen := false
 
 var _unseen := 0.0
 var _age := 0.0
+var _held_unseen := 0.0
 
 func _process(delta: float) -> void:
 	var host := get_parent() as Node3D
@@ -50,9 +57,15 @@ func _process(delta: float) -> void:
 	if now_seen:
 		was_seen = true
 		_unseen = 0.0
+		_held_unseen = 0.0
 		return
 	if hold:
+		_held_unseen += delta
+		if _held_unseen >= hold_limit:
+			_vanish()
 		return
+	else:
+		_held_unseen = 0.0
 	if was_seen:
 		_unseen += delta
 		if _unseen >= grace:
@@ -87,7 +100,7 @@ static func can_see(tree: SceneTree, point: Vector3, max_range: float = 80.0, ed
 	var exclude: Array[RID] = []
 	if is_instance_valid(PlayerManager.player) and PlayerManager.player is CollisionObject3D:
 		exclude.append(PlayerManager.player.get_rid())
-	var q := PhysicsRayQueryParameters3D.create(from, point, 0xFFFFFFFF, exclude)
+	var q := PhysicsRayQueryParameters3D.create(from, point, SIGHT_MASK, exclude)
 	q.collide_with_areas = false
 	var hit := cam.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.is_empty() or (hit.position as Vector3).distance_to(point) < 0.3
@@ -101,7 +114,7 @@ static func in_line_of_sight(tree: SceneTree, point: Vector3) -> bool:
 	var exclude: Array[RID] = []
 	if is_instance_valid(PlayerManager.player) and PlayerManager.player is CollisionObject3D:
 		exclude.append(PlayerManager.player.get_rid())
-	var q := PhysicsRayQueryParameters3D.create(cam.global_position, point, 0xFFFFFFFF, exclude)
+	var q := PhysicsRayQueryParameters3D.create(cam.global_position, point, SIGHT_MASK, exclude)
 	q.collide_with_areas = false
 	var hit := cam.get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.is_empty() or (hit.position as Vector3).distance_to(point) < 0.3

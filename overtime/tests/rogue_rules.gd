@@ -66,6 +66,17 @@ func _run() -> void:
 		for p: Variant in five:
 			seen[p] = true
 		_check(seen.size() == five.size(), "a problem rolled twice")
+		_check(rr.roll_hotwire() in ["", rr.HOTWIRE, rr.GATE_HOTWIRE], "odd hot-wire rolled")
+	var chances := [rr.hotwire_chance, rr.hotwire_car_chance]
+	rr.hotwire_chance = 0.0
+	_check(rr.roll_hotwire() == "", "hot-wire rolled at 0% chance")
+	rr.hotwire_chance = 1.0
+	rr.hotwire_car_chance = 0.0
+	_check(rr.roll_hotwire() == rr.GATE_HOTWIRE, "car hot-wire rolled at 0% car chance")
+	rr.hotwire_car_chance = 1.0
+	_check(rr.roll_hotwire() == rr.HOTWIRE, "gate hot-wire rolled at 100% car chance")
+	rr.hotwire_chance = chances[0]
+	rr.hotwire_car_chance = chances[1]
 
 	rr.active = false
 	pm.health = pm.MAX_HEALTH

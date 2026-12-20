@@ -14,6 +14,8 @@ func _ready() -> void:
 	RogueRun.quit_run()   # back at the menu: any rogue run is over (its save stays)
 	SaveManager.saving = false   # until a game is started from a time card
 	PlayerManager.MainMenu = true
+	AudioManager.take_carried_elevator_music()   # quit mid-ride: the elevator song must not follow to the menu
+	load("res://Scripts/Elevator/ElevatorMusic.gd")._clear_carry()   # nor restart mid-song in the next game
 	if OS.has_feature("web"):   # quitting a web build leaves a dead page - closing the tab is quitting
 		$MainMenuFirstScreen/MarginContainer/VBoxContainer/QuitBtn.visible = false
 	SettingsManager.MainMenuShader = $Shader
@@ -23,6 +25,9 @@ func _ready() -> void:
 		$Shader.visible = false
 	PlayerManager.ResetPlayer()
 	PlayerManager.Loop1 = false
+	# the Loop 0 garage turns the killer off until the hood is opened: quitting
+	# out before that left him standing still in the next game's opening
+	SettingsManager.KillerDisabled = false
 	AudioManager.play_music(AudioManager.MainMenuMusic)
 	if PlayerManager.FirstOpen == true:
 		animation_player.play("FadeIn")
