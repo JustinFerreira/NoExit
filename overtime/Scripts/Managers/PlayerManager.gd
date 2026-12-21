@@ -594,6 +594,12 @@ func NextDialog() -> void:
 func MultiDialog(text_array: Array[String]) -> void:
 	UiManager.say_lines(text_array)
 
+## The light for the minigame being played, on only where it's dark.
+func _ready() -> void:
+	var light: Node = load("res://Scripts/Minigames/MinigameLight.gd").new()
+	light.name = "MinigameLight"
+	add_child(light)
+
 ## turns on MinigameMode and sets up for minigame
 func MiniGameModeOn() -> void:
 	MinigameMode = true

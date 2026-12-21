@@ -285,7 +285,3 @@ libraries = {
 "": SubResource("AnimationLibrary_sqwa4")
 }
 
-[node name="SpotLight3D" type="SpotLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.0363821, 0.999338, 0, -0.999338, 0.0363821, 0, 93.8943, 0)
-light_energy = 10.43
-spot_range = 2687.69

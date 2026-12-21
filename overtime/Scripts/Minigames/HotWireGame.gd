@@ -191,12 +191,6 @@ func _build() -> void:
 	view.near = 0.02
 	view.fov = 60.0
 	view.current = true
-	var lamp := OmniLight3D.new()
-	_rig.add_child(lamp)
-	lamp.position = Vector3(-0.3, 0.7, 0.3)
-	lamp.light_color = Color(1.0, 0.85, 0.65)
-	lamp.light_energy = 1.1
-	lamp.omni_range = 2.0
 
 	# the open underside of the dash: a dark tray, a metal bracket with its
 	# screws, and the sleeve the wires come out of
