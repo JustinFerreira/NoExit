@@ -16,7 +16,11 @@
 ##                  player, live (click one to flip it)
 ##     Event Map  - the garage from above, deck by deck, with every event on
 ##                  it: left-click one to go there and set it off, right-click
-##                  to just go there. M (dev mode) opens it straight away.
+##                  to just go there. Events close together share one numbered
+##                  dot: click it to choose from a list (legendaries first).
+##                  Find event shows only that kind; the common / rare /
+##                  LEGENDARY buttons hide or show a tier. M (dev mode) opens
+##                  it straight away.
 ##                  "Go to my car", and buttons that start each minigame
 ##                  (battery, gas, tire, hot-wire) right at the car.
 ##     Lights     - everything about light: pick lights (all, the floor
@@ -56,10 +60,12 @@ var _flag_boxes: Dictionary = {}   # "Owner.name" -> CheckBox
 var _map: Control
 var _map_deck := 0
 var _map_hint: Label
-## Event Map: pick an event kind to find it (its dots get a ring) or set it off.
+## Event Map: pick an event kind to see only its dots, or to set it off.
 var _find: OptionButton
 var _find_kind := ""
 var _find_count := -1
+var _show_tier: Array[bool] = [true, true, true]
+var _picker: PanelContainer   # the list a numbered dot opens
 var _deck_buttons: HBoxContainer
 
 func setup(owner_menu: Control) -> void:
@@ -147,6 +153,7 @@ func _add_page(page: Control, title: String, scene_page: bool) -> void:
 		menu.add_child(page)
 
 func show_page(i: int) -> void:
+	_close_picker()
 	_page = posmod(i, pages.size())
 	for k in pages.size():
 		pages[k].visible = k == _page
@@ -442,13 +449,30 @@ func _make_map_page() -> Control:
 	_map.mouse_filter = Control.MOUSE_FILTER_STOP
 	_map.draw.connect(_draw_map)
 	_map.gui_input.connect(_on_map_input)
+	# undoes the Brightness setting (Brightness.gdshader), so the map looks the
+	# same at any value instead of vanishing at 50%
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = "shader_type canvas_item; uniform float brightness = 1.0; void fragment() { COLOR.rgb = pow(COLOR.rgb, vec3(brightness)); }"
+	_map.material = mat
 	box.add_child(_map)
-	_map_hint = _label("Event: left-click go there + set it off, right-click just go.  Item: left-click go to it, right-click take it.", 11, Color(0.7, 0.7, 0.7))
+	_map_hint = _label("Dot: left-click go + set off, right-click just go.  Number: pick from a list.  Item: left-click go, right-click take.", 11, Color(0.7, 0.7, 0.7))
 	box.add_child(_map_hint)
 	var legend := HBoxContainer.new()
 	legend.add_theme_constant_override("separation", 24)
 	for t in 3:
-		legend.add_child(_label("● " + TIER_NAMES[t], 11, TIER_COLORS[t]))
+		var tier := t
+		var b := _button("● " + TIER_NAMES[t], func() -> void: pass, 11)
+		b.toggle_mode = true
+		b.button_pressed = true
+		b.tooltip_text = "Show or hide these events"
+		for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+			b.add_theme_color_override(c, TIER_COLORS[t])
+		b.toggled.connect(func(on: bool) -> void:
+			_show_tier[tier] = on
+			b.modulate.a = 1.0 if on else 0.35
+			_map_changed())
+		legend.add_child(b)
 	legend.add_child(_label("▲ you", 11, Color(0.3, 1.0, 0.4)))
 	legend.add_child(_label("■ your car", 11, Color(1.0, 0.85, 0.2)))
 	legend.add_child(_label("◆ item", 11, Color(0.2, 0.9, 1.0)))
@@ -475,6 +499,8 @@ func _collect_map() -> void:
 	if scene == null or scene.get_instance_id() == _map_level_id:
 		return
 	_map_level_id = scene.get_instance_id()
+	_close_picker()
+	_stacks_key = []
 	_map_events.clear()
 	_nav_polys.clear()
 	_deck_bounds.clear()
@@ -484,13 +510,7 @@ func _collect_map() -> void:
 		var at: Vector3 = ev.global_position
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 6.0))
 		var floor_y: float = hit.position.y if hit else at.y
-		# events on the same spot (a light's break and a mirror run) sit side by
-		# side on the map, so each can be seen and clicked
-		var same := 0
-		for o: Variant in _map_events:
-			if Vector2(o.pos.x, o.pos.z).distance_to(Vector2(at.x, at.z)) < 0.5 and o.deck == _deck_of(floor_y):
-				same += 1
-		_map_events.append({"ev": ev, "deck": _deck_of(floor_y), "pos": at, "floor": floor_y, "nudge": Vector2(9.0 * same, 0)})
+		_map_events.append({"ev": ev, "deck": _deck_of(floor_y), "pos": at, "floor": floor_y})
 		pts.append(Vector2(at.x, at.z))
 		_grow_deck(_deck_of(floor_y), Vector2(at.x, at.z))
 	for region in scene.find_children("*", "NavigationRegion3D", true, false):
@@ -525,7 +545,7 @@ func _collect_map() -> void:
 	list.sort()
 	for d: Variant in list:
 		var deck: int = d
-		_deck_buttons.add_child(_button("Deck %d" % (deck + 1), func() -> void: _map_deck = deck; _map.queue_redraw(), 14))
+		_deck_buttons.add_child(_button("Deck %d" % (deck + 1), func() -> void: _map_deck = deck; _map_changed(), 14))
 	if is_instance_valid(PlayerManager.player):
 		_map_deck = _deck_of(PlayerManager.player.global_position.y)
 
@@ -535,8 +555,60 @@ func _to_map(p: Vector2) -> Vector2:
 	var off := (_map.size - b.size * s) * 0.5
 	return off + (p - b.position) * s
 
+## Events drawn closer together than this (pixels) share one dot.
+const STACK_DIST := 18.0
+var _stacks: Array = []   # [{at: Vector2, events: Array}] - the dots showing
+var _stacks_key := []
+
+## Something about what the map shows changed: the open list no longer fits.
+func _map_changed() -> void:
+	_close_picker()
+	_map.queue_redraw()
+
+## Groups this deck's events (the picked kind, or the tiers that are on) into dots.
+func _update_stacks() -> void:
+	var key := [_map_level_id, _map_deck, _map.size, _find_kind, _show_tier.duplicate()]
+	if key == _stacks_key:
+		return
+	_stacks_key = key
+	_stacks.clear()
+	for e: Variant in _map_events:
+		if e.deck != _map_deck or not is_instance_valid(e.ev):
+			continue
+		if e.ev.get_kind() != _find_kind if _find_kind != "" else not _show_tier[e.ev.tier]:
+			continue
+		var at := _to_map(Vector2(e.pos.x, e.pos.z))
+		var home: Variant = null
+		for s: Variant in _stacks:
+			if at.distance_to(s.at) < STACK_DIST:
+				home = s
+				break
+		if home:
+			home.events.append(e)
+		else:
+			_stacks.append({"at": at, "events": [e]})
+
+func _is_spent(e: Dictionary) -> bool:
+	return e.ev.fired and not e.ev.repeatable
+
+## A dot's events by kind, legendaries first, then by name: [[kind, tier, events]].
+func _kinds_in(stack: Dictionary) -> Array:
+	var kinds := {}
+	for e: Variant in stack.events:
+		if not is_instance_valid(e.ev):
+			continue
+		var k: String = e.ev.get_kind()
+		if not kinds.has(k):
+			kinds[k] = [k, e.ev.tier, []]
+		kinds[k][2].append(e)
+	var out := kinds.values()
+	out.sort_custom(func(a: Variant, b: Variant) -> bool: return a[1] > b[1] or (a[1] == b[1] and a[0] < b[0]))
+	return out
+
 func _draw_map() -> void:
 	_collect_map()
+	_update_stacks()
+	_map.material.set_shader_parameter("brightness", SettingsManager.get_value("video/brightness") / 100.0)
 	if _map_events.size() != _find_count:
 		_fill_find()
 	_map.draw_rect(Rect2(Vector2.ZERO, _map.size), Color(0, 0, 0, 0.5))
@@ -546,24 +618,31 @@ func _draw_map() -> void:
 			for v: Variant in np[0]:
 				poly.append(_to_map(v))
 			if poly.size() >= 3:
-				_map.draw_colored_polygon(poly, Color(0.25, 0.25, 0.28, 0.9))
+				_map.draw_colored_polygon(poly, Color(0.4, 0.4, 0.45, 0.9))
 		elif absi(np[1] - _map_deck) == 1:
 			var poly2 := PackedVector2Array()
 			for v: Variant in np[0]:
 				poly2.append(_to_map(v))
 			if poly2.size() >= 3:
-				_map.draw_colored_polygon(poly2, Color(0.14, 0.14, 0.16, 0.6))
-	var hover: Variant = _event_at(_map.get_local_mouse_position())
-	for e: Variant in _map_events:
-		if e.deck != _map_deck or not is_instance_valid(e.ev):
+				_map.draw_colored_polygon(poly2, Color(0.24, 0.24, 0.28, 0.6))
+	var hover: Variant = _stack_at(_map.get_local_mouse_position()) if _picker == null else null
+	for s: Variant in _stacks:
+		var live: Array = s.events.filter(func(e: Variant) -> bool: return is_instance_valid(e.ev))
+		if live.is_empty():
 			continue
-		var at: Vector2 = _to_map(Vector2(e.pos.x, e.pos.z)) + e.nudge
-		var col: Color = TIER_COLORS[e.ev.tier]
-		if e.ev.fired and not e.ev.repeatable:
+		# the colour of the rarest one that can still go off
+		var fresh := live.filter(func(e: Variant) -> bool: return not _is_spent(e))
+		var tier := 0
+		for e: Variant in (live if fresh.is_empty() else fresh):
+			tier = maxi(tier, e.ev.tier)
+		var col: Color = TIER_COLORS[tier]
+		if fresh.is_empty():
 			col = col.darkened(0.6)
-		_map.draw_circle(at, 5.0 if e == hover else 3.5, col)
-		if _find_kind != "" and e.ev.get_kind() == _find_kind:
-			_map.draw_arc(at, 8.0, 0.0, TAU, 20, Color.WHITE, 1.5)
+		var r := 4.0 if live.size() == 1 else 8.0
+		_map.draw_circle(s.at, r + 2.5 if s == hover else r + 1.0, Color.WHITE if s == hover else Color.BLACK)
+		_map.draw_circle(s.at, r, col)
+		if live.size() > 1:
+			_map.draw_string(_font, s.at + Vector2(-8, 5), str(live.size()), HORIZONTAL_ALIGNMENT_CENTER, 16, 13, Color.BLACK)
 	# the enemies, live, pointing the way they face
 	_draw_enemies()
 	# items to pick up (the parts and anything else lying about)
@@ -598,8 +677,11 @@ func _draw_map() -> void:
 		_map.draw_colored_polygon(PackedVector2Array([c + fwd * 10.0, c - fwd * 6.0 + side * 7.0, c - fwd * 6.0 - side * 7.0]), Color(0.3, 1.0, 0.4, 1.0 if here else 0.35))
 	_map.draw_string(_font, Vector2(10, 22), "Deck %d" % (_map_deck + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiManager.ACCENT_TEXT)
 	if hover:
-		var ev: Variant = hover.ev
-		var txt := "%s (%s)%s" % [ev.get_kind(), TIER_NAMES[ev.tier], "  - already went off" if ev.fired and not ev.repeatable else ""]
+		var kinds := _kinds_in(hover)
+		var txt := "%d events, %d kinds - click to choose" % [hover.events.size(), kinds.size()]
+		if kinds.size() == 1:
+			var spent: bool = kinds[0][2].all(_is_spent)
+			txt = "%s (%s)%s%s" % [kinds[0][0], TIER_NAMES[kinds[0][1]], " x%d" % kinds[0][2].size() if kinds[0][2].size() > 1 else "", "  - already went off" if spent else ""]
 		_map.draw_string(_font, _map.get_local_mouse_position() + Vector2(12, -10), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 
 ## The Find list: every event kind in the level, legendaries first.
@@ -612,19 +694,19 @@ func _fill_find() -> void:
 	var names := tiers.keys()
 	names.sort_custom(func(a: Variant, b: Variant) -> bool: return tiers[a] > tiers[b] or (tiers[a] == tiers[b] and a < b))
 	_find.clear()
-	_find.add_item("(pick one)")
+	_find.add_item("(all events)")
 	for k: Variant in names:
 		_find.add_item("%s  (%s)" % [k, TIER_NAMES[tiers[k]]])
 		_find.set_item_metadata(_find.item_count - 1, k)
 	_find.select(maxi(names.find(_find_kind) + 1, 0))
 
-## Rings that kind's dots and shows the deck with the one nearest the player.
+## Shows only that kind, on the deck with the one nearest the player.
 func _on_find(idx: int) -> void:
 	_find_kind = str(_find.get_item_metadata(idx)) if idx > 0 else ""
 	var e: Variant = _nearest_found()
 	if e:
 		_map_deck = e.deck
-	_map.queue_redraw()
+	_map_changed()
 
 func _nearest_found() -> Variant:
 	var best: Variant = null
@@ -649,22 +731,78 @@ func _fire_found_here() -> void:
 	menu.resume()
 	get_tree().create_timer(0.6, true).timeout.connect(func() -> void: EventDirector.debug_fire(ev))
 
-func _event_at(m: Vector2) -> Variant:
+func _stack_at(m: Vector2) -> Variant:
 	var best: Variant = null
 	var best_d := 10.0
-	for e: Variant in _map_events:
-		if e.deck != _map_deck or not is_instance_valid(e.ev):
-			continue
-		var d: float = (_to_map(Vector2(e.pos.x, e.pos.z)) + e.nudge).distance_to(m)
+	for s: Variant in _stacks:
+		var d: float = s.at.distance_to(m)
 		if d < best_d:
 			best_d = d
-			best = e
+			best = s
 	return best
+
+## The one of these events to use: one that can still go off if there is any,
+## nearest the player.
+func _best_of(events: Array) -> Dictionary:
+	var pool := events.filter(func(e: Variant) -> bool: return not _is_spent(e))
+	if pool.is_empty():
+		pool = events.duplicate()
+	var p: Variant = PlayerManager.player
+	if is_instance_valid(p):
+		pool.sort_custom(func(a: Variant, b: Variant) -> bool:
+			return a.pos.distance_squared_to(p.global_position) < b.pos.distance_squared_to(p.global_position))
+	return pool[0]
+
+func _close_picker() -> void:
+	if _picker:
+		_picker.queue_free()
+		_picker = null
+
+## The list a dot with several kinds opens: click a name to go there and set it
+## off, "just go" to only go there.
+func _open_picker(stack: Dictionary) -> void:
+	_picker = PanelContainer.new()
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.05, 0.05, 0.05, 0.97)
+	bg.border_color = UiManager.ACCENT_TEXT
+	bg.set_border_width_all(1)
+	bg.set_content_margin_all(5)
+	_picker.add_theme_stylebox_override("panel", bg)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_picker.add_child(scroll)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 0)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(rows)
+	for k: Variant in _kinds_in(stack):
+		var e := _best_of(k[2])
+		var row := HBoxContainer.new()
+		var b := _button("● %s%s" % [k[0], "  x%d" % k[2].size() if k[2].size() > 1 else ""], _pick.bind(e, true), 13)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_color_override("font_color", TIER_COLORS[k[1]].darkened(0.6 if _is_spent(e) else 0.0))
+		row.add_child(b)
+		row.add_child(_button("just go", _pick.bind(e, false), 13))
+		rows.add_child(row)
+	_map.add_child(_picker)
+	var want := rows.get_combined_minimum_size()
+	_picker.size = Vector2(want.x + 40.0, minf(want.y + 12.0, _map.size.y))
+	_picker.position = (stack.at + Vector2(12, -20)).clamp(Vector2.ZERO, (_map.size - _picker.size).max(Vector2.ZERO))
+	_map.queue_redraw()
+
+func _pick(e: Dictionary, fire: bool) -> void:
+	_close_picker()
+	if is_instance_valid(e.ev):
+		_go_to(e, fire)
 
 func _on_map_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_map.queue_redraw()
-	elif event is InputEventMouseButton and event.pressed:
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		if _picker:   # a click beside the open list closes it
+			_map_changed()
+			return
 		# items first: left-click goes to it, right-click takes it
 		var it: Variant = _item_at(event.position)
 		if it:
@@ -673,10 +811,12 @@ func _on_map_input(event: InputEvent) -> void:
 			else:
 				_take_item(it)
 			return
-		var e: Variant = _event_at(event.position)
-		if e == null:
-			return
-		_go_to(e, event.button_index == MOUSE_BUTTON_LEFT)
+		var stack: Variant = _stack_at(event.position)
+		var kinds: Array = _kinds_in(stack) if stack else []
+		if kinds.size() == 1:
+			_go_to(_best_of(kinds[0][2]), event.button_index == MOUSE_BUTTON_LEFT)
+		elif kinds.size() > 1:
+			_open_picker(stack)
 
 ## Teleports the player next to an event (on its floor) and, optionally, sets
 ## it off a moment after the menu closes.
@@ -884,7 +1024,7 @@ func _map_items() -> Array:
 
 func _item_at(m: Vector2) -> Variant:
 	var best: Variant = null
-	var best_d := 9.0
+	var best_d := 7.0   # (smaller than a numbered dot, so one under an item can still be clicked)
 	for it: Variant in _map_items():
 		if _deck_of(it.floor) != _map_deck:
 			continue
